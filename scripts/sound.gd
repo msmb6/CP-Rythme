@@ -1,0 +1,367 @@
+## 소리. 원본은 Web Audio로 실시간 합성했지만, Godot 판은 같은 코드로 미리 합성해 둔 음원(audio/)을 튼다.
+## 곡은 층(stem) 4개를 동시에 틀고 몰입도에 따라 볼륨만 바꾼다. 효과음 파일은 앞에 LEAD초 무음이 있어
+## 재생 시작 위치를 당겨 박자 위에 정확히 떨어뜨린다.
+class_name Sound
+extends Node
+
+const LEAD := 0.12
+const BPM := {"road": 112.0, "king": 126.0, "fire": 124.0, "moon": 140.0}
+# 곡마다 마디별 화음 이름 (원본 SONG.ch)
+const CH := {
+	"road": ["A", "A", "F", "G", "A", "C", "F", "Em"],
+	"king": ["D", "D", "B", "A", "D", "F", "B", "A"],
+	"fire": ["A", "F", "C", "G", "A", "F", "D", "E"],
+	"moon": ["A", "A", "F", "E", "A", "C", "D", "E"],
+}
+
+var ready_ok := false
+var stems := {}            # name -> [AudioStream x4]
+var players: Array[AudioStreamPlayer] = []
+var gains := [1.0, 0.0, 0.0, 0.0]
+var gain_t := [1.0, 0.0, 0.0, 0.0]
+var ducks := [1.0, 1.0, 1.0, 1.0]
+var duck_t := [1.0, 1.0, 1.0, 1.0]
+var duck_tau := [.12, .12, .12, .12]
+var cur = null             # {name, len, lv}
+var so := false
+var mus := .78
+var mus_t := .78
+var mus_tau := .08
+var lp := 20000.0
+var lp_t := 20000.0
+var lp_tau := .12
+var lp_sweep := -1.0       # 맞았을 때 700 → 20000 지수 상승
+var pool: Array[AudioStreamPlayer] = []
+var pi := 0
+var cache := {}
+var sched: Array = []
+var us := -1
+var op_player: AudioStreamPlayer
+var op_fade := -1.0
+# 곡 시계
+var loops := 0
+var play_frames := 0
+var prev_pos := 0.0
+var est := 0.0
+var est_ok := false
+var frame_us := 0
+var paused := false
+var b_music := 0
+var b_sfx := 0
+var b_op := 0
+var lpf: AudioEffectLowPassFilter
+
+func _ready() -> void:
+	_buses()
+	for i in range(4):
+		var p := AudioStreamPlayer.new()
+		p.bus = "Music"
+		add_child(p)
+		players.append(p)
+	for i in range(32):
+		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
+		add_child(p)
+		pool.append(p)
+	op_player = AudioStreamPlayer.new()
+	op_player.bus = "Op"
+	add_child(op_player)
+
+func _buses() -> void:
+	AudioServer.bus_count = 4
+	AudioServer.set_bus_name(1, "Music")
+	AudioServer.set_bus_name(2, "SFX")
+	AudioServer.set_bus_name(3, "Op")
+	for i in [1, 2, 3]:
+		AudioServer.set_bus_send(i, "Master")
+	var comp := AudioEffectCompressor.new()
+	comp.threshold = -10
+	comp.ratio = 4
+	comp.attack_us = 3000
+	comp.release_ms = 120
+	AudioServer.add_bus_effect(0, comp)
+	AudioServer.set_bus_volume_db(0, linear_to_db(.8))
+	lpf = AudioEffectLowPassFilter.new()
+	lpf.cutoff_hz = 20000
+	AudioServer.add_bus_effect(1, lpf)
+	AudioServer.set_bus_volume_db(1, linear_to_db(.78))
+	AudioServer.set_bus_volume_db(2, linear_to_db(2.5)) # 효과음 파일은 0.4배로 저장했다
+	b_music = 1
+
+## 곡 층 읽기 (원본의 합성 대신). progress(0~1)를 알려준다
+func init(progress: Callable) -> void:
+	var names := ["road", "king", "fire", "moon"]
+	var k := 0
+	for n in names:
+		var a: Array = []
+		for s in range(4):
+			var st: AudioStream = load("res://audio/music/%s_%d.ogg" % [n, s])
+			st.loop = true
+			a.append(st)
+			k += 1
+			progress.call(k / 16.0)
+		stems[n] = a
+	ready_ok = true
+
+func sfx_stream(name: String) -> AudioStream:
+	if not cache.has(name):
+		cache[name] = load("res://audio/sfx/%s.ogg" % name)
+	return cache[name]
+
+# ---------- 시계
+func lat() -> float:
+	return minf(.25, AudioServer.get_output_latency())
+
+func _raw_song() -> float:
+	if cur == null:
+		return 0.0
+	var p := players[0].get_playback_position()
+	play_frames += 1
+	if play_frames < 15 and p > 1.0:
+		p = 0.0 # 곡을 막 바꾼 직후에는 이전 곡의 위치가 남아 있을 수 있다
+	if p < prev_pos - cur.len * .5:
+		loops += 1
+	prev_pos = p
+	return loops * cur.len + p + AudioServer.get_time_since_last_mix()
+
+## 귀에 들리는 곡 시간. 오디오 시계는 계단식이라 프레임 시계로 매끈하게 잇는다
+func time(at_us := -1) -> float:
+	if cur == null:
+		return 0.0
+	var extra := 0.0
+	if at_us >= 0 and not paused:
+		extra = (at_us - frame_us) / 1e6
+	return est + extra - lat()
+
+## 소리 낼 때 기준이 되는 지금 (지연 없는 곡 시간)
+func now_song() -> float:
+	if cur == null:
+		return 0.0
+	return est + (0.0 if paused else (Time.get_ticks_usec() - frame_us) / 1e6)
+
+func _process(delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	var dt := (now - frame_us) / 1e6 if frame_us > 0 else delta
+	frame_us = now
+	if cur != null and not paused:
+		var raw := _raw_song()
+		if not est_ok or absf(raw - (est + dt)) > .06:
+			est = raw
+			est_ok = true
+		else:
+			est += dt
+			est += (raw - est) * .08
+	if paused:
+		return
+	var f := func(c: float, t: float, tau: float) -> float: return t + (c - t) * exp(-delta / maxf(tau, .001))
+	for i in range(4):
+		gains[i] = f.call(gains[i], gain_t[i], .08)
+		ducks[i] = f.call(ducks[i], duck_t[i], duck_tau[i])
+		players[i].volume_db = linear_to_db(maxf(1e-5, gains[i] * ducks[i]))
+	mus = f.call(mus, mus_t, mus_tau)
+	AudioServer.set_bus_volume_db(1, linear_to_db(maxf(1e-5, mus)))
+	if lp_sweep >= 0:
+		lp_sweep += delta
+		lp = 700.0 * pow(20000.0 / 700.0, minf(1.0, lp_sweep / .45))
+		if lp_sweep >= .45:
+			lp_sweep = -1
+	else:
+		lp = f.call(lp, lp_t, lp_tau)
+	lpf.cutoff_hz = clampf(lp, 20, 20500)
+	if op_fade >= 0:
+		op_fade += delta
+		op_player.volume_db = linear_to_db(maxf(1e-5, exp(-op_fade / .08)))
+		if op_fade > .6:
+			op_player.stop()
+			op_fade = -1
+	# 예약된 효과음
+	if sched.size():
+		var ns := now_song()
+		var keep: Array = []
+		for e in sched:
+			var d: float = e.at - ns
+			if d <= LEAD:
+				_fire(e.name, d, e.vol)
+			else:
+				keep.append(e)
+		sched = keep
+
+func _fire(name: String, delay: float, vol := 1.0) -> void:
+	var st := sfx_stream(name)
+	if st == null:
+		return
+	var p := pool[pi]
+	pi = (pi + 1) % pool.size()
+	p.stream = st
+	p.volume_db = linear_to_db(maxf(1e-5, vol))
+	p.play(LEAD - clampf(delay, 0.0, LEAD))
+
+## song 시각(곡 시간)에 울린다. 이미 지났으면 바로
+func _at(name: String, song: float, vol := 1.0) -> void:
+	var d := song - now_song()
+	if d > LEAD:
+		sched.append({"name": name, "at": song, "vol": vol})
+	else:
+		_fire(name, d, vol)
+
+func _now(name: String, vol := 1.0) -> void:
+	_fire(name, 0.0, vol)
+
+## 조금 일찍 누르면 박자 위에 떨어지게 최대 70ms 미룬다
+func _near(name: String, song: float, vol := 1.0) -> void:
+	_fire(name, clampf(song - now_song(), 0.0, .07), vol)
+
+# ---------- 곡
+func play(name: String) -> void:
+	for i in range(4):
+		var p := players[i]
+		p.stop()
+		p.stream = stems[name][i]
+		gains[i] = 1.0 if i == 0 else 0.0
+		gain_t[i] = gains[i]
+		p.volume_db = linear_to_db(maxf(1e-5, gains[i] * ducks[i]))
+	for p in players:
+		p.play()
+	cur = {"name": name, "len": stems[name][0].get_length(), "lv": -1}
+	loops = 0
+	play_frames = 0
+	prev_pos = 0
+	est = 0
+	est_ok = false
+
+func level(l: int) -> void:
+	if cur == null or cur.lv == l:
+		return
+	cur.lv = l
+	var v := [1.0, 1.0 if l >= 1 else 0.0, 1.0 if l >= 2 else 0.0, 1.0 if l >= 4 else .55 if l >= 3 else 0.0]
+	for i in range(4):
+		gain_t[i] = v[i]
+
+## 악구를 치는 동안 반주가 물러나고, 쉬는 박에 대답한다
+func solo(on: bool) -> void:
+	if so == on or cur == null:
+		return
+	so = on
+	duck_t[2] = .35 if on else 1.25
+	duck_t[3] = .6 if on else 1.0
+	duck_tau[2] = .03 if on else .12
+	duck_tau[3] = .03 if on else .12
+
+func muffle(on: bool) -> void:
+	lp_sweep = -1
+	lp_t = 520.0 if on else 20000.0
+	lp_tau = .12
+
+func set_mus(v: float, tau: float) -> void:
+	mus_t = v
+	mus_tau = tau
+
+func pause(p: bool) -> void:
+	paused = p
+	for q in players:
+		q.stream_paused = p
+	for q in pool:
+		q.stream_paused = p
+	if not p:
+		est_ok = false
+
+func chord(song: float) -> String:
+	var b := int(floor(song / (240.0 / BPM[cur.name]) + 1e-4))
+	return CH[cur.name][posmod(b, 8)]
+
+# ---------- 효과음 (원본 Sound의 같은 이름 함수)
+func note(key: String, song: float, g: String) -> void:
+	_now("note_click")
+	var ch := chord(song)
+	if g == "off":
+		_now("note_%s_%s_off" % [key, ch])
+		return
+	_near("note_%s_%s_%s" % [key, ch, g], song)
+
+func finish(song: float, _pw: float, flaw: bool) -> void:
+	_at("finish_%s_%d" % [chord(song), 1 if flaw else 0], song)
+
+func blow(song: float, i: int, n: int) -> void:
+	var lst := 1 if (i == n - 1 and n > 1) else 0
+	_at("blow_%s_%d_%d" % [chord(song), mini(i, 4), lst], song)
+
+func parry(song: float) -> void:
+	_near("parry", song)
+
+func cue(song: float, slot: int) -> void:
+	_at("cue_%d" % (slot % 2), song)
+
+func elem(el, song: float, v: float) -> void:
+	if el == null or not ("WASD".contains(el)):
+		return
+	_near("elem_" + el, song, v)
+
+func weak(song: float) -> void:
+	_now("weak_" + chord(song))
+
+func ult_in() -> void:
+	us = -1
+	_now("ultin")
+	set_mus(.34, .08)
+	lp_sweep = -1
+	lp_t = 900
+	lp_tau = .1
+
+## 필살기 자유 입력: 아무리 빨리 갈겨도 16분음표 격자와 화음 위에 얹힌다
+func ult_key(k: String, song: float, n: int) -> void:
+	var ns := now_song()
+	_now("ultclick_%d" % clampi(n, 1, 40))
+	var s16: float = 60.0 / BPM[cur.name] / 4.0
+	var i := int(ceil(ns / s16 - .15))
+	if i <= us:
+		i = us + 1
+	if i * s16 > ns + s16 * 1.6:
+		return
+	us = i
+	var t := maxf(ns, i * s16)
+	_fire("ultkey_%s_%s_%d" % [k, chord(song), 1 if n > 10 else 0], t - ns)
+
+func ult_hit(song: float, lst: bool, kind: String) -> void:
+	if kind == "void":
+		_at("ultvoid_" + chord(song), song)
+		return
+	_at("ulthit_%s_%d" % [chord(song), 1 if lst else 0], song)
+	if "WASD".contains(kind) and kind.length() == 1:
+		elem(kind, song, 1.6)
+
+func ult_out() -> void:
+	set_mus(.78, .04)
+	lp_sweep = -1
+	lp_t = 20000
+	lp_tau = .05
+
+func swell(song: float) -> void:
+	_now("swell_" + chord(song))
+
+func hurt() -> void:
+	_now("hurt")
+	lp_sweep = 0
+
+func kill() -> void:
+	_now("kill")
+
+func ui(i := 0) -> void:
+	if not ready_ok:
+		return
+	_now("ui_%d" % (i % 4))
+
+# ---------- 오프닝·엔딩 곡
+func one(name: String) -> void:
+	op_fade = -1
+	op_player.stream = load("res://audio/music/%s.ogg" % name)
+	op_player.volume_db = 0
+	op_player.play()
+
+func one_stop() -> void:
+	op_fade = 0
+
+## 오프닝 곡에서 귀에 들리는 시간
+func one_time() -> float:
+	if not op_player.playing:
+		return 999.0
+	return op_player.get_playback_position() + AudioServer.get_time_since_last_mix() - lat()

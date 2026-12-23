@@ -1,0 +1,271 @@
+## 필살기 화면. 세계(320x180, 월드 좌표 그대로)에 그린다. (원본 ULTFX)
+class_name UltFX
+extends RefCounted
+
+const COL := {"W": "#7dea8c", "A": "#74d8ff", "S": "#ff8a3d", "D": "#ffe04d", "J": "#f1e9f5", "K": "#ff4f7b"}
+const SKY := {"void": ["#e9e4da", "#cfc8bb"], "issen": ["#08060c", "#08060c"], "cross": ["#140a22", "#2a1238"], "season": ["#1a1030", "#3a1c48"], "W": ["#06201a", "#0e4434"], "A": ["#06142c", "#12385c"], "S": ["#240806", "#6a1c0a"], "D": ["#0c0a20", "#2a2658"], "crush": ["#16060a", "#3c0c18"], "band": ["#100c28", "#2c2060"], "flurry": ["#1c0614", "#4a0c2c"]}
+
+static func cl(x: float, a := 0.0, b := 1.0) -> float:
+	return maxf(a, minf(b, x))
+
+static func ez(x: float) -> float:
+	return 1 - pow(1 - cl(x), 3)
+
+static func R(n: float) -> float:
+	var x := sin(n * 127.1 + 3.7) * 43758.5453
+	return x - floor(x)
+
+# 배경
+static func back(w: Gfx, u: Dictionary, t: float, b: float, _VX: float, VY: float, GY: float) -> void:
+	var k = u.kind
+	var s: Array = SKY.get(k, ["#0a0714", "#1c1030"]) if k != null else ["#0a0714", "#1c1030"]
+	w.save()
+	w.set_transform(2, 0, 0, 2, 0, 0)
+	w.alpha = 1
+	w.grad_rect(0, 0, 320, 180, [[0, s[0]], [1, s[1]]], true)
+	var q: float = (t - u.fin) / b if k != null else (t - u.t0) / (u.end - u.t0)
+	var mr: float = (30 + q * 18 if k == "void" else 46.0) if k != null else 26 + q * 18
+	var mc := "#fff" if k == "void" else "#ffb347" if k == "S" else "#fff7b0" if k == "D" else "#ff8a9c" if k == "crush" else "#f4ecd8"
+	w.alpha = .25 if k == "issen" else .95
+	w.begin_path()
+	w.arc(176, 66, mr, 0, 7)
+	w.fill(mc)
+	w.alpha = .16
+	w.begin_path()
+	w.arc(176, 66, mr + 12 + sin(t / b * 6.28) * 3, 0, 7)
+	w.fill(mc)
+	w.alpha = 1
+	w.fill_rect(0, GY - VY, 320, 180, "#8b8474" if k == "void" else "#05030a")
+	var lc = COL[k] if (k != null and COL.has(k)) else "#fff" if k == "void" else "#b3203a"
+	w.fill_rect(0, GY - VY, 320, 1, lc)
+	w.restore()
+
+static func line(w: Gfx, x: float, y: float, a: float, L: float, th: float, c, al := 1.0) -> void:
+	w.save()
+	w.alpha = al
+	w.translate(x, y)
+	w.rotate(a)
+	w.begin_path()
+	w.move_to(-L, 0)
+	w.line_to(0, -th)
+	w.line_to(L, 0)
+	w.line_to(0, th)
+	w.fill(c)
+	w.restore()
+
+static func moon(w: Gfx, x: float, y: float, r: float, a: float, th: float, c, al := 1.0) -> void:
+	w.save()
+	w.alpha = al
+	w.translate(x, y)
+	w.rotate(a)
+	w.begin_path()
+	w.arc(0, 0, r, -1.5, 1.5)
+	w.arc(-th, 0, r * .98, 1.35, -1.35, true)
+	w.fill(c)
+	w.restore()
+
+# 자유 입력 중: 누를 때마다 키 색의 칼자국이 남는다
+static func scribble(w: Gfx, u: Dictionary, t: float, _vt: float, GY: float, cx: float) -> void:
+	var i := 0
+	for q in u.keys:
+		var d: float = t - q.t
+		var r := 1 - cl(d / .5)
+		var a := R(i + 1) * 3.14
+		var x := cx + (R(i * 3 + 2) - .5) * 110
+		var y := GY - 34 + (R(i * 5 + 4) - .5) * 54
+		if r > 0:
+			if q.k == "K":
+				moon(w, x, y, 24 + 20 * ez(d * 6), a * 2, 12 * r + 2, COL.K, r)
+			else:
+				line(w, x, y, a, 30 + 80 * ez(d * 7), 5 * r + .5, COL[q.k], cl(r * 1.6))
+		else:
+			line(w, x, y, a, 60, .5, COL[q.k], .22)
+		i += 1
+
+# 마무리. 반환값은 주인공의 자리와 자세
+static func finale(w: Gfx, u: Dictionary, t: float, b: float, GY: float, xa: float, xb: float, puff: Callable) -> Dictionary:
+	var k: String = u.kind
+	var q: float = (t - u.fin) / b
+	var cx := (xa + xb) / 2
+	var cy := GY - 30
+	var h := {"x": xb + 52, "y": GY, "an": "idle", "f": fmod(t / b * 4, 8), "flip": false}
+	if k == "void":
+		h = {"x": cx - 70, "y": GY, "an": "idle", "f": 0}
+		for i in range(4):
+			var d := q - i * .5
+			if d > 0:
+				w.alpha = cl(1.2 - d * .6)
+				w.begin_path()
+				w.ellipse(h.x, GY, d * 70, d * 12, 0, 0, 7)
+				w.stroke("#6d6656", 1)
+				w.alpha = 1
+		if q > 1.9:
+			for i in range(9):
+				line(w, xa + (xb - xa + 20) * i / 8.0 - 10, cy, 1.57, 60, 1.6, "#15101c", cl(3.2 - q))
+	elif k == "issen":
+		h.an = "atk1" if q < .2 else "idle"
+		if q < .2:
+			h.f = 5
+		if q < 1.5:
+			line(w, cx, cy + 4, -.12, ez(q * 5) * 230, .7, "#fff")
+		else:
+			line(w, cx, cy + 4, -.12, 260, 12 * (1 - cl((q - 1.5) / .9)), "#fff", cl(2.6 - q))
+	elif k == "cross":
+		for i in range(2):
+			var d := q - i * .5
+			if d >= 0 and d < .7:
+				moon(w, cx, cy, 52, 2.3 if i else -.8, 16 * (1 - d), "#f4ecd8", 1 - d)
+		if q > 1:
+			line(w, cx, cy, .78, 130 * ez((q - 1) * 5), 1.4, "#ff5b6b", cl(3 - q))
+			line(w, cx, cy, -.78, 130 * ez((q - 1) * 5), 1.4, "#ff5b6b", cl(3 - q))
+		if q > 2:
+			line(w, cx, cy, .78, 170, 14 * (1 - cl(q - 2)), "#fff", cl(3 - q))
+			line(w, cx, cy, -.78, 170, 14 * (1 - cl(q - 2)), "#fff", cl(3 - q))
+		if q < 1:
+			h.an = "atk2"
+			h.f = 4 if fmod(q, .5) < .25 else 5
+	elif k == "flurry":
+		for i in range(16):
+			var d := q - i * .125
+			if d > 0 and d < .35:
+				line(w, cx + (R(i + floor(u.fin)) - .5) * (xb - xa + 50), cy + (R(i * 7) - .5) * 46, R(i * 3) * 3.14, 95, 4 * (1 - d * 2.8), "#ffb0c8" if i % 3 else "#fff", 1 - d * 2.5)
+		if q < 2.2:
+			puff.call(cx + (randf() - .5) * 120, cy - 20, 1, ["#ffb0c8", "#ff7aa2", "#fff"], 60, 60, 1)
+		if q > 2.5:
+			for i in range(6):
+				line(w, cx, cy, i * .52, 160, 9 * (1 - cl(q - 2.5)), "#fff", cl(3.4 - q))
+		h.hide = q < 2.1
+	elif k == "W":
+		for i in range(9):
+			var y := GY - i * 13
+			var r := (14 + i * 7) * ez(q * 2)
+			var a := t * 11 + i * .9
+			moon(w, cx + sin(t * 5 + i * .5) * 5, y - 6, r, a, 5 + i * .6, "#7dea8c" if i % 2 else "#d8ffe0", .75 * cl(3.3 - q))
+		h = {"x": cx + cos(t * 9) * 50, "y": GY - 40 - sin(q) * 24, "an": "atk2", "f": 4 + (1 if fmod(q * 4, 1) > .5 else 0), "flip": cos(t * 9) > 0}
+		if q > 2.5:
+			h = {"x": cx - 40, "y": GY, "an": "atk1", "f": 5}
+			moon(w, cx, cy, 80, 0, 26 * (1 - cl(q - 2.5)), "#d8ffe0", cl(3.4 - q))
+	elif k == "A":
+		var n := 26
+		var br := cl((q - 2) / .9)
+		for i in range(n):
+			var x := cx - 150 + i * 12
+			var H := (26 + R(i) * 70) * ez((q - absf(i - n / 2.0) * .03) * 2.2)
+			w.save()
+			w.alpha = 1 - br
+			w.translate(x + (R(i * 3) - .5) * 90 * br, -br * br * 40 * R(i))
+			w.begin_path()
+			w.move_to(x * 0 - 5, GY + 1)
+			w.line_to((R(i * 9) - .5) * 10, GY - H)
+			w.line_to(6, GY + 1)
+			w.fill("#74d8ff" if i % 2 else "#dff6ff")
+			w.restore()
+		if q > 2:
+			line(w, cx, cy, 0, 220, 9 * (1 - br), "#fff", 1 - br)
+		h.x = xa - 60
+		h.an = "atk1" if q > 2 and q < 2.3 else "idle"
+		if h.an != "idle":
+			h.f = 5
+	elif k == "S":
+		for i in range(8):
+			var d := q - i * .2
+			if d > 0:
+				var x := cx - 130 + i * 36
+				var H := 110 * ez(d * 2) * cl(3.2 - q)
+				for j in range(3):
+					w.alpha = .8
+					var ww := 15.0 - j * 5
+					w.begin_path()
+					w.move_to(x - ww, GY + 1)
+					w.quad_to(x - ww * .6 + sin(t * 20 + i) * 4, GY - H * .5, x + sin(t * 17 + i * 2) * 8, GY - H * (1 - j * .22))
+					w.quad_to(x + ww * .6, GY - H * .4, x + ww, GY + 1)
+					w.fill(["#b3260e", "#ff8a3d", "#ffe9a0"][j])
+				w.alpha = 1
+		puff.call(cx + (randf() - .5) * 240, GY - 10, 1, ["#ff8a3d", "#ffe04d"], 30, -160, 1)
+		if q > 2:
+			moon(w, cx, cy, 90, -.4, 30 * (1 - cl(q - 2)), "#ffe9a0", cl(3 - q))
+		h.x = xa - 58
+		h.an = "atk2" if q < .3 or (q > 2 and q < 2.3) else "idle"
+		if h.an != "idle":
+			h.f = 5
+	elif k == "D":
+		var ss := [0, .5, .75, 1.5, 2]
+		for i in range(ss.size()):
+			var d: float = q - ss[i]
+			if d >= 0 and d < .4:
+				for j in range(7 if i == 4 else 3):
+					var x0 := xa - 20 + R(i * 9 + j) * (xb - xa + 50)
+					w.alpha = 1 - d * 2.2
+					w.begin_path()
+					var y := 40.0
+					w.move_to(x0, y)
+					var m := 0
+					while y < GY:
+						y += 16
+						w.line_to(x0 + (R(m + j * 13 + i * 31) - .5) * 26, y)
+						m += 1
+					w.stroke("#fff" if j % 2 else "#ffe04d", (5.0 if i == 4 else 3.0) * (1 - d * 2.4) + .5)
+					w.alpha = 1
+		h = {"x": cx - 60, "y": GY - 44 * sin(cl(q / 2.4) * 3.14), "an": "atk2", "f": 2}
+	elif k == "crush":
+		if q < 1.8:
+			h = {"x": xa - 30 + (cx - xa + 10) * ez(q / 1.6), "y": GY - 150 * sin(cl(q / 1.9) * 1.57), "an": "jump", "f": 0}
+			moon(w, h.x + 20, h.y - 30, 18 + q * 16, -1.2, 9 + q * 5, "#ff4f7b", .9)
+		else:
+			var d := q - 2
+			h = {"x": cx - 30, "y": GY, "an": "atk1", "f": 5}
+			moon(w, cx, GY - 50 + minf(0, d) * 200, 92, 1.57, 34, "#ff4f7b", cl(1.2 - d))
+			if d > 0:
+				for i in range(12):
+					var s := 1 if i % 2 else -1
+					var x := cx + s * (12 + i * 13) * ez(d * 4)
+					w.fill_rect(x, GY - ((i * 7) % 22) * (1 - cl(d)), 3, 24 * (1 - cl(d)), "#ffd9df")
+				w.begin_path()
+				w.move_to(cx - 170 * ez(d * 4), GY + 3)
+				for i in range(-6, 7):
+					w.line_to(cx + i * 27 * ez(d * 4), GY + 3 + (R(i + 9) - .5) * 12)
+				w.stroke("#ff4f7b", 2)
+	elif k == "band":
+		var n: int = u.keys.size()
+		for i in range(n):
+			var z = u.keys[i]
+			var s := float(i) / n * 2.4
+			var d := q - s
+			var a := float(i) / n * 6.28 + t * 1.6
+			var ox := 176 + 34 + cos(a) * 62
+			var oy := 61 + 66 + sin(a) * 46
+			var p := ez(d * 3)
+			var x := ox + (cx - ox) * p if d > 0 else ox
+			var y := oy + (cy - oy) * p if d > 0 else oy
+			if d < .35:
+				w.fill_rect(x - 5, y - 5, 10, 10, COL[z.k])
+				w.fill_rect(x - 2, y - 2, 4, 4, "#14101f")
+		var ss := [0, .5, 1, 1.5, 2, 2.5]
+		for i in range(ss.size()):
+			var d: float = q - ss[i]
+			if d >= 0 and d < .8:
+				w.alpha = 1 - d
+				w.begin_path()
+				w.arc(cx, cy, 12 + d * (210 if i == 5 else 80), 0, 7)
+				w.stroke("#fff" if i == 5 else "#ffe27a", 5 * (1 - d) if i == 5 else 2.0)
+				w.alpha = 1
+		h.x = xa - 56
+		h.an = ("atk" + str(1 + int(floor(q * 2)) % 2)) if (fmod(q, .5) < .25 and q < 2.7) else "idle"
+		if h.an != "idle":
+			h.f = 5
+	elif k == "season":
+		var cs := ["#ffb0c8", "#7dea8c", "#ff8a3d", "#dff6ff"]
+		for i in range(4):
+			var c: String = cs[i]
+			var d := q - i * .5
+			if d >= 0 and d < .8:
+				moon(w, cx, cy, 44 + i * 9, i * 1.57 + .4, 18 * (1 - d), c, 1.1 - d * 1.3)
+			if d > 0 and d < 1.4:
+				puff.call(cx + (randf() - .5) * 200, GY - 100 * randf(), 1, [c, "#fff"], 40, 50, 1.1)
+		if q > 2.5:
+			var c2 := ["#ffb0c8", "#7dea8c", "#ff8a3d", "#74d8ff"]
+			for i in range(4):
+				line(w, cx, cy, i * .785 + .2, 190, 10 * (1 - cl(q - 2.5)), c2[i], cl(3.5 - q))
+		var i := mini(3, int(floor(q * 2)))
+		h = {"x": xa - 50 if i % 2 else xb + 50, "y": GY - (18 if i % 3 else 0), "an": ("atk" + str(1 + i % 2)) if q < 2 else "idle", "f": 5 if q < 2 else 0, "flip": i % 2 == 0 and q < 2}
+	return h
