@@ -3,7 +3,7 @@ global.OfflineAudioContext=WA.OfflineAudioContext;
 global.window={};global.document={createElement:()=>({getContext:()=>({})})};
 eval(fs.readFileSync('sound_src.js','utf8'));eval(fs.readFileSync('opening_src.js','utf8'));
 const Sound=window.Sound,SONG=window.SONGDEF,OP=window.OPENING;
-const SR=44100,LEAD=0.12,OUT=__dirname+'/../audio/';
+const SR=44100,LEAD=0.12,OUT=(process.env.CP_OUT||__dirname+'/../audio')+'/';
 Math.random=(()=>{let s=12345;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};})(); // 재현 가능하게
 const snd=new Sound();const base=new OfflineAudioContext(2,SR,SR);snd.ctx=base;snd.sr=SR;snd.ir=snd.mkIR(base,1.6);
 snd.noise=base.createBuffer(1,SR,SR);{const d=snd.noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}snd.pl={};
