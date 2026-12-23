@@ -102,23 +102,33 @@ var now_ms := 0.0
 var bot := false
 
 # ---------- 저장
+## 저장 값 읽기. 파일이 깨졌거나 값의 형이 기본값과 다르면 기본값을 쓴다
 func sget(k: String, d):
 	if not cfg.has_section_key("cp", k):
 		return d
-	return cfg.get_value("cp", k, d)
+	var v = cfg.get_value("cp", k, d)
+	if d == null:
+		return v
+	var num := [TYPE_INT, TYPE_FLOAT]
+	if typeof(v) != typeof(d):
+		if typeof(d) in num and typeof(v) in num:
+			return type_convert(v, typeof(d))
+		return d
+	return v
 
 func sset(k: String, v) -> void:
 	cfg.set_value("cp", k, v)
 	cfg.save("user://save.cfg")
 
 func _ready() -> void:
-	cfg.load("user://save.cfg")
+	if cfg.load("user://save.cfg") != OK:
+		cfg = ConfigFile.new() # 깨진 저장 파일은 무시하고 새로 시작 (파일은 다음 저장 때 덮어쓴다)
 	get_window().min_size = Vector2i(480, 270) # 이보다 작으면 글자를 읽을 수 없다
 	easy = sget("easy", false)
-	depth = sget("depth", 0)
-	deepMax = sget("deep", 0)
+	deepMax = clampi(sget("deep", 0), 0, 9)
+	depth = clampi(sget("depth", 0), 0, deepMax)
 	shakeOn = sget("shake", true)
-	cal = sget("cal", 0.0)
+	cal = clampf(sget("cal", 0.0), -.2, .2)
 	guide = sget("guide", true)
 	if sget("full", false) and not OS.get_cmdline_user_args().has("bot"):
 		set_full.call_deferred(true)
@@ -1487,7 +1497,7 @@ func hud(t: float) -> void:
 		text(banner.a, 240, 137, "#f4ecd8", 1.7, "center")
 		text(banner.b, 240, 122 - 14, "#ffd75e", .86, "center")
 		X.alpha = 1
-	if g.ult >= 100 and g.u == null and sget("ult", null) == null and g.alive().size() and cut == null:
+	if g.ult >= 100 and g.u == null and sget("ult", {}).is_empty() and g.alive().size() and cut == null:
 		text("L 을 누르고, 그다음엔 아무 키나 마음대로", 164, 90, "#ffe27a", 1, "center")
 	if g.u != null:
 		pass

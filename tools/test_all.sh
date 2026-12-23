@@ -38,7 +38,7 @@ bot calib calib quit=60 && grep -q "cal=+4[0-5]\|cal=+3[5-9]" "$T/calib.log" && 
 bot touch touch quit=180 && grep -q "REPORT touch mode=play" "$T/touch.log" && ok "터치" || ng "터치 — $T/touch.log"
 bot save1 save1 quit=40 && bot save2 save2 quit=40 && grep -q "game easy=true guide=false shake=false" "$T/save2.log" && ok "저장 유지" || ng "저장 — $T/save2.log"
 if [ "$AUD" = PulseAudio ]; then
-  mkdir -p "$T/sync"; bot sync sync shots="$T/sync" quit=90 && python3 tests/sync_analyze.py "$T/sync" . > "$T/sync.txt" 2>&1 && tail -1 "$T/sync.txt" | awk '{gsub("ms","",$NF); exit !($NF+0 <= 12)}' && ok "효과음 박자 $(tail -1 "$T/sync.txt" | cut -c20-)" || ng "효과음 박자 — $T/sync.txt"
+  mkdir -p "$T/sync"; bot sync sync shots="$T/sync" quit=90 && python3 tests/sync_analyze.py "$T/sync" . > "$T/sync.txt" 2>&1 && tail -1 "$T/sync.txt" | awk '{gsub("ms","",$NF); exit !($NF+0 <= 12)}' && ok "효과음 박자 $(tail -1 "$T/sync.txt" | sed "s/.*평균/평균/")" || ng "효과음 박자 — $T/sync.txt"
 else
   echo "SKIP  효과음 박자 (실제 오디오 장치가 없음)"
 fi

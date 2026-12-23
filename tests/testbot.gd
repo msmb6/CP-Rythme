@@ -229,7 +229,8 @@ var tc_t := 0.0
 func _tap(x: float, y: float) -> void:
 	var e := InputEventScreenTouch.new()
 	e.pressed = true
-	e.position = Vector2(x, y) * 2.0
+	# 480x270 좌표 → 960x540 → 실제 창 좌표 (창 크기·레터박스 반영)
+	e.position = get_viewport().get_final_transform() * (Vector2(x, y) * 2.0)
 	Input.parse_input_event(e)
 	var r := InputEventScreenTouch.new()
 	r.pressed = false
