@@ -455,8 +455,78 @@ func _resize() -> void:
 		rs_ph = 0
 		rs_t = sim + .4
 
+var tb_i := -1
+var tb_ok := 0
+
+## 터치 단추 8개 시험: 단추 자리를 누르면 맞는 키가 들어오는지
+func _tb_test() -> void:
+	if m.mode == "title":
+		_tap(240, 150)
+		return
+	if m.mode != "play" or sim < fx_t:
+		return
+	if tb_i >= 0:
+		var want: String = m.TB[tb_i][0]
+		var got: String = m.last_key
+		report.append("단추 %s → %s %s" % ["SPACE" if want == " " else want, "SPACE" if got == " " else got, "OK" if got == want else "FAIL"])
+		tb_ok += 1 if got == want else 0
+	tb_i += 1
+	if tb_i >= m.TB.size():
+		report.append("touch buttons %d/%d %s" % [tb_ok, m.TB.size(), "TBOK" if tb_ok == m.TB.size() else ""])
+		_finish()
+		return
+	m.last_key = ""
+	_tap(m.TB[tb_i][1], m.TB[tb_i][2])
+	fx_t = sim + .3
+
+var dr_state := 0
+var dr_t := 0.0
+var dr_st0 := 0
+var dr_after1 := ""
+
+## 달의 시험 시험: 강화 화면에서 W → 다음 판 적 체력 1.3배 → 깨면 강화 두 번
+func _dare(g) -> bool:
+	if m.mode == "play" and g != null:
+		# 빨리 깨려고 도착한 적의 체력을 1로 (처음 본 최대 체력은 기록)
+		for f in g.foes:
+			if f.hp > 1 and not f.has("_seen"):
+				f._seen = true
+				if dr_state == 1 and not f.d.has("boss"):
+					# 원본 공식: 체력 × (쉬움 .75) × 스테이지 pow × (1 + 깊이×0.15) × 달의 시험 1.3
+					var want: float = f.d.hp * (.75 if g.easy else 1.0) * g.def.get("pow", 1.0) * (1 + g.depth * .15) * 1.3
+					report.append("달의 시험 판 %s 최대 체력 %.1f, 기대 %.1f (깊이 %d) %s" % [f.k, f.max, want, g.depth, "OK" if absf(f.max - want) < .01 else "FAIL"])
+					dr_state = 2
+			if f.hp > 1 and m.st() > f.arrive:
+				f.hp = 1
+		return false
+	if m.mode == "up" and m.vt > m.upAt + .5 and sim > dr_t:
+		dr_t = sim + .5
+		if dr_state == 0:
+			m.key("W", now())
+			report.append("강화 화면 W → 달의 시험 %s" % ("켬 OK" if g.dare else "FAIL"))
+			m.key("J", now())
+			dr_state = 1
+		elif dr_state == 2:
+			report.append("시험을 넘긴 뒤 강화 고르기 %d번 %s" % [m.picks, "OK" if m.picks == 2 else "FAIL"])
+			dr_st0 = g.stage
+			m.key("J", now())
+			dr_after1 = m.mode
+			dr_state = 3 # 고른 뒤 0.35초는 키를 받지 않는다(원본과 같음). 기다렸다가 한 번 더
+		elif dr_state == 3:
+			m.key("J", now())
+			report.append("J 한 번 → %s, 두 번 → %s, 스테이지 %d→%d %s" % [dr_after1, m.mode, dr_st0, g.stage, "DAREOK" if dr_after1 == "up" and m.mode == "play" and g.stage == dr_st0 + 1 else "FAIL"])
+			_finish()
+		return true
+	return false
+
 func _step() -> void:
 	var g = m.g
+	if A.has("dare") and _dare(g):
+		return
+	if A.has("tbuttons"):
+		if m.mode == "title" or m.mode == "play":
+			_tb_test()
+			return
 	if A.has("resize"):
 		if m.mode == "title":
 			_resize()

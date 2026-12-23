@@ -581,7 +581,10 @@ func kill(e: Dictionary) -> void:
 func set_full(on: bool) -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 
+var last_key := "" # 시험용: 마지막으로 들어온 키
+
 func key(k: String, ts: int) -> void:
+	last_key = k
 	if k == "F11": # 전체 화면 (어느 화면에서나)
 		var on := DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN
 		set_full(on)
