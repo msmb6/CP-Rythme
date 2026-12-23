@@ -1646,7 +1646,14 @@ func result(win: bool) -> void:
 	X.alpha = 1
 
 # ---------- 매 프레임
+var prep_us := 0 # 이 프레임에서 규칙·그리기 준비에 든 시간 (성능 측정용)
+
 func _process(delta: float) -> void:
+	var t_start := Time.get_ticks_usec()
+	_frame(delta)
+	prep_us = Time.get_ticks_usec() - t_start
+
+func _frame(delta: float) -> void:
 	now_ms += delta * 1000
 	var dt := minf(.05, delta)
 	if paused:

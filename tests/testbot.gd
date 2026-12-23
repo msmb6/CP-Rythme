@@ -44,7 +44,7 @@ func _perf_sample() -> void:
 		k = "ult"
 	elif m.g != null and m.mode == "play" and m.g.foes.any(func(f): return f.d.has("boss") and f.hp > 0):
 		k = "boss"
-	var pt: float = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	var pt: float = m.prep_us / 1000.0
 	var dc: float = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	var it: int = m.X.idx + 1 + m.w.idx + 1
 	if not pf.has(k):
