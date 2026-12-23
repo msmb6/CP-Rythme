@@ -1736,8 +1736,28 @@ func _frame(delta: float) -> void:
 	w.begin()
 	_draw_frame(dt, t)
 
+var warmed := 0
+
+## 셰이더 미리 데우기: 불러오는 동안 네 셰이더를 눈에 안 띄게 한 번씩 그려 처음 쓰는 순간 끊기지 않게 한다
+func _warm() -> void:
+	warmed += 1
+	var hero: Texture2D = I.hero
+	for mat in [TINT, DYE]:
+		w.use(mat)
+		w.image(hero, 0, 0, 8, 8, 0, 0, 1, 1, Color(1, 1, 1, .004))
+	w.save()
+	w.backbuffer_item(SAT, Rect2(0, 0, 2, 2))
+	w.fill_rect(0, 0, 1, 1, Color(1, 1, 1, .004))
+	w.backbuffer_item(IMPACT, Rect2(0, 0, 2, 2))
+	w.fill_rect(0, 0, 1, 1, Color(1, 1, 1, .004))
+	w.use(null)
+	w.restore()
+	X.image(wvp.get_texture(), 0, 0, 1, 1, 0, 0, 1, 1, Color(1, 1, 1, .004))
+
 func _draw_frame(dt: float, t: float) -> void:
 	X.alpha = 1
+	if warmed < 3:
+		_warm()
 	if mode == "open":
 		var ot := snd.one_time()
 		if Opening.draw(X, I, maxf(0, ot), film == 1):

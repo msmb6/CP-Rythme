@@ -109,7 +109,10 @@ func _buses() -> void:
 	b_music = 1
 
 ## 곡 층 읽기 (원본의 합성 대신). progress(0~1)를 알려준다
+var init_ms := 0.0
+
 func init(progress: Callable) -> void:
+	var t0 := Time.get_ticks_usec()
 	var names := ["road", "king", "fire", "moon"]
 	var k := 0
 	for n in names:
@@ -121,7 +124,15 @@ func init(progress: Callable) -> void:
 			k += 1
 			progress.call(k / 16.0)
 		stems[n] = a
+	# 효과음도 미리 모두 읽는다. 처음 쓰는 순간 디스크에서 읽으면 그 프레임이 늦어진다
+	var names_s := {}
+	for f in ResourceLoader.list_directory("res://audio/sfx"):
+		if f.ends_with(".ogg"):
+			names_s[f.get_basename()] = true
+	for nm in names_s:
+		sfx_stream(nm)
 	ready_ok = true
+	init_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 func sfx_stream(nm: String) -> AudioStream:
 	if not cache.has(nm):

@@ -58,8 +58,25 @@ func _perf_sample() -> void:
 	r.it += it
 	r.itmax = maxi(r.itmax, it)
 
+var first_t := -1.0
+var first_prep := 0.0
+var first_dt := 0.0
+var first_list: Array = []
+
 func _process(delta: float) -> void:
 	sim += delta
+	if A.has("first") and m.mode == "play":
+		if first_t < 0:
+			first_t = sim
+		if sim - first_t < 25.0:
+			first_prep = maxf(first_prep, m.prep_us / 1000.0)
+			first_dt = maxf(first_dt, delta * 1000.0)
+			first_list.append(m.prep_us / 1000.0)
+		elif first_list.size() > 0:
+			first_list.sort()
+			report.append("첫 25초: 준비 최대 %.2fms, 상위 5개 %s, 프레임 간격 최대 %.1fms" % [first_prep, str(first_list.slice(-5).map(func(x): return snappedf(x, .01))), first_dt])
+			first_list = []
+			_finish()
 	if A.has("perf") and sim > 5:
 		_perf_sample()
 	if quit_at > 0 and sim > quit_at:
@@ -423,6 +440,10 @@ func _step() -> void:
 	if A.has("fontchk") and m.mode == "title":
 		var f: Font = m.font
 		report.append("글꼴 대체: '가' 폭 %.0f, Galmuri에 없는 '뷁' 폭 %.0f, '漢' 폭 %.0f" % [f.get_string_size("가", 0, -1, 24).x, f.get_string_size("뷁", 0, -1, 24).x, f.get_string_size("漢", 0, -1, 24).x])
+		_finish()
+		return
+	if A.has("boottime") and m.mode == "title":
+		report.append("불러오기(곡 16개 + 효과음 %d개) %.0fms" % [m.snd.cache.size(), m.snd.init_ms])
 		_finish()
 		return
 	if A.has("winchk") and m.mode == "title":
