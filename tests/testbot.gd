@@ -519,8 +519,61 @@ func _dare(g) -> bool:
 		return true
 	return false
 
+## 키 입력 시험: 한글 입력기(글자 'ㅁ', 물리 키 A), Shift·Ctrl, 같은 프레임 두 키
+func _keys_test() -> void:
+	if m.mode != "title" or sim < 6.0:
+		return
+	var seen: Array = []
+	var mk := func(pk: int, uni: int, shift := false, ctrl := false) -> InputEventKey:
+		var e := InputEventKey.new()
+		e.pressed = true
+		e.physical_keycode = pk
+		e.keycode = KEY_NONE if uni > 127 else pk
+		e.unicode = uni
+		e.shift_pressed = shift
+		e.ctrl_pressed = ctrl
+		return e
+	m.key("C", now()) # 박자 맞추기 화면: 들어온 키를 그대로 받아 last_key로 볼 수 있다
+	for c in [[KEY_A, 0x3141, false, false, "A"], [KEY_S, 0x3134, true, false, "S"], [KEY_D, 0x44, false, true, ""]]:
+		m.last_key = ""
+		m._input(mk.call(c[0], c[1], c[2], c[3]))
+		seen.append(m.last_key)
+		report.append("물리키 %s 글자 %s shift=%s ctrl=%s → '%s' %s" % [OS.get_keycode_string(c[0]), char(c[1]), c[2], c[3], m.last_key, "OK" if m.last_key == c[4] else "FAIL"])
+	m.key("Escape", now())
+	m.key("J", now()) # 연주 시작
+	report.append("keys-title done")
+	keys_phase = 1
+
+var keys_phase := 0
+var keys_log: Array = []
+
+func _keys_play() -> void:
+	var g = m.g
+	if keys_phase == 1 and g != null and g.here(m.st()).size() and g.phrase == null:
+		# 같은 프레임에 두 키: 두 번째 키가 첫 키로 시작한 악구를 잇는지로 순서를 본다
+		var n0: int = g.st.perfect + g.st.great + g.st.good + g.st.off
+		var e1 := InputEventKey.new()
+		e1.pressed = true
+		e1.physical_keycode = KEY_W
+		e1.keycode = KEY_W
+		var e2 := e1.duplicate()
+		e2.physical_keycode = KEY_J
+		e2.keycode = KEY_J
+		m._input(e1)
+		var first = g.phrase.c.duplicate() if g.phrase != null else []
+		m._input(e2)
+		var n1: int = g.st.perfect + g.st.great + g.st.good + g.st.off
+		report.append("같은 프레임 W·J: 판정 %d개, W 뒤 후보 %d개 → J 뒤 %s %s" % [n1 - n0, first.size(), "악구 이어짐" if g.phrase != null and g.phrase.n == 2 else "끊김/다른 처리", "KEYSOK" if n1 - n0 == 2 else "FAIL"])
+		_finish()
+
 func _step() -> void:
 	var g = m.g
+	if A.has("keys") and (m.mode == "title" or m.mode == "play"):
+		if keys_phase == 0:
+			_keys_test()
+		elif m.mode == "play":
+			_keys_play()
+		return
 	if A.has("dare") and _dare(g):
 		return
 	if A.has("tbuttons"):
