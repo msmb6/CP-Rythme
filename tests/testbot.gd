@@ -143,6 +143,9 @@ var clk_n := 0
 var clk_next := 3.0
 var clk_bad := 0
 var clk_switch := false
+var clk_jit_max := 0.0
+var clk_jit_sum := 0.0
+var clk_jit_n := 0
 
 ## 곡 시계 점프 시험: 3초마다 스테이지(곡)를 바꾸며 매 프레임 곡 시간이 매끈한지 본다
 func _clock(g) -> void:
@@ -154,13 +157,18 @@ func _clock(g) -> void:
 		if d < -0.001 or d > dt + .06:
 			clk_bad += 1
 			report.append("jump n=%d prev=%.3f t=%.3f dt=%.3f" % [clk_n, clk_prev, t, dt])
+	if clk_prev >= 0 and not clk_switch:
+		var j := absf((t - clk_prev) - dt)
+		clk_jit_max = maxf(clk_jit_max, j)
+		clk_jit_sum += j
+		clk_jit_n += 1
 	clk_switch = false
 	clk_prev = t
 	if sim > clk_next:
 		clk_next = sim + 3.0
 		clk_n += 1
 		if clk_n > 20:
-			report.append("clock switches=20 bad=%d" % clk_bad)
+			report.append("clock switches=20 bad=%d  프레임당 흔들림 평균 %.2fms 최대 %.2fms (장치 %s, 벽시계 %s)" % [clk_bad, clk_jit_sum / maxi(1, clk_jit_n) * 1000, clk_jit_max * 1000, AudioServer.get_driver_name(), m.snd.wall])
 			_finish()
 			return
 		m.start_stage([2, 3, 5, 0, 1][clk_n % 5])

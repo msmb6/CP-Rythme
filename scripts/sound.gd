@@ -48,12 +48,18 @@ var est := 0.0
 var est_ok := false
 var frame_us := 0
 var paused := false
+# 소리 장치가 없을 때(Dummy) 곡 위치가 들쭉날쭉하게 나가므로 곡 시계를 벽시계로 잰다
+var wall := false
+var wall_t0 := 0
+var wall_pause_us := 0
+var wall_pause_at := 0
 var b_music := 0
 var b_sfx := 0
 var b_op := 0
 var lpf: AudioEffectLowPassFilter
 
 func _ready() -> void:
+	wall = AudioServer.get_driver_name() == "Dummy" and not OS.get_cmdline_user_args().has("nowall")
 	_buses()
 	for i in range(4):
 		var p := AudioStreamPlayer.new()
@@ -126,9 +132,16 @@ func sfx_stream(nm: String) -> AudioStream:
 func lat() -> float:
 	return minf(.25, AudioServer.get_output_latency())
 
+func _wall_song() -> float:
+	var now := Time.get_ticks_usec()
+	var pz := wall_pause_us + ((now - wall_pause_at) if paused else 0)
+	return (now - wall_t0 - pz) / 1e6
+
 func _raw_song() -> float:
 	if cur == null:
 		return 0.0
+	if wall:
+		return _wall_song()
 	var p := players[0].get_playback_position()
 	play_frames += 1
 	if play_frames < 15 and p > 1.0:
@@ -151,6 +164,8 @@ func time(at_us := -1) -> float:
 func mix_pos() -> float:
 	if cur == null:
 		return 0.0
+	if wall:
+		return _wall_song()
 	var p := players[0].get_playback_position()
 	if play_frames < 15 and p > 1.0:
 		p = 0.0
@@ -254,6 +269,8 @@ func play(nm: String) -> void:
 		p.play()
 	cur = {"name": nm, "len": stems[nm][0].get_length(), "lv": -1}
 	loops = 0
+	wall_t0 = Time.get_ticks_usec()
+	wall_pause_us = 0
 	play_frames = 0
 	prev_pos = 0
 	est = 0
@@ -287,6 +304,10 @@ func set_mus(v: float, tau: float) -> void:
 	mus_tau = tau
 
 func pause(p: bool) -> void:
+	if p and not paused:
+		wall_pause_at = Time.get_ticks_usec()
+	elif paused and not p:
+		wall_pause_us += Time.get_ticks_usec() - wall_pause_at
 	paused = p
 	for q in players:
 		q.stream_paused = p
