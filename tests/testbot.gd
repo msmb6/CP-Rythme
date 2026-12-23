@@ -165,8 +165,111 @@ func _calib() -> void:
 		m.sset("cal", 0.0) # 다른 시험에 영향이 없게 되돌린다
 		_finish()
 
+## 저장 시험: save1 은 설정을 바꾸고 끝내고, save2 는 다시 읽은 값을 보고한다
+func _save_test() -> bool:
+	if m.mode != "title":
+		return false
+	if A.has("save1"):
+		m.key("E", now())
+		m.key("G", now())
+		m.key("V", now())
+		var u: Dictionary = m.sget("ult", {})
+		u["band"] = u.get("band", 0) + 1
+		m.sset("ult", u)
+		m.sset("best", 4321)
+		report.append("save1 easy=%s guide=%s shake=%s" % [m.easy, m.guide, m.shakeOn])
+		_finish()
+		return true
+	if A.has("save2"):
+		var c := ConfigFile.new()
+		c.load("user://save.cfg")
+		report.append("save2 easy=%s guide=%s shake=%s best=%s ult=%s | game easy=%s guide=%s shake=%s" % [c.get_value("cp", "easy", null), c.get_value("cp", "guide", null), c.get_value("cp", "shake", null), c.get_value("cp", "best", null), c.get_value("cp", "ult", null), m.easy, m.guide, m.shakeOn])
+		_finish()
+		return true
+	return false
+
+var tc_state := 0
+var tc_t := 0.0
+
+func _tap(x: float, y: float) -> void:
+	var e := InputEventScreenTouch.new()
+	e.pressed = true
+	e.position = Vector2(x, y) * 2.0
+	Input.parse_input_event(e)
+	var r := InputEventScreenTouch.new()
+	r.pressed = false
+	r.position = e.position
+	Input.parse_input_event(r)
+
+## 터치 시험: 화면을 눌러 시작 → 화면의 J/K 단추로 연주 → 쳐내기 단추 → 결과
+func _touch_test() -> bool:
+	var g = m.g
+	if m.mode == "title" and tc_state == 0:
+		_tap(240, 150)
+		tc_state = 1
+		tc_t = sim
+		return true
+	if (m.mode == "play" or m.mode == "cleared") and tc_state == 1 and g != null:
+		if m.mode == "cleared":
+			return true
+		var tt: float = m.st() - m.cal
+		var P = g.phrase
+		var id = null
+		var t0 := 0.0
+		var n := 0
+		if P != null:
+			id = P.c[0]; t0 = P.t0; n = P.n
+		elif g.sug != null:
+			id = g.sug.id; t0 = g.sug.t0
+		if id != null:
+			var S: Dictionary = Core.SONGS[id]
+			if n < S.keys.length():
+				var e: float = t0 + S.slots[n] * g.e8
+				if tt >= e - .004 and tt < e + .05 and last_e != e:
+					last_e = e
+					var k: String = S.keys[n]
+					for b in m.TB:
+						if b[0] == k:
+							_tap(b[1], b[2])
+		for s in g.strikes:
+			if s.done == null and absf(s.T - tt) < .02:
+				_tap(420, 232)
+				break
+		if sim > tc_t + 150:
+			report.append("touch(시간 초과) mode=%s touch=%s songs_done=%d notes=%d parry=%d" % [m.mode, m.touch, g.st.songs, g.st.perfect + g.st.great + g.st.good + g.st.off, g.st.parry])
+			_finish()
+		return true
+	if m.mode == "up" and tc_state == 1 and m.vt > m.upAt + 1.0:
+		var stage0: int = g.stage
+		_tap(240, 140)
+		var sel_after: int = m.sel
+		_tap(240, 140)
+		report.append("touch up: 첫 탭 sel=%d, 두 번째 탭 뒤 mode=%s stage %d→%d" % [sel_after, m.mode, stage0, g.stage])
+		tc_state = 2
+		tc_t = sim
+		return true
+	if m.mode == "play" and tc_state == 2 and sim > tc_t + 2:
+		report.append("touch mode=%s touch=%s songs_done=%d notes=%d parry=%d" % [m.mode, m.touch, g.st.songs, g.st.perfect + g.st.great + g.st.good + g.st.off, g.st.parry])
+		_finish()
+		return true
+	if tc_state == 2:
+		return true
+	return false
+
 func _step() -> void:
 	var g = m.g
+	if A.has("full") and m.mode == "title":
+		m.key("F11", now())
+		var a := DisplayServer.window_get_mode()
+		m.key("F11", now())
+		var b := DisplayServer.window_get_mode()
+		report.append("F11: 한 번 → %s, 두 번 → %s (3=전체 화면, 0=창)" % [a, b])
+		_finish()
+		return
+	if A.has("touch") and _touch_test():
+		return
+	if (A.has("save1") or A.has("save2")) and _save_test():
+		return
 	if A.has("calib") and (m.mode == "title" or m.mode == "calib"):
 		_calib()
 		return

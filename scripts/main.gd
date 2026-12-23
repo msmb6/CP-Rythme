@@ -119,6 +119,8 @@ func _ready() -> void:
 	shakeOn = sget("shake", true)
 	cal = sget("cal", 0.0)
 	guide = sget("guide", true)
+	if sget("full", false) and not OS.get_cmdline_user_args().has("bot"):
+		set_full.call_deferred(true)
 	for f in DirAccess.get_files_at("res://art"):
 		if f.ends_with(".png"):
 			I[f.get_basename()] = load("res://art/" + f)
@@ -552,7 +554,15 @@ func kill(e: Dictionary) -> void:
 		cut = {"im": "cut1", "t": vt, "T": bt() * 3, "c": "#ff5b6b", "name": "단죄"}
 
 # ---------- 입력
+func set_full(on: bool) -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+
 func key(k: String, ts: int) -> void:
+	if k == "F11": # 전체 화면 (어느 화면에서나)
+		var on := DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN
+		set_full(on)
+		sset("full", on)
+		return
 	if mode == "open":
 		if snd.one_time() > .6:
 			end_op()
@@ -689,6 +699,7 @@ func _keyname(e: InputEventKey) -> String:
 		KEY_RIGHT: return "ArrowRight"
 		KEY_UP: return "ArrowUp"
 		KEY_DOWN: return "ArrowDown"
+		KEY_F11: return "F11"
 	return ""
 
 func _input(ev: InputEvent) -> void:
