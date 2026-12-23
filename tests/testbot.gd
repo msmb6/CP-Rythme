@@ -36,8 +36,32 @@ func _ready() -> void:
 func now() -> int:
 	return Time.get_ticks_usec()
 
+var pf := {}
+
+func _perf_sample() -> void:
+	var k: String = m.mode
+	if m.g != null and m.g.u != null:
+		k = "ult"
+	elif m.g != null and m.mode == "play" and m.g.foes.any(func(f): return f.d.has("boss") and f.hp > 0):
+		k = "boss"
+	var pt: float = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	var dc: float = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	var it: int = m.X.idx + 1 + m.w.idx + 1
+	if not pf.has(k):
+		pf[k] = {"n": 0, "pt": 0.0, "ptmax": 0.0, "dc": 0.0, "dcmax": 0.0, "it": 0.0, "itmax": 0}
+	var r: Dictionary = pf[k]
+	r.n += 1
+	r.pt += pt
+	r.ptmax = maxf(r.ptmax, pt)
+	r.dc += dc
+	r.dcmax = maxf(r.dcmax, dc)
+	r.it += it
+	r.itmax = maxi(r.itmax, it)
+
 func _process(delta: float) -> void:
 	sim += delta
+	if A.has("perf") and sim > 5:
+		_perf_sample()
 	if quit_at > 0 and sim > quit_at:
 		_finish()
 		return
@@ -50,6 +74,9 @@ func _process(delta: float) -> void:
 		print("LOG t=%.2f mode=%s stage=%d hp=%.0f foes=%d" % [m.st(), m.mode, m.g.stage, m.g.hp, m.g.alive().size()])
 
 func _finish() -> void:
+	for k in pf:
+		var r: Dictionary = pf[k]
+		report.append("perf %-6s 프레임 %4d  준비 평균 %.2fms 최대 %.2fms  그리기 호출 평균 %.0f 최대 %.0f  캔버스 항목 평균 %.1f 최대 %d" % [k, r.n, r.pt / r.n, r.ptmax, r.dc / r.n, r.dcmax, r.it / r.n, r.itmax])
 	for r in report:
 		print("REPORT ", r)
 	get_tree().quit()
