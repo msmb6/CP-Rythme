@@ -57,7 +57,7 @@ async function sfx(name,fn,len=3){
  if(!only||only==='music'){
  snd.ctx=base;
  const meta={};
- for(const n of Object.keys(SONG))for(let s=0;s<4;s++){const b=await snd.render(n,s);const p=OUT+`music/${n}_${s}.wav`;const pk=wav(p,[b.getChannelData(0),b.getChannelData(1)]);ogg(p,OUT+`music/${n}_${s}.ogg`,5);meta[`${n}_${s}`]={len:b.length/SR,samples:b.length,pk};console.log(n,s,b.length/SR,pk);}
+ const len0={};for(const n of Object.keys(SONG))for(let s=0;s<4;s++){const b=await snd.render(n,s);let ch=[b.getChannelData(0),b.getChannelData(1)];if(s===0)len0[n]=b.length;else if(s>1&&b.length!==2*len0[n]){ /* 긴 층은 짧은 층의 정확히 2배여야 루프가 어긋나지 않는다. 모자라면 끝과 처음의 중간값으로 채운다 */ const N=2*len0[n];ch=ch.map(a=>{const o=new Float32Array(N);o.set(a.subarray(0,Math.min(N,a.length)));for(let i=a.length;i<N;i++)o[i]=(a[a.length-1]+a[0])/2;return o;});console.log('pad',n,s,b.length,'->',N);}const p=OUT+`music/${n}_${s}.wav`;const pk=wav(p,ch);ogg(p,OUT+`music/${n}_${s}.ogg`,5);meta[`${n}_${s}`]={len:ch[0].length/SR,samples:ch[0].length,pk};console.log(n,s,ch[0].length,pk);}
  for(const ed of[false,true]){const b=await OP.music(snd,ed);const p=OUT+`music/${ed?'ending':'opening'}.wav`;wav(p,[b.getChannelData(0),b.getChannelData(1)]);ogg(p,OUT+`music/${ed?'ending':'opening'}.ogg`,5);meta[ed?'ending':'opening']={len:b.length/SR};}
  fs.writeFileSync('music_meta.json',JSON.stringify(meta,null,1));
  }
