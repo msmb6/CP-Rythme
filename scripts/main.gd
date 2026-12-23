@@ -130,6 +130,10 @@ func _ready() -> void:
 			if f.ends_with(".png"):
 				I[f.get_basename()] = load("res://art/" + f)
 	font = load("res://font/Galmuri.ttf")
+	# Galmuri는 게임에서 쓰는 글자만 담긴 작은 파일이다. 없는 글자는 시스템 글꼴로 그린다
+	var sysf := SystemFont.new()
+	sysf.font_names = PackedStringArray(["Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "NanumGothic", "Noto Sans KR", "Noto Serif CJK KR", "sans-serif"])
+	font.fallbacks = [sysf]
 	TINT = _mat("res://shaders/tint.gdshader")
 	DYE = _mat("res://shaders/dye.gdshader")
 	SAT = _mat("res://shaders/sat.gdshader")

@@ -411,6 +411,11 @@ func _step() -> void:
 		else:
 			_flow()
 			return
+	if A.has("fontchk") and m.mode == "title":
+		var f: Font = m.font
+		report.append("글꼴 대체: '가' 폭 %.0f, Galmuri에 없는 '뷁' 폭 %.0f, '漢' 폭 %.0f" % [f.get_string_size("가", 0, -1, 24).x, f.get_string_size("뷁", 0, -1, 24).x, f.get_string_size("漢", 0, -1, 24).x])
+		_finish()
+		return
 	if A.has("winchk") and m.mode == "title":
 		var w0 := get_window().size
 		get_window().size = Vector2i(200, 100)
