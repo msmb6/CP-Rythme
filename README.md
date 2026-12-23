@@ -21,7 +21,8 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 |---|---|---|
 | `scripts/core.gd` | 규칙: 악구, 판정, 적, 스테이지, 강화, 필살기 판정 | `CORE` |
 | `scripts/sound.gd` | 곡 층 4개, 효과음, 곡 시계 | `Sound` |
-| `scripts/main.gd` | 흐름, 세계, 배우, 악보, 판정 줄, HUD, 강화/결과 화면, 입력 | 마지막 큰 덩어리 |
+| `scripts/main.gd` | 흐름, 이벤트 처리, 입력, 세계, 배우, 매 프레임 (ui.gd를 이어받음) | 마지막 큰 덩어리 |
+| `scripts/ui.gd` | 상태 변수, 저장, 그리기 도구, 악보, 판정 줄, HUD, 컷인, 강화/결과 화면 | 마지막 큰 덩어리 |
 | `scripts/ultfx.gd` | 필살기 연출 | `ULTFX` |
 | `scripts/opening.gd` | 오프닝과 엔딩 그림 | `OPENING.draw` |
 | `scripts/gfx.gd` | 캔버스 2D 그리기를 흉내 내는 층. 원본 그리기 코드를 거의 그대로 옮기기 위해 만들었습니다 | (없음) |

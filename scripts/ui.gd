@@ -1,0 +1,658 @@
+## 달 베는 가락 — 화면 바탕. main.gd가 이것을 이어받는다.
+## 상태 변수, 저장 읽기·쓰기, 그리기 도구(글자·상자·스프라이트·입자), 글자와 악보·판정 줄·HUD·컷인·강화·결과 화면.
+extends Node2D
+
+
+const W := 480.0
+const H := 270.0
+const GY := 206.0
+const HX := 96.0
+const LX := 112.0
+const LY := 232.0
+const DY := 257.0
+const PB := 54.0
+const S := 2.0
+const VX := 34.0
+const VY := 61.0
+const KI := "SADJKW"
+const KC := {"W": "#7dea8c", "A": "#74d8ff", "S": "#ff8a3d", "D": "#ffe04d", "J": "#f1e9f5", "K": "#ff4f7b", "L": "#ffe27a", "*": "#e9b3ff"}
+const MAN := {
+	"hero": {"w": 153, "h": 102, "ax": 44, "ay": 100, "top": 55, "an": {"idle": [0, 8], "run": [1, 8], "atk1": [2, 6], "atk2": [3, 6], "jump": [4, 2], "hit": [5, 4], "death": [6, 6]}, "sw": 306, "sh": 204},
+	"goblin": {"w": 88, "h": 46, "ax": 43, "ay": 46, "top": 36, "an": {"idle": [0, 4], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}},
+	"eye": {"w": 56, "h": 41, "ax": 27, "ay": 32, "top": 31, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}},
+	"skull": {"w": 98, "h": 59, "ax": 32, "ay": 57, "top": 51, "an": {"idle": [0, 4], "run": [1, 4], "atk": [2, 8], "hit": [3, 4], "death": [4, 4], "guard": [5, 4]}},
+	"shroom": {"w": 71, "h": 45, "ax": 31, "ay": 45, "top": 37, "an": {"idle": [0, 4], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}},
+	"spear": {"w": 88, "h": 66, "ax": 39, "ay": 66, "top": 42, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 5], "hit": [3, 3], "death": [4, 8]}},
+	"ronin": {"w": 132, "h": 78, "ax": 81, "ay": 77, "top": 45, "an": {"idle": [0, 10], "run": [1, 8], "atk": [2, 7], "atk2": [3, 7], "hit": [4, 3], "death": [5, 7]}},
+	"king": {"w": 143, "h": 68, "ax": 63, "ay": 68, "top": 54, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 4], "atk2": [3, 4], "hit": [4, 4], "death": [5, 6]}},
+	"sorcerer": {"w": 169, "h": 154, "ax": 62, "ay": 141, "top": 95, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 8], "atk2": [3, 8], "hit": [4, 3], "death": [5, 7]}},
+}
+# 궤적 투명도: TRAIL_BACK 몸 뒤(바깥쪽 진하기), TRAIL_OVER 몸 위(낮을수록 몸이 잘 보임)
+const TRAIL_BACK := .8
+const TRAIL_OVER := .45
+const TB := [["W", 44, 168], ["A", 18, 196], ["D", 70, 196], ["S", 44, 224], ["J", 376, 206], ["K", 414, 190], ["L", 452, 174], [" ", 420, 232]]
+
+var I := {}
+var snd: Sound
+var X: Gfx      # 화면
+var w: Gfx      # 세계
+var wvp: SubViewport
+var wnode: Node2D
+var TINT: ShaderMaterial
+var DYE: ShaderMaterial
+var SAT: ShaderMaterial
+var IMPACT: ShaderMaterial
+var font: Font
+var cfg := ConfigFile.new()
+
+var mode := "load"
+var prog := 0.0
+var g = null
+var vt := 0.0
+var freeze := 0.0
+var trauma := 0.0
+var scroll := 0.0
+var speed := 1.0
+var parts: Array = []
+var slices: Array = []
+var slashes: Array = []
+var ghosts: Array = []
+var nums: Array = []
+var dulls: Array = []
+var mashT := -9.0
+var parT := -9.0
+var ultN = null
+var split := -9.0
+var tone := .6
+var impact := 0.0
+var ink = null
+var lvl := 0
+var cut = null
+var banner = null
+var dim := 0.0
+var flash := 0.0
+var judge = null
+var offers = null
+var sel := 0
+var upAt := 0.0
+var hero := {}
+var rowA := {}
+var foeX := {}
+var easy := false
+var depth := 0
+var deepMax := 0
+var touch := false
+var flawN := 0
+var seen := {}
+var endAt := 0.0
+var hurtT := -9.0
+var calib = null
+var paused := false
+var shakeOn := true
+var fmsg = null
+var hits: Array = []
+var learned: Array = []
+var cal := 0.0
+var picks := 1
+var guide := true
+var newDeep := 0
+var booting := false
+var opBuf := false
+var film := 0
+var now_ms := 0.0
+var bot := false
+
+# ---------- 저장
+## 저장 값 읽기. 파일이 깨졌거나 값의 형이 기본값과 다르면 기본값을 쓴다
+func sget(k: String, d):
+	if not cfg.has_section_key("cp", k):
+		return d
+	var v = cfg.get_value("cp", k, d)
+	if d == null:
+		return v
+	var nums_t := [TYPE_INT, TYPE_FLOAT]
+	if typeof(v) != typeof(d):
+		if typeof(d) in nums_t and typeof(v) in nums_t:
+			return type_convert(v, typeof(d))
+		return d
+	return v
+
+func sset(k: String, v) -> void:
+	cfg.set_value("cp", k, v)
+	cfg.save("user://save.cfg")
+
+
+static func cl(x: float, a := 0.0, b := 1.0) -> float:
+	return maxf(a, minf(b, x))
+
+static func ez(x: float) -> float:
+	return 1 - pow(1 - cl(x), 3)
+
+static func rnd(a: float, b: float) -> float:
+	return a + randf() * (b - a)
+
+static func jr(x: float) -> float:
+	return floor(x + .5)
+
+func st() -> float:
+	return snd.time() if snd.cur != null else 0.0
+
+func bpm() -> float:
+	return Sound.BPM[snd.cur.name]
+
+func bt() -> float:
+	return 60.0 / bpm()
+
+static func num(n: int) -> String:
+	var s := str(absi(n))
+	var o := ""
+	while s.length() > 3:
+		o = "," + s.substr(s.length() - 3) + o
+		s = s.substr(0, s.length() - 3)
+	return ("-" if n < 0 else "") + s + o
+
+# ---------- 그리기 도구
+func text(s, x: float, y: float, c = "#fff", sz := 1.0, al := "left", o = "#0b0a14") -> void:
+	var size := int(jr(12 * sz * S))
+	var oc: Color = Gfx.C(o) if o != null else Color(0, 0, 0, 0)
+	var ow := 2.4 * S * maxf(.8, sz * .8) if o != null else 0.0
+	X.text_px(str(s), jr(x * S), jr(y * S), size, Gfx.C(c), 1 if al == "center" else 2 if al == "right" else 0, oc, ow)
+
+func box(x: float, y: float, ww: float, h: float, c) -> void:
+	var k: Color = Gfx.C(c)
+	k.a *= X.alpha
+	X.rect_px(jr(x * S), jr(y * S), jr(ww * S), jr(h * S), k)
+
+func frame(x: float, y: float, ww: float, h: float, c, t := 1.0) -> void:
+	box(x, y, ww, t, c)
+	box(x, y + h - t, ww, t, c)
+	box(x, y, t, h, c)
+	box(x + ww - t, y, t, h, c)
+
+## 원본 spr(). o: {img(텍스처), mat, col, a, sy}
+func spr(ctx: Gfx, c: String, an: String, f: float, x: float, y: float, flip: bool, o := {}) -> void:
+	var m: Dictionary = MAN[c]
+	var a: Array = m.an.get(an, m.an.idle)
+	var n: int = a[1]
+	var fi := clampi(int(floor(f)), 0, n - 1)
+	ctx.use(o.get("mat"))
+	ctx.save()
+	ctx.translate(jr(x), jr(y))
+	if flip:
+		ctx.scale(-1, 1)
+	if o.has("sy") and o.sy:
+		ctx.scale(2 - o.sy, o.sy)
+	if o.has("a"):
+		ctx.alpha = o.a
+	var sw: float = m.get("sw", m.w)
+	var sh: float = m.get("sh", m.h)
+	ctx.image(o.get("img", I[c]), fi * sw, (a[0] - o.get("row0", 0)) * sh, sw, sh, -m.ax, -m.ay, m.w, m.h, o.get("col", Color.WHITE))
+	ctx.restore()
+
+func tinted(c: String, col, a = null, sy = null) -> Dictionary:
+	var o := {"img": I[c], "mat": TINT, "col": Gfx.C(col)}
+	if a != null:
+		o.a = a
+	if sy != null:
+		o.sy = sy
+	return o
+
+func dyed(c: String, e: String, sy = null) -> Dictionary:
+	var o := {"img": I[c], "mat": DYE, "col": Gfx.C(KC[e])}
+	if sy != null:
+		o.sy = sy
+	return o
+
+## 칼자국(순백 부분)만 속성 색으로. 미리 칠해 둔 시트를 고른다
+func hero_img(e) -> Texture2D:
+	if e == null or not KC.has(e) or not I.has("hero_t_" + e):
+		return I.hero_t
+	return I["hero_t_" + e]
+
+func puff(x: float, y: float, n: int, c, v := 60.0, gr := 120.0, life := .5, sz := 2.0) -> void:
+	for i in range(n):
+		if parts.size() >= 500:
+			break
+		var a := randf() * 6.28
+		var s := v * (.3 + randf())
+		parts.append({"x": x, "y": y, "vx": cos(a) * s, "vy": sin(a) * s - 20, "g": gr, "t": life * (.5 + randf()), "T": life, "c": c[i % c.size()] if c is Array else c, "s": sz * (.6 + randf() * .8)})
+
+func cres(x: float, y: float, r: float, a0: float, a1: float, th: float, c, life := .18) -> void:
+	slashes.append({"x": x, "y": y, "r": r, "a0": a0, "a1": a1, "th": th, "c": c, "t": 0.0, "T": life})
+
+# ---------- 화면: 글자와 악보
+func keycap(k: String, x: float, y: float, s := 1.0, a := 1.0, fil := 1) -> void:
+	var ga := X.alpha
+	X.alpha = a
+	var r := 6.5 * s
+	box(x - r, y - r, r * 2, r * 2, "#0b0a14")
+	if fil:
+		box(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2, KC[k])
+	else:
+		frame(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2, KC[k])
+	text(k, x + .2, y + 4.2 * s, "#14101f" if fil else KC[k], s * .92, "center", null)
+	X.alpha = 1
+	if ga != 1:
+		pass
+
+func sheet(_t: float) -> void: # 수렵피리식 악보: 첫 음을 치면 이어질 수 있는 악구만 남는다
+	var P = g.phrase
+	var x0 := 322.0
+	var ww := 154.0
+	var n: int = P.c.size() if P != null else g.songs.size()
+	var rh: float = (15.0 if n > 7 else 19.0) if P != null else 10.6 if n > 14 else 12.6 if n > 10 else 15.0 if n > 7 else 19.0
+	var fs := .7 if rh < 12 else .78 if rh < 14 else .86
+	var kb := 4.4 if rh < 12 else 5.0 if rh < 14 else 5.5
+	var y := 8.0
+	for id in g.songs:
+		var s: Dictionary = Core.SONGS[id]
+		var on: bool = P == null or P.c.has(id)
+		if not rowA.has(id):
+			rowA[id] = {}
+		var r: Dictionary = rowA[id]
+		var tg := 1.0 if on else 0.0
+		r.a = 1.0 if not r.has("a") else r.a + (tg - r.a) * (.3 if on else .55)
+		if on:
+			r.y = y if (not r.has("y") or r.a < .35) else r.y + (y - r.y) * .5
+			y += rh
+		var wn: float = vt - r.win if r.has("win") else 9.0
+		if r.a < .03 and wn > .4:
+			continue
+		if not r.has("y"):
+			continue
+		X.alpha = maxf(r.a, 1.0 if wn < .4 else 0.0)
+		var yy: float = r.y
+		var hot: bool = P != null and on
+		box(x0, yy, ww, rh - 1.5, "rgba(255,225,140,.95)" if wn < .35 else "rgba(48,30,66,.92)" if hot else "rgba(12,10,24,.78)")
+		var ek = "*" if s.has("rare") else s.keys[0] if Core.ELEM.has(s.keys[0]) else null
+		var wk: bool = ek != null and g.alive().any(func(f): return ek == "*" or f.weak == ek)
+		box(x0, yy, 2.5, rh - 1.5, KC[ek] if ek != null else "#8b8398")
+		if wk and P == null and wn > .35:
+			box(x0 + 2.5, yy, ww - 2.5, rh - 1.5, "rgba(255,235,170,.11)")
+		text(s.name, x0 + 6, yy + rh / 2 + 3.4, "#2a1608" if wn < .35 else KC[ek] if wk else "#d9d2e6", fs * .86 if s.name.length() > 3 else fs, "left", null)
+		if g.up.has(id):
+			text("+%d" % g.up[id], x0 + 38, yy + 6, "#ffd75e", .6, "left", null)
+		if rh > 14:
+			for i in range(4):
+				box(x0 + 46, yy + 3 + i * (rh - 8) / 3, ww - 50, .5, "rgba(244,236,216,.2)")
+		for i in range(s.keys.length()):
+			var k: String = s.keys[i]
+			var kx: float = x0 + 54 + s.slots[i] * 15
+			var ky: float = yy + rh / 2 - .8 + ((2.5 - KI.find(k)) * .9 if rh > 14 else 0.0)
+			var done: bool = P != null and on and i < P.n
+			var nxt: bool = P != null and on and i == P.n
+			var a := X.alpha
+			if done:
+				box(kx - kb, ky - kb, kb * 2, kb * 2, "#fff6d8")
+				text(k, kx, ky + kb * .66, "#3a2440", kb * .146, "center", null)
+			else:
+				box(kx - kb, ky - kb, kb * 2, kb * 2, KC[k] if nxt else "rgba(8,6,16,.9)")
+				if not nxt and rh > 12:
+					frame(kx - kb, ky - kb, kb * 2, kb * 2, KC[k], .8)
+				text(k, kx, ky + kb * .66, "#14101f" if nxt else KC[k], kb * .146, "center", null)
+			X.alpha = a
+		X.alpha = 1
+
+func lane(t: float) -> void:
+	var b := bt()
+	var e8 := b / 2
+	var ph := fposmod(t / b, 1.0)
+	var pl := pow(1 - ph, 2.5)
+	box(0, LY - 14, W, 28, "rgba(7,5,16,.86)")
+	box(0, LY - 14, W, .7, "rgba(255,235,190,.35)")
+	box(0, LY + 13.5, W, .7, "rgba(255,235,190,.35)")
+	var xs := func(q: float) -> float: return LX + (q - t) / b * PB
+	var i0 := int(floor((t - b * 2) / b))
+	var i := i0
+	while i < t / b + 7:
+		var x: float = xs.call(i * b)
+		var B := posmod(i, 4) == 0
+		box(x - .5, LY - (13 if B else 5), 1.4 if B else 1.0, 26 if B else 10, "rgba(255,235,190,.55)" if B else "rgba(255,235,190,.28)")
+		i += 1
+	# 아래 줄: 쳐내기 전용
+	var D := DY
+	var pk := vt - parT
+	var ok := pk < .25
+	box(0, D - 11, W, 22, "rgba(30,6,14,.86)")
+	box(0, D + 10.4, W, .7, "rgba(255,120,130,.4)")
+	i = i0
+	while i < t / b + 7:
+		var x: float = xs.call(i * b)
+		var B := posmod(i, 4) == 0
+		box(x - .5, D - (10 if B else 4), 1.4 if B else 1.0, 20 if B else 8, "rgba(255,150,160,.4)" if B else "rgba(255,150,160,.2)")
+		i += 1
+	text("쳐내기", 8, D + 4, "#ff9aa6", .86, "left", null)
+	text("SPACE", 44, D + 4, "#c96a78", .8, "left", null)
+	for s in g.strikes:
+		var x: float = xs.call(s.T)
+		if x < -16 or x > W + 16:
+			continue
+		if s.done == "cancel":
+			var k: float = vt - s.get("cx", vt)
+			if k < .3:
+				X.alpha = 1 - k / .3
+				box(x - 8, D - 5 - k * 20, 16, 9, "#7a7488")
+				X.alpha = 1
+			continue
+		if s.done != null:
+			continue
+		var near := cl(1 - (s.T - t) / (b * 1.5))
+		var r := 8.5 + near * 3
+		box(x - g.wg() / b * PB, D - 10, g.wg() / b * PB * 2, 20, "rgba(255,50,74,.22)")
+		box(x - r - 1, D - 6.5, r * 2 + 2, 13, "#0b0a14")
+		box(x - r, D - 5.5, r * 2, 11, "#fff" if near > .85 else "#ff4058")
+		box(x - 1, D - 3.5, 2, 7, "#ff4058" if near > .85 else "#fff")
+	box(LX - 15, D - 9, 30, 18, Color(1, 1, 1, .85) if ok else Gfx.rgba(255, 90, 110, .12 + pl * .22))
+	frame(LX - 15, D - 9, 30, 18, "#ffd0d6", 1.5)
+	var P = g.phrase
+	var put := {}
+	var add := func(id: String, t0: float, n: int, a: float) -> void:
+		var s: Dictionary = Core.SONGS[id]
+		for j in range(n, s.keys.length()):
+			var q: float = t0 + s.slots[j] * e8
+			var kk := "%.3f%s" % [q, s.keys[j]]
+			if not put.has(kk):
+				put[kk] = {"q": q, "k": s.keys[j], "a": a * (1.0 if j == n else .62), "nx": j == n}
+			else:
+				put[kk].a = maxf(put[kk].a, a * (1.0 if j == n else .62))
+	if P != null:
+		for id in P.c:
+			add.call(id, P.t0, P.n, 1.0)
+	elif (guide or g.st.songs < 3) and g.sug != null and g.alive().size():
+		add.call(g.sug.id, g.sug.t0, 0, .8)
+	var by := {}
+	for o in put.values():
+		var kq := "%.3f" % o.q
+		if not by.has(kq):
+			by[kq] = []
+		by[kq].append(o)
+	for a in by.values():
+		a.sort_custom(func(p, q): return KI.find(q.k) < KI.find(p.k))
+		for j in range(a.size()):
+			var o: Dictionary = a[j]
+			var x: float = xs.call(o.q)
+			if x < LX - 30 or x > W:
+				continue
+			keycap(o.k, x, LY + (j - (a.size() - 1) / 2.0) * (9 if a.size() > 2 else 13), (.68 if a.size() > 2 else .95 if a.size() > 1 else 1.0) * (1.04 if o.nx else .92), o.a * (.4 if x < LX - 6 else 1.0), 1 if (P != null or o.nx) else 0)
+	var rr := 9.5 + pl * 3
+	X.begin_path()
+	X.arc(LX * S, LY * S, rr * S, 0, 7)
+	X.fill(Color(1, 240 / 255.0, 200 / 255.0, pl * .35))
+	X.stroke("#fff3cf", 1.6 * S)
+	for h in hits:
+		var a: float = 1 - (vt - h.t) / 2
+		if a > 0:
+			X.alpha = a * .8
+			box(LX + h.dt / b * PB - .5, LY + 9, 1, 4, "#ffe27a" if h.g == "perfect" else "#8a8498" if h.g == "off" else "#9fe8ff")
+			X.alpha = 1
+	if judge != null and vt - judge.t < .5:
+		var k: float = (vt - judge.t) / .5
+		var m: Array = {"perfect": ["PERFECT", "#ffe27a"], "great": ["GREAT", "#9fe8ff"], "good": ["GOOD", "#b8f5b0"], "off": ["엇나감", "#9a94a8"], "late": ["놓침", "#9a94a8"], "wrong": ["악구 끊김", "#9a94a8"]}[judge.g]
+		X.alpha = 1 - k * k
+		text(m[0], LX, LY - 18 - ez(k * 2) * 5, m[1], 1.15 if judge.g == "perfect" else 1.0, "center")
+		if ["great", "good", "off"].has(judge.g):
+			text("빠름" if judge.dt < 0 else "느림", LX + 36, LY - 20, "#cfc8dc", .7, "left")
+		X.alpha = 1
+
+func ux(x: float) -> float:
+	return (x - VX) * 1.5
+
+func uy(y: float) -> float:
+	return (y - VY) * 1.5
+
+func hud(t: float) -> void:
+	var k: float = g.hp / g.maxhp
+	box(8, 8, 112, 9, "#0b0a14")
+	box(9, 9, 110 * k, 7, ("#ff324a" if sin(vt * 10) > 0 else "#a01c30") if k < .3 else "#e8485a")
+	box(9, 9, 110 * k, 2, "rgba(255,255,255,.35)")
+	text(str(int(ceil(g.hp))), 124, 17, "#fff", .86)
+	var L: int = g.level()
+	var nm: String = ["", "흥", "가락", "신명", "무아지경"][L]
+	var gc: String = ["#5c6f96", "#6fb7ff", "#7dea8c", "#ffb347", "#ffe27a"][L]
+	box(8, 20, 112, 6, "#0b0a14")
+	box(9, 21, 110 * g.groove / 100, 4, gc)
+	for q in [18, 40, 65, 90]:
+		box(9 + q * 1.1, 20, 1, 6, "#0b0a14")
+	if nm != "":
+		text(nm, 124, 27, gc, .86)
+	var full: bool = g.ult >= 100
+	var p := .5 + .5 * sin(vt * 9) if full else 0.0
+	box(8, 31, 112, 8, "#0b0a14")
+	box(9, 32, 110 * g.ult / 100, 6, ("#fff" if p > .5 else "#ffe27a") if full else "#b8872e")
+	text("L 필살!" if full else "필살", 124, 40, ("#fff" if p > .5 else "#ffe27a") if full else "#b8872e", 1.0 if full else .86)
+	if g.combo > 4:
+		var pp := cl(1 - (vt - judge.t) * 6) if judge != null else 0.0
+		text(g.combo, 8, 62 + pp, "#fff", 1.4 + pp * .25)
+		text("연속", 10 + str(g.combo).length() * 11, 62, "#cfc8dc", .8)
+	var bs = null
+	for f in g.foes:
+		if f.d.has("boss") and f.hp > 0:
+			bs = f
+			break
+	for f in g.alive():
+		if f.d.has("boss") or t < f.arrive or not f.has("px"):
+			continue
+		var x := ux(f.px)
+		var y := uy(f.py - MAN[f.k].top - 3) - 4
+		box(x - 13, y, 26, 3.4, "#0b0a14")
+		box(x - 12, y + .7, 24 * cl(f.hp / f.max), 2, "#c9d2e8" if f.guard else "#ff6b6b")
+		if g.u == null and g.stage == 0:
+			keycap(f.weak, x, y - 10, 1.1)
+	if bs != null:
+		var y := 40.0
+		box(158, y - 32, 152, 9, "#0b0a14")
+		box(159, y - 31, 150 * cl(bs.hp / bs.max), 7, "#5a9bff" if bs.k == "king" else "#b866ff")
+		box(159, y - 31, 150 * cl(bs.hp / bs.max), 2, "rgba(255,255,255,.35)")
+		box(158, y - 22, 152, 4, "#0b0a14")
+		box(159, y - 21.4, 150 * (cl((g.break_until - t) / g.bar / 2) if g.break_until > t else g.posture / 100), 2.6, "#ffd75e")
+		text(bs.d.name, 166, y - 7, "#f4ecd8", .86)
+		var q := cl(1 - (vt - bs.get("sh", -9.0)) * 2)
+		text("약점", 270, y - 7, KC[bs.weak], .86, "right")
+		keycap(bs.weak, 281, y - 11, .9 + q * .8)
+		text(Core.ELEM[bs.weak], 290, y - 7, KC[bs.weak], .86)
+	for s in g.strikes:
+		if s.done != null or s.foe.hp <= 0 or s.T - t > bt() * 1.5 or not s.foe.has("px"):
+			continue
+		var q := cl((s.T - t) / (bt() * 1.5))
+		var x := ux(s.foe.px)
+		var y := uy(s.foe.py - MAN[s.foe.k].top * .55)
+		X.begin_path()
+		X.arc(x * S, y * S, (10 + q * 34) * S, 0, 7)
+		X.stroke(Gfx.rgba(255, 60, 80, 1 - q * .6), 2 * S)
+	for n in nums:
+		X.alpha = cl(2 - n.t * 3)
+		text(n.s, ux(n.x), uy(n.y) - ez(n.t * 2) * 14, n.c, 1.7 if n.wk else 1.2 if n.big else .8, "center")
+		if n.wk:
+			text("약점", ux(n.x), uy(n.y) - ez(n.t * 2) * 14 - 15, n.c, .8, "center")
+		X.alpha = 1
+	if g.u != null and g.u.kind == null:
+		var q := cl((g.u.end - t) / (g.u.end - g.u.t0))
+		text("마음대로 쳐라", 240, 46, "#ffe27a", 1.7, "center")
+		box(160, 54, 160, 4, "#0b0a14")
+		box(161, 55, 158 * q, 2, "#ffe27a")
+		var ks: Array = g.u.keys.slice(-16)
+		for i in range(ks.size()):
+			keycap(ks[i].k, 240 + (i - (ks.size() - 1) / 2.0) * 15, 72, 1)
+	if ultN != null and g.u != null and g.u.kind != null:
+		var q: float = vt - ultN.t
+		var z := 2.6 + maxf(0, 1 - q * 7) * 1.6
+		text(ultN.s, 240, 58, ultN.c, z, "center", "#f4ecd8" if ultN.dark else "#0b0a14")
+		text(("새 필살기!  " if ultN.nw else "") + ultN.how + "   %d / 11" % ultN.n, 240, 76, "#15101c" if ultN.dark else "#ffe27a" if ultN.nw else "#d9d2e6", .95, "center", "#f4ecd8" if ultN.dark else "#0b0a14")
+	if fmsg != null and g.u == null and vt - fmsg.t < .9 and not (cut != null and fmsg.get("big")):
+		var q: float = (vt - fmsg.t) / .9
+		X.alpha = cl(3 - q * 3)
+		var big = fmsg.get("big")
+		var z := 2 + maxf(0, 1 - q * 8) * .8 if big else 1.15
+		text(fmsg.s, 196, 96 if big else 112, fmsg.c, z, "center")
+		if big and fmsg.get("fl"):
+			text("완벽한 악구", 196, 110, "#ffe27a", .9, "center")
+		X.alpha = 1
+	if banner != null and vt - banner.t < banner.T:
+		var q: float = (vt - banner.t) / banner.T
+		X.alpha = cl(minf(q * 6, (1 - q) * 5))
+		box(0, 112, W, 38, "rgba(6,4,14,.78)")
+		text(banner.a, 240, 137, "#f4ecd8", 1.7, "center")
+		text(banner.b, 240, 122 - 14, "#ffd75e", .86, "center")
+		X.alpha = 1
+	if g.ult >= 100 and g.u == null and sget("ult", {}).is_empty() and g.alive().size() and cut == null:
+		text("L 을 누르고, 그다음엔 아무 키나 마음대로", 164, 90, "#ffe27a", 1, "center")
+	if g.u != null:
+		pass
+	elif vt - mashT < 2:
+		box(52, 84, 230, 36, "rgba(6,4,14,.85)")
+		text("연타하면 비틀거려요", 167, 100, "#ffe27a", 1.1, "center")
+		text("손을 떼고, 북소리에 맞춰 하나씩", 167, 114, "#f4ecd8", .95, "center")
+	elif g.stage == 0 and g.st.songs < 3 and g.alive().size() and cut == null:
+		var msg := "흘러오는 글자가 동그라미에 겹칠 때 누르세요" if (g.st.songs == 0 and g.phrase == null) else "이어지는 글자를 박자에 맞춰!" if g.phrase != null else "좋아요! 오른쪽 위 악보는 무엇이든 골라 칠 수 있어요"
+		text(msg, 160, 76, "#fff3cf", .9, "center")
+	elif g.stage < 2 and g.st.songs < 9 and g.alive().size() and cut == null and not (fmsg != null and fmsg.get("big") and vt - fmsg.t < .9):
+		text("적의 색이 약점! 악보에서 같은 색을 골라 치세요", 164, 76, "#ffe9a8", .9, "center")
+	elif g.st.parry + g.st.hurt < 3 and g.strikes.any(func(s): return s.done == null) and cut == null:
+		text("아래 줄 붉은 표시가 칸에 들어오면 스페이스바", 160, 76, "#ff9aa6", .9, "center")
+
+func cutin() -> void:
+	if cut == null:
+		return
+	var k: float = (vt - cut.t) / cut.T
+	if k > 1:
+		cut = null
+		return
+	var o := ez(k * 7) * ez((1 - k) * 6)
+	var h: float = (96.0 if cut.get("boss") else 74.0) * o
+	var y := 110.0 if cut.get("boss") else 82.0
+	if h < 2:
+		return
+	var sl := 14.0
+	var poly := PackedVector2Array([Vector2(0, (y - h / 2 + sl) * S), Vector2(W * S, (y - h / 2 - sl * .2) * S), Vector2(W * S, (y + h / 2 - sl) * S), Vector2(0, (y + h / 2 + sl * .2) * S)])
+	var im: Texture2D = I[cut.im]
+	X.image_clip(im, poly, Rect2((-20 + k * 26) * S, (y - 55) * S, W * 1.06 * S, 110 * 1.06 * S), Rect2(0, 0, im.get_width(), im.get_height()))
+	X.begin_path()
+	X.move_to(0, (y - h / 2 + sl) * S)
+	X.line_to(W * S, (y - h / 2 - sl * .2) * S)
+	X.move_to(0, (y + h / 2 + sl * .2) * S)
+	X.line_to(W * S, (y + h / 2 - sl) * S)
+	X.stroke(cut.c, 2.5 * S)
+	X.alpha = o
+	text(cut.name, 24 if cut.get("boss") else 22, y + 12, "#fff", 2.2 if cut.get("boss") else 2.0, "left")
+	X.alpha = 1
+
+static func wrapw(s: String, n: int) -> Array:
+	var r: Array = []
+	var l := ""
+	for q in s.split(" "):
+		if (l + q).length() > n:
+			r.append(l.strip_edges())
+			l = ""
+		l += q + " "
+	r.append(l.strip_edges())
+	return r
+
+func upgrade() -> void:
+	box(0, 0, W, H, "rgba(6,4,14,.72)")
+	text("비결을 고르세요", 120, 30, "#f4ecd8", 1.3, "center")
+	if learned.size():
+		text("새로 익힌 악구", 254, 17, "#6fe3ff", .9)
+		for i in range(learned.size()):
+			var s: Dictionary = Core.SONGS[learned[i]]
+			var y := 28.0 + i * 16
+			var e = s.keys[0] if Core.ELEM.has(s.keys[0]) else null
+			box(252, y - 8, 216, 15, "rgba(20,28,44,.9)")
+			box(252, y - 8, 2.5, 15, KC[e] if e != null else "#8b8398")
+			text(s.name, 260, y + 3.5, KC[e] if e != null else "#f4ecd8", .95)
+			for j in range(s.keys.length()):
+				keycap(s.keys[j], 330 + s.slots[j] * 15, y - .5, .85)
+			text("★".repeat(s.tier), 464, y + 3, "#ffd75e", .7, "right")
+	text(("클리어 회복 +%d   체력 %d / %d" % [g.healed, ceil(g.hp), g.maxhp]) if g.healed > 0 else ("체력 %d / %d" % [ceil(g.hp), g.maxhp]), 120, 46, "#9dffb0", .9, "center")
+	var p := pow(1 - fposmod(st() / bt(), 1.0), 3) if snd.cur != null else 0.0
+	for i in range(offers.size()):
+		var o: Dictionary = offers[i]
+		var x := 24.0 + i * 146
+		var a := ez((vt - upAt - i * .08) * 4)
+		var y := 66 + (1 - a) * 40
+		var on := i == sel
+		var s: Dictionary = Core.BOONS[o.id] if o.k == "boon" else Core.SONGS[o.id]
+		var c := "#6fe3ff" if o.k == "song" else "#ffd75e" if o.k == "up" else "#ff8fa3"
+		X.alpha = a
+		var lift := (3 + p * 2) if on else 0.0
+		box(x, y - lift, 140, 152, "#241936" if on else "#130f20")
+		frame(x, y - lift, 140, 152, c if on else "#3c3350", 1.6 if on else 1.0)
+		var lab: String = {"song": "새 악구", "up": "악구 강화", "boon": "비결"}[o.k]
+		if o.k != "boon" and not s.has("rare") and Core.ELEM.has(s.keys[0]):
+			lab += " · " + Core.ELEM[s.keys[0]]
+		text(lab, x + 10, y + 18, c, .86)
+		text(s.name + ((" +%d" % (g.up.get(o.id, 0) + 1)) if o.k == "up" else ""), x + 10, y + 40, "#fff", 1.45)
+		if o.k != "boon":
+			for q in range(4):
+				box(x + 10, y + 56 + q * 6, 120, .6, "rgba(244,236,216,.25)")
+			for j in range(s.keys.length()):
+				keycap(s.keys[j], x + 20 + s.slots[j] * 16, y + 65 + (2.5 - KI.find(s.keys[j])) * 1.6, .95)
+		var lines := wrapw("마무리 위력 +60%. 회복과 불씨도 늘어난다" if o.k == "up" else s.desc, 13)
+		for j in range(lines.size()):
+			text(lines[j], x + 10, y + (68 if o.k == "boon" else 98) + j * 15, "#d9d2e6", .92)
+		X.alpha = a
+		text(str(i + 1), x + 126, y + 144, "#7f7698", .9, "center")
+		X.alpha = 1
+	if picks > 1:
+		text("시험을 넘었다! 한 번 더", 120, 58, "#ffd75e", .9, "center")
+	var nx: Dictionary = Core.STAGES[g.stage + 1]
+	var bsN: bool = Core.FOE[nx.waves[0][0]].has("boss")
+	if not bsN:
+		box(392, 243, 80, 19, "#3a1626" if g.dare else "#130f20")
+		frame(392, 243, 80, 19, "#ff5b6b" if g.dare else "#3c3350")
+		text("W 달의 시험", 432, 256, "#ff8fa3" if g.dare else "#9b93ad", .9, "center")
+	if g.dare:
+		text("적이 더 강하고 자주 공격합니다. 깨면 강화 두 번", 240, 232, "#ff8fa3", .86, "center")
+	var ty: Array = []
+	for wv in nx.waves:
+		for f in wv:
+			if not ty.has(f):
+				ty.append(f)
+	text("다음  " + nx.name, 24, 256, "#f4ecd8", .95)
+	if Core.FOE[ty[0]].has("boss"):
+		text("보스. 약점이 계속 바뀝니다", 150, 256, "#ff8fa3", .9)
+	else:
+		var names := {"spear": "창잡이", "ronin": "무사", "goblin": "도깨비", "eye": "눈알귀", "skull": "해골병", "shroom": "버섯귀"}
+		for i in range(ty.size()):
+			var step := 51 if ty.size() > 4 else 64
+			text(names[ty[i]], 132 + i * step, 256, "#b8b0c8", .9)
+			keycap(Core.FOE[ty[i]].weak, (170 if ty.size() > 4 else 174) + i * step, 252, .85)
+	if not g.dare:
+		text("카드를 두 번 누르면 결정" if touch else "A · D 이동    J 결정    또는 1 2 3", 240, 232, "#b8b0c8", .92, "center")
+
+func result(win: bool) -> void:
+	var a := cl((vt - endAt - .4) * 2)
+	box(0, 0, W, H, Color(6 / 255.0, 4 / 255.0, 14 / 255.0, a * .8))
+	X.alpha = a
+	var s: Dictionary = g.st
+	var n: int = s.perfect + s.great + s.good + s.off
+	if n == 0:
+		n = 1
+	var ac: float = (s.perfect + s.great * .8 + s.good * .5) / n
+	var rk := "S" if ac > .93 else "A" if ac > .85 else "B" if ac > .72 else "C"
+	if win and newDeep:
+		text("더 깊은 밤이 열렸다 (깊이 %d)" % deepMax, 240, 88, "#c9b6ff", .95, "center")
+	text("달이 돌아왔다" if win else "가락이 끊겼다", 240, 54, "#ffe27a" if win else "#ff6b7c", 2.1, "center")
+	text("%d / 6  %s" % [g.stage + 1, Core.STAGES[g.stage].name], 240, 74, "#d9d2e6", 1, "center")
+	text(rk, 92, 158, "#ffe27a", 5, "center")
+	text("정확도 %.1f%%" % (ac * 100), 92, 178, "#f4ecd8", .95, "center")
+	var rows := [["PERFECT", s.perfect], ["GREAT", s.great], ["GOOD", s.good], ["엇나감", s.off], ["쳐내기", s.parry], ["최고 연속", s.best]]
+	for i in range(rows.size()):
+		text(rows[i][0], 166, 102 + i * 15, "#b8b0c8", .95)
+		text(rows[i][1], 270, 102 + i * 15, "#fff", .95, "right")
+	var top = null
+	for id in s.use:
+		if top == null or s.use[id] > s.use[top]:
+			top = id
+	text("즐겨 친 악구", 300, 102, "#b8b0c8", .95)
+	text("%s %d번" % [Core.SONGS[top].name, s.use[top]] if top != null else "-", 300, 118, "#fff", 1.05)
+	text("익힌 비결", 300, 140, "#b8b0c8", .95)
+	var bn: Array = []
+	for b in g.boons:
+		bn.append(Core.BOONS[b].name.replace(" ", ""))
+	var wl := wrapw(" ".join(bn) if bn.size() else "없음", 14)
+	for i in range(mini(4, wl.size())):
+		text(wl[i], 300, 156 + i * 14, "#fff", .92)
+	text("점수 " + num(g.score), 240, 214, "#ffe27a", 1.3, "center")
+	if vt - endAt > 1.1:
+		text("눌러서 다시 달리기" if touch else "J 다시 달리기    Q 처음 화면", 240, 242, "#d9d2e6", .95, "center")
+	X.alpha = 1

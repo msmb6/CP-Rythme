@@ -126,7 +126,7 @@ func _finish() -> void:
 		print("REPORT ", r)
 	report = []
 	set_process(false)
-	m.quit_clean()
+	m.quit_clean.call_deferred()
 
 func _shot_go(nm: String) -> void:
 	_shot.call_deferred(nm)
@@ -539,7 +539,7 @@ func _step() -> void:
 			return
 	if A.has("fontchk") and m.mode == "title":
 		var f: Font = m.font
-		report.append("글꼴 대체: '가' 폭 %.0f, Galmuri에 없는 '뷁' 폭 %.0f, '漢' 폭 %.0f" % [f.get_string_size("가", 0, -1, 24).x, f.get_string_size("뷁", 0, -1, 24).x, f.get_string_size("漢", 0, -1, 24).x])
+		report.append("글꼴 대체: '가' 폭 %.0f, Galmuri에 없는 '뷁' 폭 %.0f, '漢' 폭 %.0f" % [f.get_string_size("가", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, f.get_string_size("뷁", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, f.get_string_size("漢", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x])
 		_finish()
 		return
 	if A.has("title2") and m.mode == "title" and fl_i == 0:
@@ -641,6 +641,7 @@ func _step() -> void:
 			_finish()
 			return
 		if A.has("pause"):
+			@warning_ignore("missing_await")
 			_pause_test(g)
 			if m.paused:
 				return
