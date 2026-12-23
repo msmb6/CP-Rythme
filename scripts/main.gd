@@ -893,11 +893,35 @@ func actors(dt: float, t: float) -> void:
 				an = "atk1" if u < .18 else "idle"
 				fr = 5.0 if u < .18 else fmod(t / b * 4, 8)
 			elif F.k == "moon":
-				var k := cl(u / 1.1)
-				hx = F.x0 + (F.xa - 20 - F.x0) * ez(k * 2)
-				hy = GY - sin(k * 3.14) * 54
-				an = "atk2" if u < .25 else "atk1" if u > .85 else "jump"
-				fr = (1 if k > .5 else 0) if an == "jump" else 4 + (1 if fmod(u, .25) > .12 else 0)
+				# 본체는 제자리에서 칼만 휘두르고, 바람빛 잔상이 땅을 스치듯 달려 적 아래를 벤 뒤
+				# 위로 올려 베어 바람이 적을 띄운다. 두 번째 타격 때는 잔상이 반대로 땅을 스쳐 돌아온다.
+				hx = F.x0
+				an = "atk2" if u < .25 else "atk1" if u > .85 else "idle"
+				fr = 4.0 + (1 if fmod(u, .25) > .12 else 0) if an != "idle" else fmod(t / b * 4, 8)
+				var GC := "#7dea8c"
+				var ex: float = F.xb + 36
+				var e := {}
+				if u < .3:
+					var k := ez(u / .3)
+					e = {"x": F.x0 + (ex - F.x0) * k, "y": 0.0, "an": "atk1" if k > .5 else "run", "f": 5.0 if k > .5 else k * 16}
+					if not F.has("c1"):
+						F.c1 = 1
+						slashes.append({"line": 1, "x": F.xa - 44, "x2": F.xb + 44, "y": GY - 5, "t": 0.0, "T": .34, "c": GC})
+				elif u < .62:
+					var k := cl((u - .3) / .32)
+					e = {"x": ex - 8 * k, "y": -sin(k * 1.57) * 34, "an": "atk2", "f": 4 if k < .4 else 5}
+					if not F.has("c2"):
+						F.c2 = 1
+						slashes.append({"line": 1, "x": F.xa - 34, "x2": F.xb + 30, "y": GY - 30, "tilt": -24.0, "t": 0.0, "T": .3, "c": "#d8ffe0"})
+						puff((F.xa + F.xb) / 2, GY - 4, 14, [GC, "#d8ffe0"], 120, -160, .5)
+				elif u > .85 and u < 1.15:
+					var k := ez((u - .85) / .3)
+					e = {"x": ex + (F.xa - 46 - ex) * k, "y": 0.0, "an": "atk1", "f": 5.0, "flip": true}
+					if not F.has("c3"):
+						F.c3 = 1
+						slashes.append({"line": 1, "x": F.xb + 44, "x2": F.xa - 44, "y": GY - 7, "t": 0.0, "T": .3, "c": GC})
+				if not e.is_empty():
+					ghosts.append({"x": e.x, "y": e.y, "an": e.an, "f": e.f, "t": .22, "c": GC, "flip": e.get("flip", false)})
 			elif F.k == "wind":
 				var i := int(floor(u * 2 + 1e-3))
 				var k := ez(fmod(u * 2, 1) * 2.6)
