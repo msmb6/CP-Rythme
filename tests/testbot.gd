@@ -536,6 +536,7 @@ var pz_state := 0
 var pz_before: Array = []
 var pz_after: Array = []
 var pz_seen := 0
+var pz_full := false
 
 ## 쉼표 시험: 쉬기 전과 뒤의 판정 오차(dt)를 비교한다
 func _pause_test(g) -> void:
@@ -551,6 +552,16 @@ func _pause_test(g) -> void:
 		pz_state = 1
 		m.key("Escape", now())
 		fx_t = sim
+	elif pz_state == 1 and A.has("pausefull") and sim > fx_t + .8 and not pz_full:
+		pz_full = true
+		var w0 := get_window().size
+		m.key("F11", now())
+		var a: bool = m.paused
+		m.key("F11", now())
+		get_window().size = Vector2i(1600, 900)
+		await get_tree().process_frame
+		get_window().size = w0 # 같은 조건에서 앞뒤를 비교하려고 되돌린다
+		report.append("쉼표 중 F11 두 번·창 크기 바꿈 → 쉼표 유지 %s %s, 창 %s로 되돌림" % [a, m.paused, get_window().size])
 	elif pz_state == 1 and sim > fx_t + 2.5:
 		pz_state = 2
 		m.key("Escape", now())

@@ -53,6 +53,14 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 - 규칙 대조만: `sh tests/rules/run_all.sh <godot>` — 원본 HTML의 규칙 코드(`tests/rules/core_src.js`)와 `core.gd`를 같은 난수·같은 입력으로 돌려 이벤트를 비교합니다(node, python3 필요).
 - 효과음 박자 측정은 실제 오디오 장치가 있어야 정확합니다.
 
+## 저장 파일
+설정(쉬움, 추천 음표, 흔들림, 박자 맞추기, 전체 화면)과 기록(최고 점수, 필살기 도감, 밤의 깊이)은 한 파일에 저장됩니다.
+- Windows: `%APPDATA%\Godot\app_userdata\달 베는 가락\save.cfg`
+  (탐색기 주소 창에 `%APPDATA%\Godot\app_userdata` 를 넣으면 바로 갑니다)
+- macOS: `~/Library/Application Support/Godot/app_userdata/달 베는 가락/save.cfg`
+- Linux: `~/.local/share/godot/app_userdata/달 베는 가락/save.cfg`
+- 처음 상태로 돌리려면 게임을 끈 뒤 이 파일을 지우면 됩니다. HTML 판(브라우저)의 기록과는 따로입니다.
+
 ## 원본과 다른 점
 - 저장: 브라우저 localStorage 대신 `user://save.cfg`에 저장합니다. 그래서 HTML 판의 기록은 넘어오지 않습니다.
 - 창: 1280×720에서 시작합니다(세계 화면이 정확히 2배라 도트가 고르게 보입니다). 창 크기를 바꾸면 비율을 지켜 늘어나고, 480×270보다 작게는 줄지 않습니다. F11로 전체 화면.
