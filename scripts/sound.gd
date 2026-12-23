@@ -133,6 +133,18 @@ func time(at_us := -1) -> float:
 		extra = (at_us - frame_us) / 1e6
 	return est + extra - lat()
 
+## 다음에 섞일 소리 덩어리가 시작하는 곡 위치. 지금 play()한 효과음은 여기서부터 들린다
+func mix_pos() -> float:
+	if cur == null:
+		return 0.0
+	var p := players[0].get_playback_position()
+	if play_frames < 15 and p > 1.0:
+		p = 0.0
+	var l := loops
+	if p < prev_pos - cur.len * .5:
+		l += 1
+	return l * cur.len + p
+
 ## 소리 낼 때 기준이 되는 지금 (지연 없는 곡 시간)
 func now_song() -> float:
 	if cur == null:
@@ -176,7 +188,7 @@ func _process(delta: float) -> void:
 			op_fade = -1
 	# 예약된 효과음
 	if sched.size():
-		var ns := now_song()
+		var ns := mix_pos()
 		var keep: Array = []
 		for e in sched:
 			var d: float = e.at - ns
@@ -198,7 +210,7 @@ func _fire(name: String, delay: float, vol := 1.0) -> void:
 
 ## song 시각(곡 시간)에 울린다. 이미 지났으면 바로
 func _at(name: String, song: float, vol := 1.0) -> void:
-	var d := song - now_song()
+	var d := song - mix_pos()
 	if d > LEAD:
 		sched.append({"name": name, "at": song, "vol": vol})
 	else:
@@ -209,7 +221,9 @@ func _now(name: String, vol := 1.0) -> void:
 
 ## 조금 일찍 누르면 박자 위에 떨어지게 최대 70ms 미룬다
 func _near(name: String, song: float, vol := 1.0) -> void:
-	_fire(name, clampf(song - now_song(), 0.0, .07), vol)
+	# 미루는 한도(70ms)는 지금 기준, 실제 지연은 다음 소리 덩어리 기준
+	var late := clampf(song - now_song(), 0.0, .07)
+	_fire(name, maxf(0.0, now_song() + late - mix_pos()), vol)
 
 # ---------- 곡
 func play(name: String) -> void:
@@ -310,6 +324,7 @@ func ult_in() -> void:
 ## 필살기 자유 입력: 아무리 빨리 갈겨도 16분음표 격자와 화음 위에 얹힌다
 func ult_key(k: String, song: float, n: int) -> void:
 	var ns := now_song()
+	var mp := mix_pos()
 	_now("ultclick_%d" % clampi(n, 1, 40))
 	var s16: float = 60.0 / BPM[cur.name] / 4.0
 	var i := int(ceil(ns / s16 - .15))
@@ -319,7 +334,7 @@ func ult_key(k: String, song: float, n: int) -> void:
 		return
 	us = i
 	var t := maxf(ns, i * s16)
-	_fire("ultkey_%s_%s_%d" % [k, chord(song), 1 if n > 10 else 0], t - ns)
+	_fire("ultkey_%s_%s_%d" % [k, chord(song), 1 if n > 10 else 0], maxf(0.0, t - mp))
 
 func ult_hit(song: float, lst: bool, kind: String) -> void:
 	if kind == "void":

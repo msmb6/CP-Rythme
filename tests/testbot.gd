@@ -3,6 +3,7 @@
 ##   추가 옵션: stage=n (n번 스테이지부터)  ult (필살 게이지를 늘 채움)  glass (적 체력 400 이하)
 ##             die (아무것도 안 침)  fx (악구 26개 마무리 연출을 차례로 강제)  ultfx (필살기 11종을 차례로)
 ##             quit=초 (그 시간 뒤 종료)  log (매초 상태 출력)
+##             sync (효과음 박자 측정용 녹음. 분석: python3 tests/sync_analyze.py 폴더 .  실제 오디오 장치가 있어야 정확하다)
 extends Node
 
 var m          # main
@@ -58,8 +59,61 @@ func _shot(name: String) -> void:
 	var img: Image = get_viewport().get_texture().get_image()
 	img.save_png("%s/%s.png" % [dir, name])
 
+var sync_on := false
+var sync_list: Array = []
+var rec_m: AudioEffectRecord
+var rec_s: AudioEffectRecord
+var sync_end := 0.0
+
+## 효과음이 박자 위에 떨어지는지: 곡 층과 효과음 버스를 동시에 녹음해 마디 첫 박의 북과 비교한다
+func _sync() -> void:
+	var snd = m.snd
+	var bar: float = 4 * 60.0 / 112.0
+	if not sync_on:
+		sync_on = true
+		snd.muffle(false)
+		snd.lp_t = 20000
+		snd.lp = 20000
+		snd.level(0)
+		rec_m = AudioEffectRecord.new()
+		rec_s = AudioEffectRecord.new()
+		AudioServer.add_bus_effect(1, rec_m)
+		AudioServer.add_bus_effect(2, rec_s)
+		rec_m.set_recording_active(true)
+		rec_s.set_recording_active(true)
+		var k0 := int(ceil((snd.now_song() + 1.0) / bar))
+		for i in range(10):
+			var early := randf() * .06
+			sync_list.append({"at": (k0 + i) * bar, "kind": "near" if i % 2 == 0 else "at", "early": early, "done": false})
+		sync_end = (k0 + 10) * bar + 1.0
+		var f := FileAccess.open(dir + "/sync_plan.json", FileAccess.WRITE)
+		f.store_string(JSON.stringify({"bar": bar, "list": sync_list}))
+		f.close()
+		return
+	var ns: float = snd.now_song()
+	for e in sync_list:
+		if e.done:
+			continue
+		if e.kind == "near" and ns >= e.at - e.early:
+			e.done = true
+			snd.parry(e.at)
+		elif e.kind == "at" and ns >= e.at - .5:
+			e.done = true
+			snd.finish(e.at, 1, false)
+	if ns > sync_end:
+		rec_m.set_recording_active(false)
+		rec_s.set_recording_active(false)
+		rec_m.get_recording().save_to_wav(dir + "/sync_music.wav")
+		rec_s.get_recording().save_to_wav(dir + "/sync_sfx.wav")
+		_finish()
+
 func _step() -> void:
 	var g = m.g
+	if A.has("sync") and (m.mode == "title" or sync_on):
+		if sim < 6.5:
+			return
+		_sync()
+		return
 	if m.mode == "load" and sim > .3:
 		m.boot()
 	elif m.mode == "open" and sim > 4.0 and m.film == 0:
