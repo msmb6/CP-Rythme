@@ -103,10 +103,10 @@ func init(progress: Callable) -> void:
 		stems[n] = a
 	ready_ok = true
 
-func sfx_stream(name: String) -> AudioStream:
-	if not cache.has(name):
-		cache[name] = load("res://audio/sfx/%s.ogg" % name)
-	return cache[name]
+func sfx_stream(nm: String) -> AudioStream:
+	if not cache.has(nm):
+		cache[nm] = load("res://audio/sfx/%s.ogg" % nm)
+	return cache[nm]
 
 # ---------- 시계
 func lat() -> float:
@@ -198,8 +198,8 @@ func _process(delta: float) -> void:
 				keep.append(e)
 		sched = keep
 
-func _fire(name: String, delay: float, vol := 1.0) -> void:
-	var st := sfx_stream(name)
+func _fire(nm: String, delay: float, vol := 1.0) -> void:
+	var st := sfx_stream(nm)
 	if st == null:
 		return
 	var p := pool[pi]
@@ -209,34 +209,34 @@ func _fire(name: String, delay: float, vol := 1.0) -> void:
 	p.play(LEAD - clampf(delay, 0.0, LEAD))
 
 ## song 시각(곡 시간)에 울린다. 이미 지났으면 바로
-func _at(name: String, song: float, vol := 1.0) -> void:
+func _at(nm: String, song: float, vol := 1.0) -> void:
 	var d := song - mix_pos()
 	if d > LEAD:
-		sched.append({"name": name, "at": song, "vol": vol})
+		sched.append({"name": nm, "at": song, "vol": vol})
 	else:
-		_fire(name, d, vol)
+		_fire(nm, d, vol)
 
-func _now(name: String, vol := 1.0) -> void:
-	_fire(name, 0.0, vol)
+func _now(nm: String, vol := 1.0) -> void:
+	_fire(nm, 0.0, vol)
 
 ## 조금 일찍 누르면 박자 위에 떨어지게 최대 70ms 미룬다
-func _near(name: String, song: float, vol := 1.0) -> void:
+func _near(nm: String, song: float, vol := 1.0) -> void:
 	# 미루는 한도(70ms)는 지금 기준, 실제 지연은 다음 소리 덩어리 기준
 	var late := clampf(song - now_song(), 0.0, .07)
-	_fire(name, maxf(0.0, now_song() + late - mix_pos()), vol)
+	_fire(nm, maxf(0.0, now_song() + late - mix_pos()), vol)
 
 # ---------- 곡
-func play(name: String) -> void:
+func play(nm: String) -> void:
 	for i in range(4):
 		var p := players[i]
 		p.stop()
-		p.stream = stems[name][i]
+		p.stream = stems[nm][i]
 		gains[i] = 1.0 if i == 0 else 0.0
 		gain_t[i] = gains[i]
 		p.volume_db = linear_to_db(maxf(1e-5, gains[i] * ducks[i]))
 	for p in players:
 		p.play()
-	cur = {"name": name, "len": stems[name][0].get_length(), "lv": -1}
+	cur = {"name": nm, "len": stems[nm][0].get_length(), "lv": -1}
 	loops = 0
 	play_frames = 0
 	prev_pos = 0
@@ -366,9 +366,9 @@ func ui(i := 0) -> void:
 	_now("ui_%d" % (i % 4))
 
 # ---------- 오프닝·엔딩 곡
-func one(name: String) -> void:
+func one(nm: String) -> void:
 	op_fade = -1
-	op_player.stream = load("res://audio/music/%s.ogg" % name)
+	op_player.stream = load("res://audio/music/%s.ogg" % nm)
 	op_player.volume_db = 0
 	op_player.play()
 

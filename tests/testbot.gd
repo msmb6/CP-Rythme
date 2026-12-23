@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 	if dir != "" and sim >= shot_next and not A.has("fx") and not A.has("ultfx"):
 		shot_next = sim + 1.7
 		shot_i += 1
-		_shot("s%03d_%s" % [shot_i, m.mode])
+		_shot_go("s%03d_%s" % [shot_i, m.mode])
 	if A.has("log") and Engine.get_process_frames() % 60 == 0 and m.g != null:
 		print("LOG t=%.2f mode=%s stage=%d hp=%.0f foes=%d" % [m.st(), m.mode, m.g.stage, m.g.hp, m.g.alive().size()])
 
@@ -54,10 +54,14 @@ func _finish() -> void:
 		print("REPORT ", r)
 	get_tree().quit()
 
-func _shot(name: String) -> void:
+func _shot_go(nm: String) -> void:
+	_shot.call_deferred(nm)
+
+@warning_ignore("redundant_await")
+func _shot(nm: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
-	img.save_png("%s/%s.png" % [dir, name])
+	img.save_png("%s/%s.png" % [dir, nm])
 
 var sync_on := false
 var sync_list: Array = []
@@ -136,8 +140,36 @@ func _clock(g) -> void:
 		clk_switch = true
 		clk_prev = -1.0
 
+var cal_n := 0
+var cal_last := -1
+
+## 박자 맞추기 시험: 박보다 정확히 40ms 늦은 시각의 입력 16개를 넣으면 보정값이 +40ms 근처가 되어야 한다
+func _calib() -> void:
+	if m.mode == "title" and sim > 6.5 and cal_n == 0:
+		m.key("C", now())
+		cal_n = 1
+		return
+	if m.mode == "calib":
+		var b: float = m.bt()
+		var t: float = m.snd.time()
+		var k := int(floor(t / b))
+		if k != cal_last and t - k * b > .02 and t - k * b < .2:
+			cal_last = k
+			# 같은 프레임 안의 시각: time(ts) = est + (ts - frame_us)/1e6 - lat → 박 + 40ms 가 되는 ts
+			var want := k * b + .040
+			var ts: int = m.snd.frame_us + int((want - (m.snd.est - m.snd.lat())) * 1e6)
+			m.key("J", ts)
+	elif m.mode == "title" and cal_n == 1 and m.calib != null and m.calib.size() >= 16:
+		report.append("calib cal=%+.1fms" % (m.cal * 1000))
+		m.cal = 0.0
+		m.sset("cal", 0.0) # 다른 시험에 영향이 없게 되돌린다
+		_finish()
+
 func _step() -> void:
 	var g = m.g
+	if A.has("calib") and (m.mode == "title" or m.mode == "calib"):
+		_calib()
+		return
 	if A.has("sync") and (m.mode == "title" or sync_on):
 		if sim < 6.5:
 			return
@@ -199,6 +231,10 @@ func _step() -> void:
 		_follow(g, tt)
 	elif m.mode == "up" and m.vt > m.upAt + 1.0:
 		m.key("J", now())
+	elif (m.mode == "dead" or m.mode == "win") and m.vt > m.endAt + 2.0:
+		m.key("J", now())
+	if A.has("soak") and Engine.get_process_frames() % 600 == 0:
+		print("SOAK sim=%.0f mode=%s stage=%s sched=%d parts=%d slashes=%d ghosts=%d items=%d/%d mem=%.1fMB fps=%d" % [sim, m.mode, str(m.g.stage) if m.g else "-", m.snd.sched.size(), m.parts.size(), m.slashes.size(), m.ghosts.size(), m.X.pool.size(), m.w.pool.size(), OS.get_static_memory_usage() / 1048576.0, Engine.get_frames_per_second()])
 
 ## 제안된 악구(또는 치던 악구)를 박자에 맞춰 친다
 func _follow(g, tt: float) -> void:
@@ -279,7 +315,9 @@ func _fx(g) -> void:
 			g.songs.append(id)
 		var e: float = g.grid_up(t + .05, 2)
 		var k0: String = S.keys[0]
-		var P := {"t0": e, "c": [id], "n": S.keys.length(), "g": [], "el": k0 if Core.ELEM.has(k0) else null}
+		var P := {"t0": e, "c": [id], "n": S.keys.length(), "g": [], "el": null}
+		if Core.ELEM.has(k0):
+			P.el = k0
 		for i in range(S.keys.length()):
 			P.g.append("perfect")
 		g.phrase = null
@@ -292,7 +330,7 @@ func _fx(g) -> void:
 	elif not fx_shot and t > fx_t + g.beat * .7:
 		fx_shot = true
 		if dir != "":
-			_shot("fx_%02d_%s" % [fx_i, fx_name])
+			_shot_go("fx_%02d_%s" % [fx_i, fx_name])
 
 ## 필살기 11종을 차례로. 자유 입력은 원본 판정(readUlt)에 맞는 키를 넣는다
 func _ultfx(g) -> void:
@@ -343,4 +381,4 @@ func _ultfx(g) -> void:
 		fx_shot = true
 		report.append("ult plan=%s kind=%s" % [ult_plan[ult_i], g.u.kind])
 		if dir != "":
-			_shot("ult_%02d_%s" % [ult_i, g.u.kind])
+			_shot_go("ult_%02d_%s" % [ult_i, g.u.kind])

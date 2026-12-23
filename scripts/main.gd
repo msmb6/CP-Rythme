@@ -292,7 +292,9 @@ func start_stage(i: int) -> void:
 	g.start_stage(i, t)
 	snd.level(g.level())
 	foeX = {}
-	banner = null if Core.STAGES[i].waves.size() < 2 else {"a": Core.STAGES[i].name, "b": "%d / 6" % (i + 1), "t": vt, "T": 2.2}
+	banner = null
+	if Core.STAGES[i].waves.size() >= 2:
+		banner = {"a": Core.STAGES[i].name, "b": "%d / 6" % (i + 1), "t": vt, "T": 2.2}
 
 func say(s: String, c := "#fff") -> void:
 	fmsg = {"s": s, "c": c, "t": vt}
@@ -386,7 +388,9 @@ func handle() -> void:
 			"ultkey":
 				snd.ult_key(e.key, snd.time(), e.n)
 				trauma = minf(.55, maxf(trauma, .12) + .05)
-				hero.el = e.key if Core.ELEM.has(e.key) else "K" if e.key == "K" else null
+				hero.el = null
+				if Core.ELEM.has(e.key) or e.key == "K":
+					hero.el = e.key
 				hero.an = "atk1" if e.key == "K" else "atk2"
 				hero.t = vt
 				puff(200 + rnd(-60, 60), GY - 34 + rnd(-24, 24), 5, [KC[e.key], "#fff"], 110, 60, .5)
@@ -937,36 +941,36 @@ func actors(dt: float, t: float) -> void:
 						break
 			var man: Dictionary = MAN[f.k]
 			var ni: int = man.an.idle[1]
-			var an := "idle"
-			var fr := fposmod(fmod(t / b * (ni / 2.0), ni) + 99, ni)
+			var fan := "idle"
+			var ffr := fposmod(fmod(t / b * (ni / 2.0), ni) + 99, ni)
 			var dx := 0.0
 			var A := "atk2" if f.get("alt", false) else "atk"
 			var an2 := A if man.an.has(A) else "atk"
 			var n: int = man.an[an2][1]
 			var hf: float = {"spear": 3, "ronin": 2 if an2 == "atk2" else 4, "goblin": 6, "eye": 6, "skull": 6, "shroom": 6, "king": 2, "sorcerer": 4}[f.k]
 			if g.break_until > t and boss:
-				an = "hit"
-				fr = 1
+				fan = "hit"
+				ffr = 1
 			elif nx != null:
 				var d: float = nx.T - t
-				an = an2
+				fan = an2
 				if d > 0:
 					var p := 1 - d / (b * 1.2)
-					fr = p * hf * .98
+					ffr = p * hf * .98
 					dx = p * 8 if p < .8 else 8 - (p - .8) / .2 * 34
 				else:
-					fr = hf + minf(n - hf - 1, -d * 14)
+					ffr = hf + minf(n - hf - 1, -d * 14)
 					dx = -26 * maxf(0, 1 + d * 4)
 				if d < -.2:
 					f.alt = randf() < .5
 			elif k < 1:
-				an = "run"
-				fr = fmod(t / b * 4, man.an.run[1])
+				fan = "run"
+				ffr = fmod(t / b * 4, man.an.run[1])
 			elif since < .14:
-				an = "hit"
-				fr = since * 14
+				fan = "hit"
+				ffr = since * 14
 			elif f.guard:
-				an = "guard"
+				fan = "guard"
 			var y: float = GY + f.get("ly", 0.0) - ((26 + sin(t / b * 3.14) * 4) if f.d.has("air") else 0.0) + (-absf(sin(t / b * 3.14)) * 10 if (k < 1 and f.k == "shroom") else 0.0)
 			var sy := 1 - pow(1 - fposmod(t / b, 1.0), 3) * .05
 			w.use(null)
@@ -974,14 +978,14 @@ func actors(dt: float, t: float) -> void:
 			w.ellipse(x + dx, GY + 2, 24 if f.k == "sorcerer" else 13, 3, 0, 0, 7)
 			w.fill(Color(0, 0, 0, .35))
 			for q in range(2):
-				spr(w, f.k, an, fr, x + dx + (1 if q else -1), y, true, tinted(f.k, KC[f.weak], .7 if boss else .4, sy))
-			spr(w, f.k, an, fr, x + dx, y, true, dyed(f.k, f.weak, sy))
+				spr(w, f.k, fan, ffr, x + dx + (1 if q else -1), y, true, tinted(f.k, KC[f.weak], .7 if boss else .4, sy))
+			spr(w, f.k, fan, ffr, x + dx, y, true, dyed(f.k, f.weak, sy))
 			if f.has("sh") and vt - f.sh < .35:
-				spr(w, f.k, an, fr, x + dx, y, true, tinted(f.k, KC[f.weak], 1 - (vt - f.sh) / .35, sy))
+				spr(w, f.k, fan, ffr, x + dx, y, true, tinted(f.k, KC[f.weak], 1 - (vt - f.sh) / .35, sy))
 			if since < .07:
-				spr(w, f.k, an, fr, x + dx, y, true, tinted(f.k, "#fff", .85, sy))
+				spr(w, f.k, fan, ffr, x + dx, y, true, tinted(f.k, "#fff", .85, sy))
 			if f.has("ice") and vt - f.ice < .6:
-				spr(w, f.k, an, fr, x + dx, y, true, tinted(f.k, "#74d8ff", .6 * (1 - (vt - f.ice) / .6), sy))
+				spr(w, f.k, fan, ffr, x + dx, y, true, tinted(f.k, "#74d8ff", .6 * (1 - (vt - f.ice) / .6), sy))
 			if f.burn > 0 and randf() < .4:
 				puff(x + rnd(-8, 8), y - rnd(5, 30), 1, ["#ff9b4a", "#ffd75e"], 20, -90, .5)
 			f.px = x + dx
@@ -1006,7 +1010,7 @@ func actors(dt: float, t: float) -> void:
 	var hx: float = hero.x
 	var hy: float = GY + hero.y
 	var fl := false
-	var hide := false
+	var hid := false
 	var F = hero.fx
 	var U = null
 	if g != null and g.u != null:
@@ -1037,7 +1041,7 @@ func actors(dt: float, t: float) -> void:
 			an = U.an
 			fr = U.f
 			fl = U.get("flip", false)
-			hide = U.get("hide", false)
+			hid = U.get("hide", false)
 	if F != null and mode != "dead" and U == null:
 		var u: float = (t - F.e) / b # 안무: u는 마무리 뒤로 흐른 박 수
 		var back: float = 1.0 if F.k == "dash" else 1.15 if F.k == "moon" else 3.1 if F.k == "ink" else .5 + F.n * .5
@@ -1053,7 +1057,7 @@ func actors(dt: float, t: float) -> void:
 			if F.k == "dash":
 				hx = F.xb + 46
 				an = "atk1" if u < .18 else "idle"
-				fr = 5 if u < .18 else fmod(t / b * 4, 8)
+				fr = 5.0 if u < .18 else fmod(t / b * 4, 8)
 			elif F.k == "moon":
 				var k := cl(u / 1.1)
 				hx = F.x0 + (F.xa - 20 - F.x0) * ez(k * 2)
@@ -1068,9 +1072,9 @@ func actors(dt: float, t: float) -> void:
 				fl = i % 2 == 1
 				hx = b0 + (a0 - b0) * k if fl else (a0 if i else F.x0) + (b0 - (a0 if i else F.x0)) * k
 				an = "run" if k < .8 else "atk1"
-				fr = k * 8 if k < .8 else 5
+				fr = k * 8 if k < .8 else 5.0
 			elif F.k == "petal":
-				hide = u < F.n * .5 - .1
+				hid = u < F.n * .5 - .1
 				hx = F.xb + 40
 				an = "atk2"
 				fr = 5
@@ -1107,7 +1111,7 @@ func actors(dt: float, t: float) -> void:
 		w.arc(hx + 2, hy - 24, 30, 0, 7)
 		w.stroke("#9dffb0", 1)
 		w.alpha = 1
-	if not hide:
+	if not hid:
 		if g != null and g.level() >= 4:
 			spr(w, "hero", an, fr, hx, hy - 1, fl, tinted("hero", "#ffcf5e", .8, 1.05))
 		if g != null and g.phrase != null and g.phrase.el != null:

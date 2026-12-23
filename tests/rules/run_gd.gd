@@ -81,12 +81,11 @@ func _init() -> void:
 		var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(inp + "/" + f))
 		var name: String = r.name
 		var sd := {"full_normal": 11, "full_easy": 22, "deep2_dare": 33, "sloppy": 44, "all_boons": 55, "ults_all": 66, "boss_king": 77, "boss_moon": 88, "freestyle": 99}
-		var meta: Dictionary = r.get("meta", {})
 		seed_s = int(sd[name])
 		var easy := name == "full_easy"
 		var depth := 2 if name == "deep2_dare" else 0
 		var g = Core.Game.new({"rng": lcg, "bpmOf": func(m): return BPM[m], "easy": easy, "depth": depth})
-		var log: Array = []
+		var lg: Array = []
 		var by_step := {}
 		for a in r.inputs:
 			var s := int(a.step)
@@ -99,7 +98,7 @@ func _init() -> void:
 		var act := func(a, st: int):
 			apply(g, a)
 			for e in g.drain():
-				log.append(ser(e, st))
+				lg.append(ser(e, st))
 		for a in by_step.get(0, []):
 			if a.ph == "init":
 				act.call(a, step)
@@ -111,12 +110,12 @@ func _init() -> void:
 					act.call(a, step)
 			g.tick(t)
 			for e in g.drain():
-				log.append(ser(e, step))
+				lg.append(ser(e, step))
 			if g.state == "dead":
 				break
 			var jumped := false
 			if g.state == "clear":
-				log.append(snap(g, step))
+				lg.append(snap(g, step))
 			if step == steps:
 				break
 			for a in acts:
@@ -128,9 +127,9 @@ func _init() -> void:
 			if not jumped:
 				t += DT
 			step += 1
-		log.append(snap(g, step))
+		lg.append(snap(g, step))
 		var fo := FileAccess.open(outd + "/" + f, FileAccess.WRITE)
-		fo.store_string(JSON.stringify({"name": name, "steps": step, "log": log}))
+		fo.store_string(JSON.stringify({"name": name, "steps": step, "log": lg}))
 		fo.close()
-		print(name, " events ", log.size())
+		print(name, " events ", lg.size())
 	quit()

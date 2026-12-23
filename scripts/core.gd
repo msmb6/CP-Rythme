@@ -371,7 +371,9 @@ class Game:
 			if hr.size() < 2 and S.hits[0][2] == "front":
 				v += 3
 			var k0: String = S.keys[0]
-			var el = k0 if ELEM.has(k0) else null
+			var el = null
+			if ELEM.has(k0):
+				el = k0
 			if el != null or S.has("rare"):
 				if hr.size() and (S.has("rare") or hr[0].weak == el):
 					v += 8
