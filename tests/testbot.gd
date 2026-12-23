@@ -96,7 +96,9 @@ func _finish() -> void:
 		report.append("perf %-6s 프레임 %4d  준비 평균 %.2fms 최대 %.2fms  그리기 호출 평균 %.0f 최대 %.0f  캔버스 항목 평균 %.1f 최대 %d" % [k, r.n, r.pt / r.n, r.ptmax, r.dc / r.n, r.dcmax, r.it / r.n, r.itmax])
 	for r in report:
 		print("REPORT ", r)
-	get_tree().quit()
+	report = []
+	set_process(false)
+	m.quit_clean()
 
 func _shot_go(nm: String) -> void:
 	_shot.call_deferred(nm)
@@ -440,6 +442,37 @@ func _step() -> void:
 	if A.has("fontchk") and m.mode == "title":
 		var f: Font = m.font
 		report.append("글꼴 대체: '가' 폭 %.0f, Galmuri에 없는 '뷁' 폭 %.0f, '漢' 폭 %.0f" % [f.get_string_size("가", 0, -1, 24).x, f.get_string_size("뷁", 0, -1, 24).x, f.get_string_size("漢", 0, -1, 24).x])
+		_finish()
+		return
+	if A.has("title2") and m.mode == "title" and fl_i == 0:
+		fl_i = 1
+		var d0: int = m.depth
+		var dm: int = m.deepMax
+		var seq: Array = []
+		for i in range(dm + 1):
+			m.key("N", now())
+			seq.append(m.depth)
+		_expect(dm == 0 or (seq[-1] == d0 and seq.size() == dm + 1), "N을 %d번 누르면 깊이가 한 바퀴(%s → %s)" % [dm + 1, d0, str(seq)])
+		var c := ConfigFile.new()
+		c.load("user://save.cfg")
+		_expect(int(c.get_value("cp", "depth", -1)) == m.depth or dm == 0, "깊이 저장")
+		var e0: bool = m.easy
+		m.key("E", now())
+		c.load("user://save.cfg")
+		_expect(m.easy != e0 and bool(c.get_value("cp", "easy", e0)) == m.easy, "E → 쉬움 바뀌고 저장")
+		m.key("E", now())
+		_expect(m.easy == e0, "E 한 번 더 → 원래대로")
+		var cal0: float = m.cal
+		m.key("C", now())
+		_expect(m.mode == "calib", "C → 박자 맞추기")
+		for i in range(3):
+			m.key("J", m.snd.frame_us + 30000)
+		m.key("Escape", now())
+		_expect(m.mode == "title" and m.cal == cal0, "3번만 누르고 ESC → 처음 화면, 보정값 그대로(%.3f)" % m.cal)
+		m.key("C", now())
+		m.key("Enter", now())
+		_expect(m.mode == "title" and m.cal == cal0, "아무것도 안 누르고 Enter → 처음 화면, 보정값 그대로")
+		report.append("title2 FLOWFAIL=%d" % fl_ok)
 		_finish()
 		return
 	if A.has("boottime") and m.mode == "title":

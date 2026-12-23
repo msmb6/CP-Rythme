@@ -77,6 +77,9 @@ func _ready() -> void:
 
 ## 끝낼 때 재생 중인 소리를 멈추고 붙든 음원을 놓는다 (끝낼 때 누수 경고가 남지 않게)
 func _exit_tree() -> void:
+	stop_all()
+
+func stop_all() -> void:
 	var all: Array = players.duplicate()
 	all.append_array(pool)
 	all.append(op_player)

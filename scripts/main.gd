@@ -121,6 +121,7 @@ func sset(k: String, v) -> void:
 	cfg.save("user://save.cfg")
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false # 창을 닫으면 quit_clean()으로 끝낸다
 	if cfg.load("user://save.cfg") != OK:
 		cfg = ConfigFile.new() # 깨진 저장 파일은 무시하고 새로 시작 (파일은 다음 저장 때 덮어쓴다)
 	get_window().min_size = Vector2i(480, 270) # 이보다 작으면 글자를 읽을 수 없다
@@ -779,7 +780,16 @@ func pointer(p: Vector2, ts: int) -> void:
 	if mode == "dead" or mode == "win":
 		key("R", ts)
 
+## 깨끗하게 끝내기: 소리를 먼저 멈추고 오디오 스레드가 정리할 두 프레임을 기다린 뒤 끝낸다
+func quit_clean() -> void:
+	snd.stop_all()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_tree().quit()
+
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit_clean()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if mode == "play" and not paused and not bot:
 			pause(true)
