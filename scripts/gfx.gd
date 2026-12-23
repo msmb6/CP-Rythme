@@ -47,6 +47,13 @@ static func C(s) -> Color:
 static func rgba(r: float, g: float, b: float, a: float) -> Color:
 	return Color(r / 255.0, g / 255.0, b / 255.0, clampf(a, 0.0, 1.0))
 
+## 풀의 캔버스 항목을 모두 돌려준다 (끝낼 때)
+func free_all() -> void:
+	for r in pool:
+		RenderingServer.free_rid(r)
+	pool.clear()
+	pool_mat.clear()
+
 func begin() -> void:
 	for i in range(pool.size()):
 		RenderingServer.canvas_item_clear(pool[i])

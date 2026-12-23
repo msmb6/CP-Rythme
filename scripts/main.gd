@@ -149,6 +149,10 @@ func _ready() -> void:
 		tb.m = self
 		add_child(tb)
 
+func _exit_tree() -> void:
+	X.free_all()
+	w.free_all()
+
 func _mat(p: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load(p)

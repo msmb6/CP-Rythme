@@ -107,6 +107,35 @@ func _sync() -> void:
 		rec_s.get_recording().save_to_wav(dir + "/sync_sfx.wav")
 		_finish()
 
+var clk_prev := -1.0
+var clk_n := 0
+var clk_next := 3.0
+var clk_bad := 0
+var clk_switch := false
+
+## 곡 시계 점프 시험: 3초마다 스테이지(곡)를 바꾸며 매 프레임 곡 시간이 매끈한지 본다
+func _clock(g) -> void:
+	_keep_alive(g)
+	var t: float = m.st()
+	var dt := get_process_delta_time()
+	if clk_prev >= 0 and not clk_switch:
+		var d := t - clk_prev
+		if d < -0.001 or d > dt + .06:
+			clk_bad += 1
+			report.append("jump n=%d prev=%.3f t=%.3f dt=%.3f" % [clk_n, clk_prev, t, dt])
+	clk_switch = false
+	clk_prev = t
+	if sim > clk_next:
+		clk_next = sim + 3.0
+		clk_n += 1
+		if clk_n > 20:
+			report.append("clock switches=20 bad=%d" % clk_bad)
+			_finish()
+			return
+		m.start_stage([2, 3, 5, 0, 1][clk_n % 5])
+		clk_switch = true
+		clk_prev = -1.0
+
 func _step() -> void:
 	var g = m.g
 	if A.has("sync") and (m.mode == "title" or sync_on):
@@ -130,7 +159,23 @@ func _step() -> void:
 		if A.has("ultfx"):
 			_ultfx(g)
 			return
+		if A.has("clock"):
+			_clock(g)
+			return
 		var tt: float = m.st() - m.cal
+		if A.has("focus") and sim > 12.0:
+			m.bot = false
+			m.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+			m.bot = true
+			report.append("focus out -> paused=%s" % m.paused)
+			m.key("Escape", now())
+			report.append("escape -> paused=%s" % m.paused)
+			_finish()
+			return
+		if A.has("pause"):
+			_pause_test(g)
+			if m.paused:
+				return
 		if A.has("ult") and g.u == null and g.ult < 100 and g.alive().size():
 			g.ult = 100
 		if A.has("glass"):
@@ -175,6 +220,41 @@ func _follow(g, tt: float) -> void:
 			if tt >= e - .004 and tt < e + .05 and last_e != e:
 				last_e = e
 				m.key(s.keys[n], now())
+
+var pz_state := 0
+var pz_before: Array = []
+var pz_after: Array = []
+var pz_seen := 0
+
+## 쉼표 시험: 쉬기 전과 뒤의 판정 오차(dt)를 비교한다
+func _pause_test(g) -> void:
+	_keep_alive(g)
+	var hs: Array = m.hits
+	if hs.size() and hs[-1].t != (pz_before[-1][0] if pz_before.size() else -1.0) and hs[-1].t != (pz_after[-1][0] if pz_after.size() else -1.0):
+		var rec := [hs[-1].t, absf(hs[-1].dt)]
+		if pz_state < 2:
+			pz_before.append(rec)
+		elif pz_state == 3:
+			pz_after.append(rec)
+	if pz_state == 0 and pz_before.size() >= 12:
+		pz_state = 1
+		m.key("Escape", now())
+		fx_t = sim
+	elif pz_state == 1 and sim > fx_t + 2.5:
+		pz_state = 2
+		m.key("Escape", now())
+		fx_t = sim
+	elif pz_state == 2 and sim > fx_t + 1.0:
+		pz_state = 3
+	elif pz_state == 3 and pz_after.size() >= 12:
+		var a := 0.0
+		var b := 0.0
+		for r in pz_before:
+			a += r[1]
+		for r in pz_after:
+			b += r[1]
+		report.append("pause before mean|dt|=%.1fms after=%.1fms" % [a / pz_before.size() * 1000, b / pz_after.size() * 1000])
+		_finish()
 
 func _keep_alive(g) -> void:
 	g.hp = g.maxhp
