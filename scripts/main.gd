@@ -120,7 +120,14 @@ func sset(k: String, v) -> void:
 	cfg.set_value("cp", k, v)
 	cfg.save("user://save.cfg")
 
+var ready_ms := 0.0
+
 func _ready() -> void:
+	var t0 := Time.get_ticks_usec()
+	_setup()
+	ready_ms = (Time.get_ticks_usec() - t0) / 1000.0
+
+func _setup() -> void:
 	get_tree().auto_accept_quit = false # 창을 닫으면 quit_clean()으로 끝낸다
 	if cfg.load("user://save.cfg") != OK:
 		cfg = ConfigFile.new() # 깨진 저장 파일은 무시하고 새로 시작 (파일은 다음 저장 때 덮어쓴다)

@@ -25,8 +25,12 @@ var ult_keys: Array = []
 var ult_started := false
 var report: Array = []
 
+var first_frame_ms := -1
+
 func _ready() -> void:
 	A = OS.get_cmdline_user_args()
+	if A.has("startup"):
+		report.append("엔진 시작 → main 준비 %dms" % Time.get_ticks_msec())
 	for a in A:
 		if a.begins_with("shots="):
 			dir = a.substr(6)
@@ -67,6 +71,9 @@ var play_frames := 0
 var golden_at := [90, 400, 700, 1000, 1300, 1600, 1900, 2200, 2500]
 
 func _process(delta: float) -> void:
+	if A.has("startup") and first_frame_ms < 0:
+		first_frame_ms = Time.get_ticks_msec()
+		report.append("엔진 시작 → 첫 화면 %dms (그중 main 준비 %.0fms)" % [first_frame_ms, m.ready_ms])
 	if A.has("fixed"):
 		delta = 1.0 / 60.0
 	sim += delta
@@ -498,6 +505,10 @@ func _step() -> void:
 		return
 	if A.has("mem") and m.mode == "title":
 		report.append("메모리: 텍스처 %.1fMB, 정적 %.1fMB" % [Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, OS.get_static_memory_usage() / 1048576.0])
+		_finish()
+		return
+	if A.has("startup") and m.mode == "title":
+		report.append("키 → 곡·효과음 불러오기 %.0fms" % m.snd.init_ms)
 		_finish()
 		return
 	if A.has("boottime") and m.mode == "title":
