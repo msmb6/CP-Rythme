@@ -4,6 +4,9 @@
 - 작업용 저장소: 이 폴더의 git, 브랜치 `auto-work`. 기준 커밋 `44e944a` (main)
 - 전체를 시작 전으로 되돌리기: `git checkout auto-work && git reset --hard 44e944a` 또는 백업 zip을 그대로 쓰기
 - 한 항목만 되돌리기: 그 항목의 커밋을 `git revert <커밋>`
+- 사용자 PC에서: zip에는 git 기록이 없다. 같이 건넨 `달베는가락_godot_v2_기록.bundle`을
+  `git clone 달베는가락_godot_v2_기록.bundle 작업폴더 -b auto-work` 로 풀면 기록이 모두 있는 폴더가 된다. 그 안에서 위 명령을 쓴다.
+  git이 없으면 말로 "N번만 되돌려"라고 하면 된다
 
 | 번호 | TODO | 바꾼 내용 | 바꾼 파일 | 커밋 | 되돌리는 법 |
 |---|---|---|---|---|---|
