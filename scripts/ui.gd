@@ -239,6 +239,9 @@ func sheet(_t: float) -> void: # 수렵피리식 악보: 첫 음을 치면 이�
 	var P = g.phrase
 	var x0 := 322.0
 	var ww := 154.0
+	if P == null:
+		sheet_starts(x0, ww)
+		return
 	var n: int = P.c.size() if P != null else g.songs.size()
 	var rh: float = (15.0 if n > 7 else 19.0) if P != null else 10.6 if n > 14 else 12.6 if n > 10 else 15.0 if n > 7 else 19.0
 	var fs := .7 if rh < 12 else .78 if rh < 14 else .86
@@ -292,6 +295,34 @@ func sheet(_t: float) -> void: # 수렵피리식 악보: 첫 음을 치면 이�
 				text(k, kx, ky + kb * .66, "#14101f" if nxt else KC[k], kb * .146, "center", null)
 			X.alpha = a
 		X.alpha = 1
+
+## 악구를 치기 전: 시작 키(W A S D J K)만 한 줄씩. 키를 누르면 그 키로 시작하는 악구만 펼쳐진다.
+func sheet_starts(x0: float, ww: float) -> void:
+	var rh := 19.0
+	var kb := 5.5
+	var y := 8.0
+	var NM := {"W": "바람", "A": "얼음", "S": "불", "D": "번개", "J": "약공", "K": "강공"}
+	for id in g.songs:
+		if rowA.has(id):
+			var r: Dictionary = rowA[id]
+			r.a = 0.0
+			r.erase("y")
+	for k in ["W", "A", "S", "D", "J", "K"]:
+		var ids: Array = g.songs.filter(func(id): return Core.SONGS[id].keys[0] == k)
+		if ids.is_empty():
+			continue
+		var wk: bool = Core.ELEM.has(k) and g.alive().any(func(f): return f.weak == k)
+		box(x0, y, ww, rh - 1.5, "rgba(12,10,24,.78)")
+		box(x0, y, 2.5, rh - 1.5, KC[k])
+		if wk:
+			box(x0 + 2.5, y, ww - 2.5, rh - 1.5, "rgba(255,235,170,.11)")
+		var kx: float = x0 + 14
+		var ky: float = y + rh / 2 - .8
+		box(kx - kb, ky - kb, kb * 2, kb * 2, KC[k])
+		text(k, kx, ky + kb * .66, "#14101f", kb * .146, "center", null)
+		text(NM[k], x0 + 26, y + rh / 2 + 3.4, KC[k] if wk else "#d9d2e6", .86, "left", null)
+		text("악구 %d개" % ids.size(), x0 + ww - 6, y + rh / 2 + 3, "#8b8398", .66, "right", null)
+		y += rh
 
 func lane(t: float) -> void:
 	var b := bt()
