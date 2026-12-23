@@ -63,8 +63,19 @@ var first_prep := 0.0
 var first_dt := 0.0
 var first_list: Array = []
 
+var play_frames := 0
+var golden_at := [90, 400, 700, 1000, 1300, 1600, 1900, 2200, 2500]
+
 func _process(delta: float) -> void:
+	if A.has("fixed"):
+		delta = 1.0 / 60.0
 	sim += delta
+	if A.has("golden") and m.mode == "play":
+		play_frames += 1
+		if play_frames in golden_at:
+			_shot_go("g%04d" % play_frames)
+		if play_frames > golden_at[-1] + 5:
+			_finish()
 	if A.has("first") and m.mode == "play":
 		if first_t < 0:
 			first_t = sim
@@ -83,7 +94,7 @@ func _process(delta: float) -> void:
 		_finish()
 		return
 	_step()
-	if dir != "" and sim >= shot_next and not A.has("fx") and not A.has("ultfx"):
+	if dir != "" and sim >= shot_next and not A.has("fx") and not A.has("ultfx") and not A.has("golden"):
 		shot_next = sim + 1.7
 		shot_i += 1
 		_shot_go("s%03d_%s" % [shot_i, m.mode])

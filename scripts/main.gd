@@ -161,6 +161,8 @@ func _ready() -> void:
 	snd = Sound.new()
 	add_child(snd)
 	bot = OS.get_cmdline_user_args().has("bot")
+	if OS.get_cmdline_user_args().has("fixed"):
+		seed(12345) # 화면 회귀 시험: 난수도 고정
 	if bot: # 시험용 자동 연주 (tests/testbot.gd)
 		var tb: Node = load("res://tests/testbot.gd").new()
 		tb.m = self
@@ -1679,6 +1681,8 @@ func _process(delta: float) -> void:
 	prep_us = Time.get_ticks_usec() - t_start
 
 func _frame(delta: float) -> void:
+	if snd.fixed:
+		delta = 1.0 / 60.0
 	now_ms += delta * 1000
 	var dt := minf(.05, delta)
 	if paused:

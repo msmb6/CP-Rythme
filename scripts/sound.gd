@@ -58,7 +58,11 @@ var b_sfx := 0
 var b_op := 0
 var lpf: AudioEffectLowPassFilter
 
+# 시험용 고정 시계(명령줄 fixed): 곡 시간이 프레임마다 정확히 1/60초씩 간다. 화면 회귀 시험을 위해
+var fixed := false
+
 func _ready() -> void:
+	fixed = OS.get_cmdline_user_args().has("fixed")
 	wall = AudioServer.get_driver_name() == "Dummy" and not OS.get_cmdline_user_args().has("nowall")
 	_buses()
 	for i in range(4):
@@ -144,6 +148,8 @@ func sfx_stream(nm: String) -> AudioStream:
 
 # ---------- 시계
 func lat() -> float:
+	if fixed:
+		return 0.0
 	return minf(.25, AudioServer.get_output_latency())
 
 func _wall_song() -> float:
@@ -170,7 +176,7 @@ func time(at_us := -1) -> float:
 	if cur == null:
 		return 0.0
 	var extra := 0.0
-	if at_us >= 0 and not paused:
+	if at_us >= 0 and not paused and not fixed:
 		extra = (at_us - frame_us) / 1e6
 	return est + extra - lat()
 
@@ -178,6 +184,8 @@ func time(at_us := -1) -> float:
 func mix_pos() -> float:
 	if cur == null:
 		return 0.0
+	if fixed:
+		return est
 	if wall:
 		return _wall_song()
 	var p := players[0].get_playback_position()
@@ -192,13 +200,16 @@ func mix_pos() -> float:
 func now_song() -> float:
 	if cur == null:
 		return 0.0
-	return est + (0.0 if paused else (Time.get_ticks_usec() - frame_us) / 1e6)
+	return est + (0.0 if paused or fixed else (Time.get_ticks_usec() - frame_us) / 1e6)
 
 func _process(delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var dt := (now - frame_us) / 1e6 if frame_us > 0 else delta
 	frame_us = now
-	if cur != null and not paused:
+	if fixed:
+		if cur != null and not paused:
+			est += 1.0 / 60.0
+	elif cur != null and not paused:
 		var raw := _raw_song()
 		if not est_ok or absf(raw - (est + dt)) > .06:
 			est = raw
