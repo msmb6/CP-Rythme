@@ -256,8 +256,84 @@ func _touch_test() -> bool:
 		return true
 	return false
 
+var fl_i := 0
+var fl_t := 0.0
+var fl_ok := 0
+
+func _expect(cond: bool, what: String) -> void:
+	report.append(("OK   " if cond else "FAIL ") + what)
+	fl_ok += 0 if cond else 1
+
+## 흐름 시험: 쉼표 R/Q, 결과 화면 J/Q, 오프닝 다시 보기
+func _flow() -> void:
+	if sim < fl_t:
+		return
+	var g = m.g
+	match fl_i:
+		0:
+			if m.mode != "title":
+				return
+			m.key("J", now())
+			fl_t = sim + 3
+		1:
+			_expect(m.mode == "play", "J → 연주")
+			m.key("Escape", now())
+			_expect(m.paused, "ESC → 쉼표")
+			m.key("R", now())
+			_expect(not m.paused and m.mode == "play" and m.g.st.songs == 0 and m.g.stage == 0, "쉼표에서 R → 처음부터")
+			fl_t = sim + 2
+		2:
+			m.key("Escape", now())
+			m.key("Q", now())
+			_expect(not m.paused and m.mode == "title", "쉼표에서 Q → 처음 화면")
+			fl_t = sim + 1
+		3:
+			m.key("O", now())
+			_expect(m.mode == "open" and m.film == 0, "O → 오프닝 다시 보기")
+			fl_t = sim + 1.5
+		4:
+			m.key("Enter", now())
+			_expect(m.mode == "title", "오프닝 중 키 → 처음 화면")
+			fl_t = sim + 1
+		5, 8:
+			m.key("J", now())
+			_expect(m.mode == "play", "처음 화면에서 J → 연주")
+			fl_t = sim + 4
+		6, 9:
+			# 맞으면 죽는 공격을 넣는다
+			var t: float = m.st() - m.cal
+			var f = null
+			for x in g.foes:
+				if x.hp > 0:
+					f = x
+			if f == null:
+				return
+			g.strikes.append({"T": t + .3, "foe": f, "slot": 0, "cued": true, "done": null, "dmg": 999.0})
+			fl_t = sim + 2.5
+		7:
+			_expect(m.mode == "dead", "죽으면 결과 화면")
+			m.key("Q", now())
+			_expect(m.mode == "title", "결과 화면에서 Q → 처음 화면")
+			fl_t = sim + 1
+		10:
+			_expect(m.mode == "dead", "죽으면 결과 화면")
+			m.key("J", now())
+			_expect(m.mode == "play" and m.g.stage == 0 and m.g.st.songs == 0, "결과 화면에서 J → 다시 달리기")
+			fl_t = sim + 1
+		11:
+			report.append("flow 실패 %d" % fl_ok)
+			_finish()
+			return
+	fl_i += 1
+
 func _step() -> void:
 	var g = m.g
+	if A.has("flow"):
+		if m.mode == "load" or (m.mode == "open" and fl_i == 0):
+			pass
+		else:
+			_flow()
+			return
 	if A.has("full") and m.mode == "title":
 		m.key("F11", now())
 		var a := DisplayServer.window_get_mode()
