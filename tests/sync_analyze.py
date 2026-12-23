@@ -22,7 +22,7 @@ def song_of(i):  # 녹음 샘플 → 곡 시간 (한 바퀴 안에서)
     return ((off + (i - sr)) % L) / sr
 env = np.abs(sf); ons = []; i = 0
 while i < len(env):
-    if env[i] > .005:
+    if env[i] > .05:  # 0.005로 하면 Vorbis 프리에코(소리 직전 몇 ms의 옅은 번짐)를 잡는다
         ons.append(i); i += int(sr * plan['bar'] * .6)
     else:
         i += 1

@@ -5,6 +5,8 @@ class_name Sound
 extends Node
 
 const LEAD := 0.12
+# 측정(tests/sync_analyze.py)으로 찾은 고정 오차: 효과음이 곡보다 약 2.8ms(128샘플) 일찍 들렸다. 그만큼 늦춘다
+const SFX_OFFSET := 0.0028
 const BPM := {"road": 112.0, "king": 126.0, "fire": 124.0, "moon": 140.0}
 # 곡마다 마디별 화음 이름 (원본 SONG.ch)
 const CH := {
@@ -203,14 +205,15 @@ func _process(delta: float) -> void:
 		var ns := mix_pos()
 		var keep: Array = []
 		for e in sched:
-			var d: float = e.at - ns
-			if d <= LEAD:
-				_fire(e.name, d, e.vol)
+			if e.at - ns <= LEAD:
+				_fire_at(e.name, e.at, e.vol)
 			else:
 				keep.append(e)
 		sched = keep
 
-func _fire(nm: String, delay: float, vol := 1.0) -> void:
+## song 위치(곡 시간)에서 소리가 시작되게 튼다. target이 null이면 바로.
+## 오디오 스레드를 잠그고 위치를 읽어야, 읽은 뒤 섞기가 한 번 지나가 한 덩어리(약 12ms) 늦는 일이 없다
+func _fire_at(nm: String, target, vol := 1.0) -> void:
 	var st := sfx_stream(nm)
 	if st == null:
 		return
@@ -218,24 +221,25 @@ func _fire(nm: String, delay: float, vol := 1.0) -> void:
 	pi = (pi + 1) % pool.size()
 	p.stream = st
 	p.volume_db = linear_to_db(maxf(1e-5, vol))
-	p.play(LEAD - clampf(delay, 0.0, LEAD))
+	AudioServer.lock()
+	var d: float = 0.0 if target == null else float(target) - mix_pos()
+	p.play(LEAD - clampf(d + SFX_OFFSET, 0.0, LEAD))
+	AudioServer.unlock()
 
 ## song 시각(곡 시간)에 울린다. 이미 지났으면 바로
 func _at(nm: String, song: float, vol := 1.0) -> void:
-	var d := song - mix_pos()
-	if d > LEAD:
+	if song - mix_pos() > LEAD:
 		sched.append({"name": nm, "at": song, "vol": vol})
 	else:
-		_fire(nm, d, vol)
+		_fire_at(nm, song, vol)
 
 func _now(nm: String, vol := 1.0) -> void:
-	_fire(nm, 0.0, vol)
+	_fire_at(nm, null, vol)
 
 ## 조금 일찍 누르면 박자 위에 떨어지게 최대 70ms 미룬다
 func _near(nm: String, song: float, vol := 1.0) -> void:
-	# 미루는 한도(70ms)는 지금 기준, 실제 지연은 다음 소리 덩어리 기준
-	var late := clampf(song - now_song(), 0.0, .07)
-	_fire(nm, maxf(0.0, now_song() + late - mix_pos()), vol)
+	var ns := now_song()
+	_fire_at(nm, ns + clampf(song - ns, 0.0, .07), vol)
 
 # ---------- 곡
 func play(nm: String) -> void:
@@ -336,7 +340,6 @@ func ult_in() -> void:
 ## 필살기 자유 입력: 아무리 빨리 갈겨도 16분음표 격자와 화음 위에 얹힌다
 func ult_key(k: String, song: float, n: int) -> void:
 	var ns := now_song()
-	var mp := mix_pos()
 	_now("ultclick_%d" % clampi(n, 1, 40))
 	var s16: float = 60.0 / BPM[cur.name] / 4.0
 	var i := int(ceil(ns / s16 - .15))
@@ -346,7 +349,7 @@ func ult_key(k: String, song: float, n: int) -> void:
 		return
 	us = i
 	var t := maxf(ns, i * s16)
-	_fire("ultkey_%s_%s_%d" % [k, chord(song), 1 if n > 10 else 0], maxf(0.0, t - mp))
+	_fire_at("ultkey_%s_%s_%d" % [k, chord(song), 1 if n > 10 else 0], t)
 
 func ult_hit(song: float, lst: bool, kind: String) -> void:
 	if kind == "void":
