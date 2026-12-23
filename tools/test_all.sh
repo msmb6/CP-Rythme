@@ -2,7 +2,9 @@
 # 시험 묶음. 프로젝트 폴더에서: sh tools/test_all.sh [godot 실행 파일]
 # 화면이 필요한 시험은 xvfb-run 이 있으면 그걸로, 없으면 그냥 창을 띄워 돌린다.
 # 저장 파일(user://save.cfg)을 건드리는 시험은 시작 전에 저장 파일을 복사해 두고 끝나면 되돌린다.
+# 빠른 모드: sh tools/test_all.sh <godot> --quick  → 규칙·회귀 그림·연출·흐름·시계만 (5분 안쪽)
 G=${1:-godot}
+Q=0; [ "$2" = "--quick" ] && Q=1
 P=$(cd "$(dirname "$0")/.." && pwd)
 T=${TMPDIR:-/tmp}/cp_test_all
 rm -rf "$T"; mkdir -p "$T"
@@ -28,14 +30,23 @@ python3 tests/font_check.py > "$T/font.log" 2>&1 && ok "글꼴 글자" || ng "�
 python3 tests/sprites/check_frames.py > "$T/frames.log" 2>&1 && ok "시트 프레임" || ng "시트 프레임 — $T/frames.log"
 python3 tests/loop_check.py > "$T/loop.log" 2>&1 && ok "곡 층 루프" || ng "곡 층 루프 — $T/loop.log"
 mkdir -p "$T/fx" "$T/ultfx"
-bot fx fx shots="$T/fx" && [ "$(grep -c 'REPORT fx' "$T/fx.log")" = 26 ] && ok "악구 26개 연출" || ng "악구 연출 — $T/fx.log"
-bot ultfx ultfx shots="$T/ultfx" && [ "$(grep 'REPORT ult' "$T/ultfx.log" | awk '{split($3,a,"=");split($4,b,"=");if(a[2]==b[2])n++}END{print n}')" = 11 ] && ok "필살기 11종" || ng "필살기 — $T/ultfx.log"
-bot flow flow quit=90 && grep -q "flow 실패 0" "$T/flow.log" && ok "화면 흐름" || ng "화면 흐름 — $T/flow.log"
+# 가장 오래 걸리는 두 연출 시험은 함께 돌린다
+( bot fx fx shots="$T/fx"; echo $? > "$T/fx.rc" ) &
+( bot ultfx ultfx shots="$T/ultfx"; echo $? > "$T/ultfx.rc" ) &
+wait
+[ "$(cat "$T/fx.rc")" = 0 ] && [ "$(grep -c 'REPORT fx' "$T/fx.log")" = 26 ] && ok "악구 26개 연출" || ng "악구 연출 — $T/fx.log"
+[ "$(cat "$T/ultfx.rc")" = 0 ] && [ "$(grep -c 'ULTOK' "$T/ultfx.log")" = 11 ] && ok "필살기 11종" || ng "필살기 — $T/ultfx.log"
+bot flow flow quit=90 && grep -q "FLOWFAIL=0" "$T/flow.log" && ok "화면 흐름" || ng "화면 흐름 — $T/flow.log"
 bot clock clock && grep -q "bad=0" "$T/clock.log" && ok "곡 시계" || ng "곡 시계 — $T/clock.log"
+sh tests/golden_check.sh "$G" > "$T/golden.log" 2>&1 && ok "화면 회귀 그림" || ng "화면 회귀 그림 — $T/golden.log"
+if [ $Q = 1 ]; then [ -n "$SAVE" ] && cp "$T/save_backup.cfg" "$SAVE"; echo "빠른 모드 실패 $fail  (기록: $T)"; exit $fail; fi
+bot title2 title2 quit=40 && grep -q "title2 FLOWFAIL=0" "$T/title2.log" && ok "처음 화면 N/E/C" || ng "처음 화면 — $T/title2.log"
+bot tbuttons tbuttons quit=40 && grep -q "TBOK" "$T/tbuttons.log" && ok "터치 단추 8개" || ng "터치 단추 — $T/tbuttons.log"
+bot dare dare quit=110 && grep -q "DAREOK" "$T/dare.log" && ok "달의 시험" || ng "달의 시험 — $T/dare.log"
 bot pause pause quit=120 && grep -q "REPORT pause" "$T/pause.log" && ok "쉼표 $(grep -o 'before.*' "$T/pause.log")" || ng "쉼표 — $T/pause.log"
 bot focus focus quit=60 && grep -q "paused=true" "$T/focus.log" && ok "포커스 잃으면 쉼표" || ng "포커스 — $T/focus.log"
 bot calib calib quit=60 && grep -q "cal=+4[0-5]\|cal=+3[5-9]" "$T/calib.log" && ok "박자 맞추기 $(grep -o 'cal=[^ ]*' "$T/calib.log")" || ng "박자 맞추기 — $T/calib.log"
-bot touch touch quit=180 && grep -q "REPORT touch mode=play" "$T/touch.log" && ok "터치" || ng "터치 — $T/touch.log"
+bot touch touch quit=180 && grep -q "TOUCHOK" "$T/touch.log" && ok "터치" || ng "터치 — $T/touch.log"
 bot save1 save1 quit=40 && bot save2 save2 quit=40 && grep -q "game easy=true guide=false shake=false" "$T/save2.log" && ok "저장 유지" || ng "저장 — $T/save2.log"
 if [ "$AUD" = PulseAudio ]; then
   mkdir -p "$T/sync"; bot sync sync shots="$T/sync" quit=90 && python3 tests/sync_analyze.py "$T/sync" . > "$T/sync.txt" 2>&1 && tail -1 "$T/sync.txt" | awk '{gsub("ms","",$NF); exit !($NF+0 <= 12)}' && ok "효과음 박자 $(tail -1 "$T/sync.txt" | sed "s/.*평균/평균/")" || ng "효과음 박자 — $T/sync.txt"

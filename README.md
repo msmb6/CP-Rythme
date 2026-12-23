@@ -1,5 +1,10 @@
 # 달 베는 가락 — Godot 판
 
+> **빠른 시작**
+> 1. Godot 4.8 → 가져오기 → 이 폴더의 `project.godot` → F5
+> 2. W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 · SPACE 쳐내기 · ESC 쉼표 · F11 전체 화면
+> 3. 시험: Windows `tools\test_all.bat "Godot 실행 파일"` / Linux·mac `sh tools/test_all.sh godot [--quick]`
+
 `달베는가락_쿠노이치_v4.html`을 Godot 4.8로 옮긴 프로젝트입니다. 규칙, 화면 배치, 연출, 타이밍은 원본과 같습니다.
 
 ## 여는 법
