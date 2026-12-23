@@ -32,6 +32,22 @@ call :run focus focus quit=60
 call :has "%T%\focus.log" "paused=true" "포커스 잃으면 쉼표"
 call :run touch touch quit=180
 call :has "%T%\touch.log" "TOUCHOK" "터치"
+call :run title2 title2 quit=40
+call :has "%T%\title2.log" "title2 FLOWFAIL=0" "처음 화면 N/E/C"
+call :run tbuttons tbuttons quit=40
+call :has "%T%\tbuttons.log" "TBOK" "터치 단추 8개"
+call :run dare dare quit=110
+call :has "%T%\dare.log" "DAREOK" "달의 시험"
+call :run keys keys quit=50
+call :has "%T%\keys.log" "KEYSOK" "키 입력(한글 입력기 등)"
+rem 화면 회귀 그림: 고정 시계로 네 가지를 찍고 Godot로 기준 그림과 비교
+mkdir "%T%\gold"
+"%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=g ult > "%T%\gold_g.log" 2>&1
+"%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=b stage=5 > "%T%\gold_b.log" 2>&1
+"%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=d die stage=1 > "%T%\gold_d.log" 2>&1
+"%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=o goldop > "%T%\gold_o.log" 2>&1
+"%G%" --headless --path . --script res://tests/golden_cmp.gd -- "%CD%\tests\golden" "%T%\gold" > "%T%\golden.log" 2>&1
+call :has "%T%\golden.log" "GOLDEN PASS" "화면 회귀 그림 (그래픽 카드가 달라 픽셀이 조금 다를 수 있음)"
 mkdir "%T%\sync"
 call :run sync sync "shots=%T%\sync" quit=90
 if exist "%T%\sync\sync_sfx.wav" (echo PASS  효과음 박자 녹음 ^(분석은 python3 tests\sync_analyze.py "%T%\sync" .^)) else (echo FAIL  효과음 박자 녹음 & set /a FAIL+=1)

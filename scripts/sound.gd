@@ -208,6 +208,7 @@ func _process(delta: float) -> void:
 	var dt := (now - frame_us) / 1e6 if frame_us > 0 else delta
 	frame_us = now
 	if fixed:
+		op_frames += 1
 		if cur != null and not paused:
 			est += 1.0 / 60.0
 	elif cur != null and not paused:
@@ -437,17 +438,26 @@ func ui(i := 0) -> void:
 	_now("ui_%d" % (i % 4))
 
 # ---------- 오프닝·엔딩 곡
+var op_frames := 0 # 고정 시계(fixed)에서 오프닝 시간을 프레임으로 잰다
+
 func one(nm: String) -> void:
+	op_frames = 0
+	op_on = true
 	op_fade = -1
 	op_player.stream = load("res://audio/music/%s.ogg" % nm)
 	op_player.volume_db = 0
 	op_player.play()
 
 func one_stop() -> void:
+	op_on = false
 	op_fade = 0
 
 ## 오프닝 곡에서 귀에 들리는 시간
+var op_on := false
+
 func one_time() -> float:
+	if fixed:
+		return op_frames / 60.0 if op_on else 999.0
 	if not op_player.playing:
 		return 999.0
 	return op_player.get_playback_position() + AudioServer.get_time_since_last_mix() - lat()

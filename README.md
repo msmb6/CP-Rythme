@@ -58,6 +58,9 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 ## 시험
 - 한 번에: `sh tools/test_all.sh <godot 실행 파일>` — 규칙 대조, 글꼴, 시트, 루프, 연출 26+11가지, 화면 흐름, 곡 시계, 쉼표, 박자 맞추기, 터치, 저장, 자동 연주를 돌리고 PASS/FAIL을 찍습니다.
 - 규칙 대조만: `sh tests/rules/run_all.sh <godot>` — 원본 HTML의 규칙 코드(`tests/rules/core_src.js`)와 `core.gd`를 같은 난수·같은 입력으로 돌려 이벤트를 비교합니다(node, python3 필요).
+- 화면 회귀: `sh tests/golden_check.sh <godot>` — 고정 시계로 찍은 그림을 `tests/golden/`의 기준과 픽셀 비교(비교는 Godot만으로). 화면을 일부러 바꿨으면 `update`로 기준을 새로 찍습니다.
+- 빠른 시험: `sh tools/test_all.sh <godot> --quick` (4분쯤)
+- 시험 모드 전체 목록은 `tests/testbot.gd` 맨 위에 있습니다.
 - 효과음 박자 측정은 실제 오디오 장치가 있어야 정확합니다.
 
 ## 문제가 생기면

@@ -1,9 +1,26 @@
 ## 시험용 자동 연주. main.gd가 명령줄에 bot 이 있을 때만 붙인다.
-##   godot --path . -- bot shots=폴더            자동 연주 + 1.7초마다 화면 저장
-##   추가 옵션: stage=n (n번 스테이지부터)  ult (필살 게이지를 늘 채움)  glass (적 체력 400 이하)
-##             die (아무것도 안 침)  fx (악구 26개 마무리 연출을 차례로 강제)  ultfx (필살기 11종을 차례로)
-##             quit=초 (그 시간 뒤 종료)  log (매초 상태 출력)
-##             sync (효과음 박자 측정용 녹음. 분석: python3 tests/sync_analyze.py 폴더 .  실제 오디오 장치가 있어야 정확하다)
+##   godot --path . -- bot [옵션...]      shots=폴더 를 주면 1.7초마다 화면을 저장한다
+## 기본: 제안된 악구를 박자에 맞춰 치고, 쳐내기를 하고, 강화 화면에서 J, 결과 화면에서 J
+## 진행 옵션
+##   stage=n      n번 스테이지부터          ult        필살 게이지를 늘 채움
+##   glass        적 체력 400 이하           die        아무것도 치지 않음
+##   fixed        고정 시계(1/60초)·고정 난수 — 화면이 실행마다 같다     quit=초   그 시간 뒤 끝냄
+##   log          매초 상태 출력
+## 시험 (REPORT 줄로 결과를 찍는다. 영문 표시는 test_all.bat 판정용)
+##   fx           악구 26개 마무리 연출            ultfx     필살기 11종 (ULTOK)
+##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만) — tests/golden_check.sh
+##   flow         화면 흐름 12가지 (FLOWFAIL=0)    title2    처음 화면 N/E/C (FLOWFAIL=0)
+##   clock        곡 전환 20회 시계 (bad=0)        pause     쉼표 전후 판정 (pausefull: 쉼표 중 F11·창 크기)
+##   focus        포커스 잃으면 쉼표              calib     박자 맞추기 +40ms 입력
+##   touch        터치 연주·강화 (TOUCHOK)         tbuttons  터치 단추 8개 (TBOK)
+##   keys         한글 입력기·Shift·Ctrl·같은 프레임 두 키 (KEYSOK)
+##   dare         달의 시험 (DAREOK)               save1/save2  저장 유지 (두 번 실행)
+##   full         F11 전체 화면                    resize    창 크기 4가지 터치 좌표
+##   sync         효과음 박자 녹음 — tests/sync_analyze.py 로 분석(실제 오디오 장치 필요)
+##   voices       효과음 동시 재생 수·끊긴 소리    perf      프레임 준비 시간·그리기 항목
+##   first        첫 25초 프레임 준비 최대          soak      긴 연주 중 메모리·예약 큐
+##   startup      시작 시간                        boottime  곡·효과음 불러오기 시간
+##   mem          텍스처 메모리                    fontchk   대체 글꼴    winchk  최소 창 크기
 extends Node
 
 var m          # main
@@ -29,6 +46,9 @@ var first_frame_ms := -1
 
 func _ready() -> void:
 	A = OS.get_cmdline_user_args()
+	for a in A:
+		if a.begins_with("gp="):
+			gp = a.substr(3)
 	if A.has("startup"):
 		report.append("엔진 시작 → main 준비 %dms" % Time.get_ticks_msec())
 	for a in A:
@@ -68,6 +88,34 @@ var first_dt := 0.0
 var first_list: Array = []
 
 var play_frames := 0
+var mode_frames := {}
+var gp := "g"
+
+## 회귀 그림 찍기 (fixed 와 함께). 연주 프레임 golden_at 마다, 강화 화면·결과 화면·오프닝은 들어선 뒤 정해진 프레임에
+func _golden() -> void:
+	var md: String = m.mode
+	mode_frames[md] = mode_frames.get(md, 0) + 1
+	var n: int = mode_frames[md]
+	if md == "play":
+		play_frames = n
+		if n in golden_at:
+			_shot_go("%s%04d" % [gp, n])
+		if n > golden_at[-1] + 5 and not A.has("die"):
+			_finish()
+	elif md == "up" and n == 60:
+		_shot_go(gp + "_up")
+	elif md == "dead" and n == 110:
+		_shot_go(gp + "_dead")
+	elif md == "dead" and n == 120:
+		_finish()
+	if A.has("goldop") and md != "open" and mode_frames.get("open", 0) > 0:
+		_finish() # 오프닝만 찍는다
+		return
+	if md == "open" and A.has("goldop"):
+		if n in [60, 330, 700, 1100, 1500]:
+			_shot_go("%s_open%04d" % [gp, n])
+		if n > 1505:
+			_finish()
 var golden_at := [90, 400, 700, 1000, 1300, 1600, 1900, 2200, 2500]
 
 func _process(delta: float) -> void:
@@ -77,12 +125,8 @@ func _process(delta: float) -> void:
 	if A.has("fixed"):
 		delta = 1.0 / 60.0
 	sim += delta
-	if A.has("golden") and m.mode == "play":
-		play_frames += 1
-		if play_frames in golden_at:
-			_shot_go("g%04d" % play_frames)
-		if play_frames > golden_at[-1] + 5:
-			_finish()
+	if A.has("golden"):
+		_golden()
 	if A.has("first") and m.mode == "play":
 		if first_t < 0:
 			first_t = sim
@@ -666,7 +710,7 @@ func _step() -> void:
 		return
 	if m.mode == "load" and sim > .3:
 		m.boot()
-	elif m.mode == "open" and sim > 4.0 and m.film == 0:
+	elif m.mode == "open" and sim > 4.0 and m.film == 0 and not A.has("goldop"):
 		m.key("Enter", now())
 	elif m.mode == "title" and sim > 6.0:
 		m.key("J", now())
