@@ -90,6 +90,12 @@ func _process(delta: float) -> void:
 			_finish()
 	if A.has("perf") and sim > 5:
 		_perf_sample()
+	if A.has("voices"):
+		var n := 0
+		for p in m.snd.pool:
+			if p.playing:
+				n += 1
+		poly_max = maxi(poly_max, n)
 	if quit_at > 0 and sim > quit_at:
 		_finish()
 		return
@@ -101,7 +107,11 @@ func _process(delta: float) -> void:
 	if A.has("log") and Engine.get_process_frames() % 60 == 0 and m.g != null:
 		print("LOG t=%.2f mode=%s stage=%d hp=%.0f foes=%d" % [m.st(), m.mode, m.g.stage, m.g.hp, m.g.alive().size()])
 
+var poly_max := 0
+
 func _finish() -> void:
+	if A.has("voices"):
+		report.append("효과음 동시 최대 %d / %d, 끊긴 소리 %d" % [poly_max, m.snd.pool.size(), m.snd.steals])
 	for k in pf:
 		var r: Dictionary = pf[k]
 		report.append("perf %-6s 프레임 %4d  준비 평균 %.2fms 최대 %.2fms  그리기 호출 평균 %.0f 최대 %.0f  캔버스 항목 평균 %.1f 최대 %d" % [k, r.n, r.pt / r.n, r.ptmax, r.dc / r.n, r.dcmax, r.it / r.n, r.itmax])

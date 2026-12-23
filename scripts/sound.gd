@@ -34,6 +34,7 @@ var lp_t := 20000.0
 var lp_tau := .12
 var lp_sweep := -1.0       # 맞았을 때 700 → 20000 지수 상승
 var pool: Array[AudioStreamPlayer] = []
+var steals := 0
 var pi := 0
 var cache := {}
 var sched: Array = []
@@ -257,8 +258,17 @@ func _fire_at(nm: String, target, vol := 1.0) -> void:
 	var st := sfx_stream(nm)
 	if st == null:
 		return
+	# 쉬고 있는 재생기를 고른다. 모두 울리고 있을 때만 차례대로 하나를 끊는다
 	var p := pool[pi]
+	for k in range(pool.size()):
+		var q := pool[(pi + k) % pool.size()]
+		if not q.playing:
+			p = q
+			pi = (pi + k) % pool.size()
+			break
 	pi = (pi + 1) % pool.size()
+	if p.playing:
+		steals += 1
 	p.stream = st
 	p.volume_db = linear_to_db(maxf(1e-5, vol))
 	AudioServer.lock()
