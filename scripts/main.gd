@@ -324,7 +324,15 @@ func fx_blow(k: String, x: float, i: int, L: bool, tg: Array, el) -> void:
 		if seen.get("draw", -1.0) == vt:
 			impact = .06
 	elif k == "moon":
-		cres(x - 10, y - 8, 38 + i * 7, .9 if i % 2 else -2.9, -2.9 if i % 2 else .9, 15, c, .3)
+		# 적 발밑에서 바람이 솟구쳐 적을 띄운다
+		var arr: Array = tg if tg.size() else []
+		for f in arr:
+			var fx: float = foeX.get(f.id, x)
+			slashes.append({"gust": 1, "x": fx, "t": 0.0, "T": .55, "c": c if el != null else "#7dea8c"})
+			puff(fx, GY - 2, 10, ["#7dea8c", "#d8ffe0"], 70, -220, .5)
+			f.lift = vt
+		if arr.is_empty():
+			slashes.append({"gust": 1, "x": x, "t": 0.0, "T": .55, "c": "#7dea8c"})
 	elif k == "wind":
 		for j in range(3):
 			slashes.append({"line": 1, "x": x - 100 + j * 20, "x2": x + 110 + j * 25, "y": y - 18 + j * 17 + i * 3, "t": -j * .03, "T": .22, "c": c})
@@ -805,7 +813,8 @@ func actors(dt: float, t: float) -> void:
 				ffr = since * 14
 			elif f.guard:
 				fan = "guard"
-			var y: float = GY + f.get("ly", 0.0) - ((26 + sin(t / b * 3.14) * 4) if f.d.has("air") else 0.0) + (-absf(sin(t / b * 3.14)) * 10 if (k < 1 and f.k == "shroom") else 0.0)
+			var lf: float = vt - f.get("lift", -9.0)
+			var y: float = GY + f.get("ly", 0.0) - (sin(cl(lf / .8) * 3.14) * 46 if lf < .8 else 0.0) - ((26 + sin(t / b * 3.14) * 4) if f.d.has("air") else 0.0) + (-absf(sin(t / b * 3.14)) * 10 if (k < 1 and f.k == "shroom") else 0.0)
 			var sy := 1 - pow(1 - fposmod(t / b, 1.0), 3) * .05
 			w.use(null)
 			w.begin_path()
@@ -893,33 +902,27 @@ func actors(dt: float, t: float) -> void:
 				an = "atk1" if u < .18 else "idle"
 				fr = 5.0 if u < .18 else fmod(t / b * 4, 8)
 			elif F.k == "moon":
-				# 본체는 제자리에서 칼만 휘두르고, 바람빛 잔상이 땅을 스치듯 달려 적 아래를 벤 뒤
-				# 위로 올려 베어 바람이 적을 띄운다. 두 번째 타격 때는 잔상이 반대로 땅을 스쳐 돌아온다.
+				# 본체는 제자리에서 칼만 휘두르고, 바람빛 잔상이 땅을 스치며 적을 좌→우로 지나 벤다.
+				# 타격마다 적 발밑에서 바람이 솟구쳐 적을 띄운다(fx_blow). 두 번째 타격엔 잔상이 우→좌로.
 				hx = F.x0
 				an = "atk2" if u < .25 else "atk1" if u > .85 else "idle"
 				fr = 4.0 + (1 if fmod(u, .25) > .12 else 0) if an != "idle" else fmod(t / b * 4, 8)
 				var GC := "#7dea8c"
-				var ex: float = F.xb + 36
+				var lx0: float = F.xa - 50
+				var rx0: float = F.xb + 44
 				var e := {}
-				if u < .3:
-					var k := ez(u / .3)
-					e = {"x": F.x0 + (ex - F.x0) * k, "y": 0.0, "an": "atk1" if k > .5 else "run", "f": 5.0 if k > .5 else k * 16}
+				if u < .35:
+					var k := ez(u / .35)
+					e = {"x": lx0 + (rx0 - lx0) * k, "y": 0.0, "an": "atk1", "f": 5.0}
 					if not F.has("c1"):
 						F.c1 = 1
-						slashes.append({"line": 1, "x": F.xa - 44, "x2": F.xb + 44, "y": GY - 5, "t": 0.0, "T": .34, "c": GC})
-				elif u < .62:
-					var k := cl((u - .3) / .32)
-					e = {"x": ex - 8 * k, "y": -sin(k * 1.57) * 34, "an": "atk2", "f": 4 if k < .4 else 5}
-					if not F.has("c2"):
-						F.c2 = 1
-						slashes.append({"line": 1, "x": F.xa - 34, "x2": F.xb + 30, "y": GY - 30, "tilt": -24.0, "t": 0.0, "T": .3, "c": "#d8ffe0"})
-						puff((F.xa + F.xb) / 2, GY - 4, 14, [GC, "#d8ffe0"], 120, -160, .5)
-				elif u > .85 and u < 1.15:
-					var k := ez((u - .85) / .3)
-					e = {"x": ex + (F.xa - 46 - ex) * k, "y": 0.0, "an": "atk1", "f": 5.0, "flip": true}
+						slashes.append({"line": 1, "x": lx0, "x2": rx0, "y": GY - 6, "t": 0.0, "T": .34, "c": GC})
+				elif u > .85 and u < 1.2:
+					var k := ez((u - .85) / .35)
+					e = {"x": rx0 + (lx0 - rx0) * k, "y": 0.0, "an": "atk1", "f": 5.0, "flip": true}
 					if not F.has("c3"):
 						F.c3 = 1
-						slashes.append({"line": 1, "x": F.xb + 44, "x2": F.xa - 44, "y": GY - 7, "t": 0.0, "T": .3, "c": GC})
+						slashes.append({"line": 1, "x": rx0, "x2": lx0, "y": GY - 8, "t": 0.0, "T": .34, "c": GC})
 				if not e.is_empty():
 					ghosts.append({"x": e.x, "y": e.y, "an": e.an, "f": e.f, "t": .22, "c": GC, "flip": e.get("flip", false)})
 			elif F.k == "wind":
@@ -1019,6 +1022,24 @@ func actors(dt: float, t: float) -> void:
 			w.line_to(s.x + 1, GY - hh)
 			w.line_to(s.x + 4, GY + 1)
 			w.fill(s.c)
+		elif s.has("gust"):
+			# 땅에서 위로 감아 오르는 바람 고리 + 세로 바람줄
+			for j in range(5):
+				var yy: float = GY - 4 - j * 13 - k * 46
+				var rr: float = 9 + j * 4 + k * 6
+				w.alpha = cl((1 - k) * 1.4) * (1 - j * .12)
+				w.begin_path()
+				w.ellipse(s.x + sin(k * 9 + j) * 3, yy, rr, rr * .28, 0, 0, 7)
+				w.stroke(s.c if j % 2 == 0 else "#d8ffe0", 2.0 - j * .2)
+			for j in range(4):
+				var lx: float = s.x - 14 + j * 9
+				var top: float = GY - 20 - k * 90 - j * 6
+				w.alpha = cl((1 - k) * 1.2) * .8
+				w.begin_path()
+				w.move_to(lx, GY - k * 30)
+				w.line_to(lx + 1, top)
+				w.stroke("#d8ffe0" if j % 2 else s.c, 1.0)
+			w.alpha = 1
 		elif s.has("line"):
 			var hh := maxf(.6, 7 * r * r)
 			var aa := ez(k * 2.5)
