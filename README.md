@@ -42,6 +42,17 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 
     godot --path . -- bot shots=/tmp/shots
 
+## 내보내기 (배포용 파일 만들기)
+`export_presets.cfg`에 **Windows Desktop**과 **Web** 설정이 들어 있습니다. 시험 파일(`tests/`, `tools/`)은 빠집니다.
+1. Godot 메뉴 **편집기 → 내보내기 템플릿 관리**에서 4.8 템플릿을 받습니다(처음 한 번).
+2. **프로젝트 → 내보내기**에서 Windows Desktop을 고르고 **프로젝트 내보내기**를 누릅니다. 결과는 `build/windows/`에 생깁니다.
+- Web 판은 `build/web/index.html`로 나옵니다. 웹 서버에서 열어야 하고, 파일을 더블클릭해서는 열리지 않습니다.
+
+## 시험
+- 한 번에: `sh tools/test_all.sh <godot 실행 파일>` — 규칙 대조, 글꼴, 시트, 루프, 연출 26+11가지, 화면 흐름, 곡 시계, 쉼표, 박자 맞추기, 터치, 저장, 자동 연주를 돌리고 PASS/FAIL을 찍습니다.
+- 규칙 대조만: `sh tests/rules/run_all.sh <godot>` — 원본 HTML의 규칙 코드(`tests/rules/core_src.js`)와 `core.gd`를 같은 난수·같은 입력으로 돌려 이벤트를 비교합니다(node, python3 필요).
+- 효과음 박자 측정은 실제 오디오 장치가 있어야 정확합니다.
+
 ## 원본과 다른 점
 - 저장: 브라우저 localStorage 대신 `user://save.cfg`에 저장합니다. 그래서 HTML 판의 기록은 넘어오지 않습니다.
 - 창: 960×540에서 시작하고, 창 크기를 바꾸면 비율을 지켜 늘어납니다.

@@ -326,8 +326,58 @@ func _flow() -> void:
 			return
 	fl_i += 1
 
+var rs_i := -1
+var rs_t := 0.0
+var rs_sizes := [Vector2i(640, 360), Vector2i(1920, 1080), Vector2i(800, 1000), Vector2i(1280, 540)]
+var rs_easy := false
+
+var rs_ph := 0
+
+## 창 크기 시험: 창 크기마다 처음 화면의 'E 보통/쉬움' 글자를 창 좌표로 눌러 바뀌는지 본다
+func _resize() -> void:
+	if sim < rs_t:
+		return
+	if rs_ph == 0:
+		rs_i += 1
+		if rs_i >= rs_sizes.size():
+			_finish()
+			return
+		get_window().size = rs_sizes[rs_i]
+		rs_ph = 1
+		rs_t = sim + .6
+	elif rs_ph == 1:
+		var ws := Vector2(get_window().size)
+		var sc := minf(ws.x / 960.0, ws.y / 540.0)
+		var off := (ws - Vector2(960, 540) * sc) / 2
+		var p := off + Vector2(50 * 2, 226 * 2) * sc
+		rs_easy = m.easy
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = true
+		e.position = p
+		e.global_position = p
+		Input.parse_input_event(e)
+		var r: InputEventMouseButton = e.duplicate()
+		r.pressed = false
+		Input.parse_input_event(r)
+		rs_ph = 2
+		rs_t = sim + .4
+	elif rs_ph == 2:
+		var real := get_window().size
+		report.append("창 %s(실제 %s): 'E' 자리를 누름 → 쉬움 %s→%s %s" % [rs_sizes[rs_i], real, rs_easy, m.easy, "OK" if m.easy != rs_easy else "FAIL"])
+		if dir != "":
+			_shot_go("resize_%d" % rs_i)
+		if m.easy != rs_easy:
+			m.key("E", now()) # 되돌리기
+		rs_ph = 0
+		rs_t = sim + .4
+
 func _step() -> void:
 	var g = m.g
+	if A.has("resize"):
+		if m.mode == "title":
+			_resize()
+			return
 	if A.has("flow"):
 		if m.mode == "load" or (m.mode == "open" and fl_i == 0):
 			pass

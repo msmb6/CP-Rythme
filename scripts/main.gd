@@ -137,7 +137,6 @@ func _ready() -> void:
 	wvp.size = Vector2i(640, 360)
 	wvp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	wvp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	wvp.msaa_2d = Viewport.MSAA_4X
 	add_child(wvp)
 	wnode = Node2D.new()
 	wvp.add_child(wnode)
@@ -720,7 +719,8 @@ func _input(ev: InputEvent) -> void:
 		elif ev is InputEventMouseButton and touch:
 			return # 터치가 마우스로도 들어오는 경우
 		boot()
-		pointer(ev.position / S, ts)
+		# canvas_items 늘이기에서는 입력 좌표가 창 픽셀이다. 캔버스 변환을 거꾸로 적용해 960x540 좌표로 바꾼다
+		pointer(make_input_local(ev).position / S, ts)
 
 func pointer(p: Vector2, ts: int) -> void:
 	var x := p.x
