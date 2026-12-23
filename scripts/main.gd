@@ -113,6 +113,7 @@ func sset(k: String, v) -> void:
 
 func _ready() -> void:
 	cfg.load("user://save.cfg")
+	get_window().min_size = Vector2i(480, 270) # 이보다 작으면 글자를 읽을 수 없다
 	easy = sget("easy", false)
 	depth = sget("depth", 0)
 	deepMax = sget("deep", 0)

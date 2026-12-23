@@ -411,6 +411,12 @@ func _step() -> void:
 		else:
 			_flow()
 			return
+	if A.has("winchk") and m.mode == "title":
+		var w0 := get_window().size
+		get_window().size = Vector2i(200, 100)
+		report.append("처음 창 %s, 200x100으로 줄이면 %s (최소 %s)" % [w0, get_window().size, get_window().min_size])
+		_finish()
+		return
 	if A.has("full") and m.mode == "title":
 		m.key("F11", now())
 		var a := DisplayServer.window_get_mode()
