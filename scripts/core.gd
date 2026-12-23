@@ -98,6 +98,18 @@ const EPS := 1e-6
 static func jround(x: float) -> float:
 	return floor(x + 0.5)
 
+## JS Array.prototype.sort 와 같은 안정 정렬. less(a,b)가 참이면 a가 앞
+static func ssort(a: Array, less: Callable) -> Array:
+	var r := a.duplicate()
+	for i in range(1, r.size()):
+		var x = r[i]
+		var j := i - 1
+		while j >= 0 and less.call(x, r[j]):
+			r[j + 1] = r[j]
+			j -= 1
+		r[j + 1] = x
+	return r
+
 static func read_ult(keys: Array, e8: float, origin: float) -> String:
 	var n := keys.size()
 	if n == 0:
@@ -128,6 +140,7 @@ static func read_ult(keys: Array, e8: float, origin: float) -> String:
 
 class Game:
 	var bpm_of: Callable
+	var rng: Callable
 	var easy := false
 	var depth := 0
 	var out: Array = []
@@ -177,6 +190,7 @@ class Game:
 
 	func _init(o := {}) -> void:
 		bpm_of = o.get("bpmOf", func(_m): return 120.0)
+		rng = o.get("rng", func(): return randf())
 		easy = bool(o.get("easy", false))
 		depth = int(o.get("depth", 0))
 		songs = START.duplicate()
@@ -192,7 +206,7 @@ class Game:
 		return o
 
 	func pick(a: Array):
-		return a[int(floor(randf() * a.size()))]
+		return a[int(floor(rng.call() * a.size()))]
 
 	# t0: 이 스테이지가 시작되는 마디 첫 박의 시각. 격자는 origin 기준
 	func start_stage(i: int, t: float, org := 0.0) -> void:
@@ -267,7 +281,7 @@ class Game:
 			var d: Dictionary = FOE[k]
 			var sc: float = (.75 if easy else 1.0) * def.get("pow", 1.0) * (1 + depth * .15) * (1.3 if dare else 1.0)
 			var weak = d.weak
-			if stage >= 3 and not d.has("boss") and randf() < .45:
+			if stage >= 3 and not d.has("boss") and rng.call() < .45:
 				weak = pick(["W", "A", "S", "D"])
 			foes.append({"k": k, "id": wave * 10 + j, "hp": d.hp * sc, "max": d.hp * sc, "d": d, "born": t,
 				"arrive": arr + (0.0 if d.has("boss") else j * e8), "i": j, "weak": weak, "guard": d.has("guard"), "burn": 0, "hitT": -9.0})
@@ -320,7 +334,7 @@ class Game:
 			if f.d.has("pat"):
 				own = f
 				break
-		var from_own: bool = own != null and randf() < .65
+		var from_own: bool = own != null and rng.call() < .65
 		var pat: Array = pick(own.d.pat) if from_own else pick(pats)
 		var by: Array = [own] if from_own else fs
 		for i in range(pat.size()):
@@ -341,7 +355,7 @@ class Game:
 		var bs := -1e9
 		for id in songs:
 			var S: Dictionary = SONGS[id]
-			var v := randf() * 3
+			var v: float = rng.call() * 3
 			var ts: Array = S.slots.map(func(x): return t0 + x * e8)
 			for k in stk:
 				if k.T < ts[ts.size() - 1] + e8 * .9 and k.T > ts[0] - e8 * .9:
@@ -526,7 +540,7 @@ class Game:
 			g_stun = maxf(g_stun, t + .12)
 			return
 		var cand: Array = strikes.filter(func(s): return s.done == null and absf(s.T - t) <= wg())
-		cand.sort_custom(func(a, b): return absf(a.T - t) < absf(b.T - t))
+		cand = Core.ssort(cand, func(a, b): return absf(a.T - t) < absf(b.T - t))
 		if cand.is_empty():
 			g_stun = t + .22
 			gain(-1)
@@ -579,7 +593,7 @@ class Game:
 				if SONGS[id].keys[P.n] == key:
 					m.append({"id": id, "e": P.t0 + SONGS[id].slots[P.n] * e8})
 			if m.size():
-				m.sort_custom(func(a, b): return absf(a.e - t) < absf(b.e - t))
+				m = Core.ssort(m, func(a, b): return absf(a.e - t) < absf(b.e - t))
 				e = m[0].e
 				for x in m:
 					if absf(x.e - e) < EPS:
@@ -763,7 +777,7 @@ class Game:
 			for s in pool:
 				var e := _k0(s)
 				var n := songs.filter(func(x): return _k0(x) == e).size()
-				var sc: float = SONGS[s].tier * 4 - n * 2 + randf() * 3
+				var sc: float = SONGS[s].tier * 4 - n * 2 + rng.call() * 3
 				if sc > bsc:
 					bsc = sc
 					best = s
@@ -774,14 +788,13 @@ class Game:
 
 	func sort_songs() -> void:
 		var o := "JKWASD"
-		songs.sort_custom(func(a, b):
-			var ka: int = 9 if SONGS[a].has("rare") else o.find(SONGS[a].keys[0])
-			var kb: int = 9 if SONGS[b].has("rare") else o.find(SONGS[b].keys[0])
+		var key := func(x) -> int: return 9 if SONGS[x].has("rare") else o.find(SONGS[x].keys[0])
+		songs = Core.ssort(songs, func(a, b):
+			var ka: int = key.call(a)
+			var kb: int = key.call(b)
 			if ka != kb:
 				return ka < kb
-			if SONGS[a].tier != SONGS[b].tier:
-				return SONGS[a].tier < SONGS[b].tier
-			return SONG_ORDER.find(a) < SONG_ORDER.find(b))
+			return SONGS[a].tier < SONGS[b].tier)
 
 	func offers() -> Array: # 강화 3택: 비결 위주, 가끔 악구 강화나 한 단 높은 악구
 		var r: Array = []
@@ -789,15 +802,17 @@ class Game:
 		var ns: Array = SONG_ORDER.filter(func(s): return not songs.has(s) and SONGS[s].tier <= upn and (not SONGS[s].has("rare") or stage >= 2))
 		var bs: Array = BOON_ORDER.filter(func(b): return b == "vigor" or not boons.has(b))
 		var take := func(a: Array):
-			var i := int(floor(randf() * a.size()))
+			if a.is_empty():
+				return "vigor" # 원본은 빈 카드가 나와 화면이 멈춘다. 모든 비결을 얻은 극단적인 경우만
+			var i := int(floor(rng.call() * a.size()))
 			var v = a[i]
 			a.remove_at(i)
 			return v
-		if ns.size() and randf() < .7:
+		if ns.size() and rng.call() < .7:
 			var best = null
 			var bsc := -INF
 			for s in ns:
-				var sc: float = SONGS[s].tier + randf() * 1.5
+				var sc: float = SONGS[s].tier + rng.call() * 1.5
 				if sc > bsc:
 					bsc = sc
 					best = s
@@ -806,9 +821,9 @@ class Game:
 			r.append({"k": "boon", "id": take.call(bs)})
 		r.append({"k": "boon", "id": take.call(bs)})
 		var used: Array = songs.duplicate()
-		used.sort_custom(func(a, b): return st.use.get(b, 0) < st.use.get(a, 0))
+		used = Core.ssort(used, func(a, b): return st.use.get(a, 0) > st.use.get(b, 0))
 		used = used.slice(0, 3)
-		if randf() < .45:
+		if rng.call() < .45:
 			r.append({"k": "up", "id": pick(used)})
 		else:
 			r.append({"k": "boon", "id": take.call(bs)})
