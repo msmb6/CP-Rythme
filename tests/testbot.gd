@@ -284,7 +284,7 @@ func _touch_test() -> bool:
 		tc_t = sim
 		return true
 	if m.mode == "play" and tc_state == 2 and sim > tc_t + 2:
-		report.append("touch mode=%s touch=%s songs_done=%d notes=%d parry=%d" % [m.mode, m.touch, g.st.songs, g.st.perfect + g.st.great + g.st.good + g.st.off, g.st.parry])
+		report.append("touch mode=%s touch=%s songs_done=%d notes=%d parry=%d %s" % [m.mode, m.touch, g.st.songs, g.st.perfect + g.st.great + g.st.good + g.st.off, g.st.parry, "TOUCHOK" if m.mode == "play" and m.touch else ""])
 		_finish()
 		return true
 	if tc_state == 2:
@@ -356,7 +356,7 @@ func _flow() -> void:
 			_expect(m.mode == "play" and m.g.stage == 0 and m.g.st.songs == 0, "결과 화면에서 J → 다시 달리기")
 			fl_t = sim + 1
 		11:
-			report.append("flow 실패 %d" % fl_ok)
+			report.append("flow 실패 %d (FLOWFAIL=%d)" % [fl_ok, fl_ok])
 			_finish()
 			return
 	fl_i += 1
@@ -665,6 +665,6 @@ func _ultfx(g) -> void:
 		return
 	if not fx_shot and t > g.u.fin + g.beat * 1.6:
 		fx_shot = true
-		report.append("ult plan=%s kind=%s" % [ult_plan[ult_i], g.u.kind])
+		report.append("ult plan=%s kind=%s %s" % [ult_plan[ult_i], g.u.kind, "ULTOK" if ult_plan[ult_i] == g.u.kind else "ULTBAD"])
 		if dir != "":
 			_shot_go("ult_%02d_%s" % [ult_i, g.u.kind])
