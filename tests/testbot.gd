@@ -1,0 +1,212 @@
+## 시험용 자동 연주. main.gd가 명령줄에 bot 이 있을 때만 붙인다.
+##   godot --path . -- bot shots=폴더            자동 연주 + 1.7초마다 화면 저장
+##   추가 옵션: stage=n (n번 스테이지부터)  ult (필살 게이지를 늘 채움)  glass (적 체력 400 이하)
+##             die (아무것도 안 침)  fx (악구 26개 마무리 연출을 차례로 강제)  ultfx (필살기 11종을 차례로)
+##             quit=초 (그 시간 뒤 종료)  log (매초 상태 출력)
+extends Node
+
+var m          # main
+var A: PackedStringArray
+var sim := 0.0
+var last_e := -1.0
+var dir := ""
+var shot_i := 0
+var shot_next := 1.0
+var quit_at := -1.0
+# 연출 시험
+var fx_i := -1
+var fx_t := 0.0
+var fx_name := ""
+var fx_shot := false
+var ult_i := -1
+var ult_plan := ["void", "issen", "cross", "season", "W", "A", "S", "D", "crush", "band", "flurry"]
+var ult_keys: Array = []
+var ult_started := false
+var report: Array = []
+
+func _ready() -> void:
+	A = OS.get_cmdline_user_args()
+	for a in A:
+		if a.begins_with("shots="):
+			dir = a.substr(6)
+		if a.begins_with("quit="):
+			quit_at = float(a.substr(5))
+
+func now() -> int:
+	return Time.get_ticks_usec()
+
+func _process(delta: float) -> void:
+	sim += delta
+	if quit_at > 0 and sim > quit_at:
+		_finish()
+		return
+	_step()
+	if dir != "" and sim >= shot_next and not A.has("fx") and not A.has("ultfx"):
+		shot_next = sim + 1.7
+		shot_i += 1
+		_shot("s%03d_%s" % [shot_i, m.mode])
+	if A.has("log") and Engine.get_process_frames() % 60 == 0 and m.g != null:
+		print("LOG t=%.2f mode=%s stage=%d hp=%.0f foes=%d" % [m.st(), m.mode, m.g.stage, m.g.hp, m.g.alive().size()])
+
+func _finish() -> void:
+	for r in report:
+		print("REPORT ", r)
+	get_tree().quit()
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	img.save_png("%s/%s.png" % [dir, name])
+
+func _step() -> void:
+	var g = m.g
+	if m.mode == "load" and sim > .3:
+		m.boot()
+	elif m.mode == "open" and sim > 4.0 and m.film == 0:
+		m.key("Enter", now())
+	elif m.mode == "title" and sim > 6.0:
+		m.key("J", now())
+		for a in A:
+			if a.begins_with("stage="):
+				m.start_stage(int(a.substr(6)))
+	elif m.mode == "play" and g != null:
+		if A.has("fx"):
+			_fx(g)
+			return
+		if A.has("ultfx"):
+			_ultfx(g)
+			return
+		var tt: float = m.st() - m.cal
+		if A.has("ult") and g.u == null and g.ult < 100 and g.alive().size():
+			g.ult = 100
+		if A.has("glass"):
+			for f in g.foes:
+				if f.hp > 400:
+					f.hp = 400
+					f.max = 400
+		if A.has("die"):
+			return
+		for s in g.strikes:
+			if s.done == null and absf(s.T - tt) < .02:
+				m.key(" ", now())
+				break
+		if g.ult >= 100 and g.u == null and g.alive().size() and randf() < .02:
+			m.key("L", now())
+			return
+		if g.u != null:
+			if g.u.kind == null and randf() < .15:
+				m.key("WASDJK"[randi() % 6], now())
+			return
+		_follow(g, tt)
+	elif m.mode == "up" and m.vt > m.upAt + 1.0:
+		m.key("J", now())
+
+## 제안된 악구(또는 치던 악구)를 박자에 맞춰 친다
+func _follow(g, tt: float) -> void:
+	var P = g.phrase
+	var id = null
+	var t0 := 0.0
+	var n := 0
+	if P != null:
+		id = P.c[0]
+		t0 = P.t0
+		n = P.n
+	elif g.sug != null:
+		id = g.sug.id
+		t0 = g.sug.t0
+	if id != null:
+		var s: Dictionary = Core.SONGS[id]
+		if n < s.keys.length():
+			var e: float = t0 + s.slots[n] * g.e8
+			if tt >= e - .004 and tt < e + .05 and last_e != e:
+				last_e = e
+				m.key(s.keys[n], now())
+
+func _keep_alive(g) -> void:
+	g.hp = g.maxhp
+	for f in g.foes:
+		if f.hp > 0:
+			f.hp = maxf(f.hp, f.max * .9)
+
+## 악구 26개의 마무리 연출을 차례로 강제한다. 마무리 뒤 0.7박에서 화면을 저장
+func _fx(g) -> void:
+	_keep_alive(g)
+	if g.alive().is_empty() or g.here(m.st()).is_empty():
+		return
+	var t: float = m.st() - m.cal
+	if fx_i < 0 or (t > fx_t + g.beat * 4 and g.queue.is_empty() and m.hero.fx == null):
+		fx_i += 1
+		if fx_i >= Core.SONG_ORDER.size():
+			_finish()
+			return
+		var id: String = Core.SONG_ORDER[fx_i]
+		var S: Dictionary = Core.SONGS[id]
+		if not g.songs.has(id):
+			g.songs.append(id)
+		var e: float = g.grid_up(t + .05, 2)
+		var k0: String = S.keys[0]
+		var P := {"t0": e, "c": [id], "n": S.keys.length(), "g": [], "el": k0 if Core.ELEM.has(k0) else null}
+		for i in range(S.keys.length()):
+			P.g.append("perfect")
+		g.phrase = null
+		g.finish(id, P, t, e)
+		m.handle()
+		fx_t = t
+		fx_name = id
+		fx_shot = false
+		report.append("fx %s ok" % id)
+	elif not fx_shot and t > fx_t + g.beat * .7:
+		fx_shot = true
+		if dir != "":
+			_shot("fx_%02d_%s" % [fx_i, fx_name])
+
+## 필살기 11종을 차례로. 자유 입력은 원본 판정(readUlt)에 맞는 키를 넣는다
+func _ultfx(g) -> void:
+	_keep_alive(g)
+	var t: float = m.st() - m.cal
+	if g.u == null:
+		if g.here(t).is_empty():
+			return
+		if ult_started:
+			ult_started = false
+		ult_i += 1
+		if ult_i >= ult_plan.size():
+			_finish()
+			return
+		g.ult = 100
+		g.phrase = null
+		m.key("L", now())
+		if g.u == null:
+			ult_i -= 1
+			return
+		ult_started = true
+		var plan: String = ult_plan[ult_i]
+		var ks: Array = []
+		match plan:
+			"void": ks = []
+			"issen": ks = ["K"]
+			"cross": ks = ["J", "K", "J"]
+			"season": ks = ["W", "A", "S", "D", "J", "K", "W"]
+			"crush": ks = ["K", "K", "K", "J", "K", "K"]
+			"band": ks = ["J", "K", "J", "K", "J", "K", "J", "K"]
+			"flurry":
+				for i in range(20):
+					ks.append(["W", "J", "K", "A", "J", "K"][i % 6])
+			_: ks = [plan, plan, "J", plan, plan, "K", plan]
+		ult_keys = []
+		var base: float = g.grid_up(g.u.t0 + .3, 1)
+		for i in range(ks.size()):
+			var at: float = base + i * g.e8 if plan == "band" else (g.u.t0 + .2 + i * .07 if plan == "flurry" else base + i * g.e8 * (.6 if plan == "season" else 1.5) + .013)
+			ult_keys.append([at, ks[i]])
+		fx_shot = false
+		return
+	if g.u.kind == null:
+		while ult_keys.size() and t >= ult_keys[0][0]:
+			m.key(ult_keys[0][1], now())
+			ult_keys.pop_front()
+		return
+	if not fx_shot and t > g.u.fin + g.beat * 1.6:
+		fx_shot = true
+		report.append("ult plan=%s kind=%s" % [ult_plan[ult_i], g.u.kind])
+		if dir != "":
+			_shot("ult_%02d_%s" % [ult_i, g.u.kind])

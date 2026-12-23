@@ -100,7 +100,6 @@ var opBuf := false
 var film := 0
 var now_ms := 0.0
 var bot := false
-var shots_dir := ""
 
 # ---------- 저장
 func sget(k: String, d):
@@ -144,11 +143,11 @@ func _ready() -> void:
 	X = Gfx.new(get_canvas_item(), font)
 	snd = Sound.new()
 	add_child(snd)
-	var args := OS.get_cmdline_user_args()
-	bot = args.has("bot")
-	for a in args:
-		if a.begins_with("shots="):
-			shots_dir = a.substr(6)
+	bot = OS.get_cmdline_user_args().has("bot")
+	if bot: # 시험용 자동 연주 (tests/testbot.gd)
+		var tb: Node = load("res://tests/testbot.gd").new()
+		tb.m = self
+		add_child(tb)
 
 func _mat(p: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -1638,11 +1637,6 @@ func _process(delta: float) -> void:
 		dt *= .08
 	vt += dt
 	var t := st() if snd.cur != null else 0.0
-	if bot:
-		_bot(t)
-		t = st() if snd.cur != null else 0.0
-		if OS.get_cmdline_user_args().has("clk") and Engine.get_process_frames() % 20 == 0:
-			print("CLK wall=%.2f t=%.3f mode=%s song=%s loops=%d pos=%.3f" % [Time.get_ticks_msec() / 1000.0, t, mode, snd.cur.name if snd.cur else "-", snd.loops, snd.players[0].get_playback_position()])
 	if g != null and mode == "play" and not paused:
 		g.tick(t - cal)
 		handle()
@@ -1700,8 +1694,6 @@ func _process(delta: float) -> void:
 	X.begin()
 	w.begin()
 	_draw_frame(dt, t)
-	if shots_dir != "":
-		_shots()
 
 func _draw_frame(dt: float, t: float) -> void:
 	X.alpha = 1
@@ -1821,82 +1813,3 @@ func _draw_frame(dt: float, t: float) -> void:
 		box(0, 0, W, H, "rgba(6,4,14,.7)")
 		text("잠깐 쉼표", 240, 120, "#f4ecd8", 2, "center")
 		text("ESC 계속    R 처음부터    Q 처음 화면", 240, 148, "#d9d2e6", 1, "center")
-
-# ---------- 시험용 자동 연주 (명령줄 ++ bot shots=폴더)
-var _bt_last := -1.0
-var _bt_step := 0
-var _bt_t0 := 0.0
-var _shot_i := 0
-var _shot_next := 1.0
-var _shot_plan: Array = []
-var _sim := 0.0
-
-func _bot(t: float) -> void:
-	_sim += get_process_delta_time()
-	if mode == "load" and _sim > .3:
-		boot()
-	elif mode == "open" and _sim > 4.0 and film == 0:
-		key("Enter", Time.get_ticks_usec())
-	elif mode == "title" and _sim > 6.0:
-		key("J", Time.get_ticks_usec())
-		for a in OS.get_cmdline_user_args():
-			if a.begins_with("stage="):
-				start_stage(int(a.substr(6)))
-	elif mode == "play" and g != null:
-		var tt := t - cal
-		var A := OS.get_cmdline_user_args()
-		if A.has("ult") and g.u == null and g.ult < 100 and g.alive().size():
-			g.ult = 100
-		if A.has("glass"):
-			for f in g.foes:
-				if f.hp > 400:
-					f.hp = 400
-					f.max = 400
-		if A.has("die"):
-			return
-		if OS.get_cmdline_user_args().has("dbg") and Engine.get_process_frames() % 30 == 0:
-			for f in g.foes:
-				print("t=%.2f foe %s hp=%.0f weak=%s x=%s px=%s py=%s arrive=%.2f ly=%s" % [tt, f.k, f.hp, f.weak, foeX.get(f.id), f.get("px"), f.get("py"), f.arrive, f.get("ly")])
-		# 쳐내기
-		for s in g.strikes:
-			if s.done == null and absf(s.T - tt) < .02:
-				key(" ", Time.get_ticks_usec())
-				break
-		if g.ult >= 100 and g.u == null and g.alive().size() and g.stage >= 0 and randf() < .02:
-			key("L", Time.get_ticks_usec())
-			return
-		if g.u != null:
-			if g.u.kind == null and randf() < .15:
-				key("WASDJK"[randi() % 6], Time.get_ticks_usec())
-			return
-		var P = g.phrase
-		var id = null
-		var t0 := 0.0
-		var n := 0
-		if P != null:
-			id = P.c[0]
-			t0 = P.t0
-			n = P.n
-		elif g.sug != null:
-			id = g.sug.id
-			t0 = g.sug.t0
-		if id != null:
-			var s: Dictionary = Core.SONGS[id]
-			if n < s.keys.length():
-				var e: float = t0 + s.slots[n] * g.e8
-				if tt >= e - .004 and tt < e + .05 and _bt_last != e:
-					_bt_last = e
-					key(s.keys[n], Time.get_ticks_usec())
-	elif mode == "up" and vt > upAt + 1.0:
-		key("J", Time.get_ticks_usec())
-	elif mode == "cleared":
-		pass
-
-func _shots() -> void:
-	if _sim < _shot_next:
-		return
-	_shot_next = _sim + 1.7
-	_shot_i += 1
-	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
-	img.save_png("%s/s%03d_%s.png" % [shots_dir, _shot_i, mode])
