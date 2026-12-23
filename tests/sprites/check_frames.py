@@ -14,6 +14,9 @@ for m in re.finditer(r'"(\w+)": \{"w": (\d+), "h": (\d+),.*?"an": \{(.*?)\}(?:, 
         a = np.array(Image.open(os.path.join(root, 'art', sheet + '.png')).convert('RGBA'))[..., 3]
         for name, row, cnt in re.findall(r'"(\w+)": \[(\d+), (\d+)\]', an):
             row, cnt = int(row), int(cnt)
+            if sheet == 'hero_t':  # 궤적 시트는 공격 두 줄(원래 2·3줄)만 남겼다
+                if not name.startswith('atk'): continue
+                row -= 2
             for f in range(cnt):
                 n += 1
                 cell = a[row * sh:(row + 1) * sh, f * sw:(f + 1) * sw]

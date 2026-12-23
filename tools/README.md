@@ -2,4 +2,5 @@
 - `render.js`: 원본 HTML의 합성 코드(`sound_src.js`, `opening_src.js`)를 그대로 돌려 `audio/`의 곡과 효과음을 만든다.
   `npm i node-web-audio-api` 후 `node render.js music` / `node render.js sfx`. ffmpeg가 있어야 한다.
   다른 곳에 만들려면 `CP_OUT=폴더 node render.js sfx` (폴더 안에 sfx/, music/ 이 있어야 한다). 같은 난수 씨앗이라 몇 번을 돌려도 소리가 똑같이 나온다.
-- `make_trail_colors.py`: `art/hero_t.png`의 흰 궤적을 속성 색으로 칠한 `hero_t_*.png`를 만든다. 원본 heroImg()와 같은 계산. 이 폴더 안에서 실행.
+- `make_trail_colors.py`: (궤적 시트는 공격 두 줄(원래 시트의 2·3줄, 높이 408)만 남겨 두었다. 원래 크기 시트를 넣어도 같은 계산이 된다)
+   `art/hero_t.png`의 흰 궤적을 속성 색으로 칠한 `hero_t_*.png`를 만든다. 원본 heroImg()와 같은 계산. 이 폴더 안에서 실행.

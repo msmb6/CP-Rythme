@@ -486,6 +486,10 @@ func _step() -> void:
 		report.append("title2 FLOWFAIL=%d" % fl_ok)
 		_finish()
 		return
+	if A.has("mem") and m.mode == "title":
+		report.append("메모리: 텍스처 %.1fMB, 정적 %.1fMB" % [Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, OS.get_static_memory_usage() / 1048576.0])
+		_finish()
+		return
 	if A.has("boottime") and m.mode == "title":
 		report.append("불러오기(곡 16개 + 효과음 %d개) %.0fms" % [m.snd.cache.size(), m.snd.init_ms])
 		_finish()

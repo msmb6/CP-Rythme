@@ -241,7 +241,7 @@ func spr(ctx: Gfx, c: String, an: String, f: float, x: float, y: float, flip: bo
 		ctx.alpha = o.a
 	var sw: float = m.get("sw", m.w)
 	var sh: float = m.get("sh", m.h)
-	ctx.image(o.get("img", I[c]), fi * sw, a[0] * sh, sw, sh, -m.ax, -m.ay, m.w, m.h, o.get("col", Color.WHITE))
+	ctx.image(o.get("img", I[c]), fi * sw, (a[0] - o.get("row0", 0)) * sh, sw, sh, -m.ax, -m.ay, m.w, m.h, o.get("col", Color.WHITE))
 	ctx.restore()
 
 func tinted(c: String, col, a = null, sy = null) -> Dictionary:
@@ -1160,10 +1160,11 @@ func actors(dt: float, t: float) -> void:
 			if g != null and g.u != null and g.u.kind != null:
 				el = g.u.kind if g.u.kind.length() == 1 else null
 			var T := hero_img(el)
-			spr(w, "hero", an, fr, hx, hy, fl, {"img": T, "a": TRAIL_BACK})
+			# 궤적 시트는 공격 두 줄(2·3줄)만 남겨 메모리를 줄였다 → row0 = 2
+			spr(w, "hero", an, fr, hx, hy, fl, {"img": T, "a": TRAIL_BACK, "row0": 2})
 			spr(w, "hero", an, fr, hx, hy, fl, {"img": I.hero_b})
 			if an == "atk2":
-				spr(w, "hero", an, fr, hx, hy, fl, {"img": T, "a": TRAIL_OVER})
+				spr(w, "hero", an, fr, hx, hy, fl, {"img": T, "a": TRAIL_OVER, "row0": 2})
 		else:
 			spr(w, "hero", an, fr, hx, hy, fl, {"img": I.hero})
 		if vt - hurtT < .1:
