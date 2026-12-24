@@ -86,3 +86,4 @@
 | 63 | 136 | 시험 모드 `toup`(`tests/testbot.gd`): 회귀 그림 모드에서 스테이지 끝 강화 화면까지 가서 g_up을 찍고 끝냄 — 5스테이지처럼 긴 판도 testbot을 고치지 않고 찍힘. 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | f6bb71f | `git revert f6bb71f` |
 | 64 | 137 | 시험만: 전체 시험(`tools/test_all.sh`·`.bat`)에 스테이지 1~5 끝 강화 화면 글자 겹침 — 61번 '다음' 줄 두 줄 배치를 자동으로 확인. bat의 :run이 옵션을 8개까지 넘기게. README 시간. 게임 코드 변경 없음 | `tools/test_all.sh`, `tools/test_all.bat`, README.md, TODO.md | 00ff8f0 | `git revert 00ff8f0` |
 | 65 | 138 | 시험만: 시험 모드 `fallcheck` — 보스를 베면 갈라지지 않고 쓰러짐(falls)이 생기고 강화 화면·엔딩 전에 다 사라지는지(FALLOK). 여왕·음양사 통과, 일부러 고장 내면 FALLBAD. 전체 시험에 넣음. 게임 코드 변경 없음 | `tests/testbot.gd`, `tools/test_all.sh`, `tools/test_all.bat`, README.md, TODO.md | 3ec3e8c | `git revert 3ec3e8c` |
+| 66 | 139 | 시험만: `bot perf`에 'fall'(보스 쓰러지는 동안) 구간. 여왕 준비 최대 3.03ms, 음양사 3.57ms — 8ms 안. 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | 643f79d | `git revert 643f79d` |
