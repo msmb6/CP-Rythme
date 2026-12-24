@@ -648,8 +648,8 @@ func _web_hooks() -> void:
 	if not OS.has_feature("web"):
 		return
 	_vis_cb = JavaScriptBridge.create_callback(func(_a):
-		var hidden = JavaScriptBridge.eval("document.hidden", true)
-		if hidden:
+		var is_hidden = JavaScriptBridge.eval("document.hidden", true)
+		if is_hidden:
 			focus_lost())
 	var doc = JavaScriptBridge.get_interface("document")
 	doc.addEventListener("visibilitychange", _vis_cb)
@@ -979,9 +979,9 @@ func actors(dt: float, t: float) -> void:
 						sw = true
 						var ex: float = P[2] + (P[3] - P[2]) * ez(k)
 						ghosts.append({"x": ex, "y": 0.0, "an": "atk1", "f": 5.0, "t": .22, "c": "#7dea8c", "flip": P[4]})
-						var key := "c%d" % plan.find(P)
-						if not F.has(key):
-							F[key] = 1
+						var ck := "c%d" % plan.find(P)
+						if not F.has(ck):
+							F[ck] = 1
 							slashes.append({"line": 1, "x": P[2], "x2": P[3], "y": GY - 6, "t": 0.0, "T": .3, "c": "#7dea8c"})
 				an = "atk2" if u < .2 else "atk1" if sw and u > .3 else "idle"
 				fr = 4.0 + (1 if fmod(u, .25) > .12 else 0) if an != "idle" else fmod(t / b * 4, 8)
