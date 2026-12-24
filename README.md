@@ -66,6 +66,13 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 2. **프로젝트 → 내보내기**에서 Windows Desktop을 고르고 **프로젝트 내보내기**를 누릅니다. 결과는 `build/windows/`에 생깁니다.
 - Web 판은 `build/web/index.html`로 나옵니다. 웹 서버에서 열어야 하고, 파일을 더블클릭해서는 열리지 않습니다.
 
+## 웹판
+- 주소: https://msmb6.github.io/CP-Rythme/ (GitHub 저장소 msmb6/CP-Rythme)
+- `main` 브랜치에 올리면 `.github/workflows/deploy-web.yml`이 Godot 4.8과 웹 템플릿을 받아 웹으로 내보내고 GitHub Pages에 올린다(1분 남짓). 배포 전에 가져오기 로그의 스크립트 오류, 15초 자동 연주 중 오류, 내보내기 오류를 보고 하나라도 있으면 배포하지 않는다
+- 링크 미리보기(메신저·SNS)는 내보내기 설정 `html/head_include`의 og 태그와 `web/og.jpg`(처음 화면 그림)를 쓴다. 처음 화면이 바뀌면 `web/og.jpg`도 바꾼다
+- 웹에서는 탭을 숨기거나 다른 창을 누르면 쉼표가 된다. 저장은 브라우저 저장소(IndexedDB)에 남는다
+- 로컬에서 웹판 시험: 웹으로 내보낸 폴더를 `python3 -m http.server 8765`로 띄운 뒤 `node tests/web_check.js vis` / `node tests/web_perf.js 3` (playwright와 Chrome 필요)
+
 ## 시험
 - 한 번에: `sh tools/test_all.sh <godot 실행 파일>` — 규칙 대조, 글꼴, 시트, 루프, 연출 26+11가지, 화면 흐름, 곡 시계, 쉼표, 박자 맞추기, 터치, 저장, 자동 연주를 돌리고 PASS/FAIL을 찍습니다.
 - 규칙 대조만: `sh tests/rules/run_all.sh <godot>` — 원본 HTML의 규칙 코드(`tests/rules/core_src.js`)와 `core.gd`를 같은 난수·같은 입력으로 돌려 이벤트를 비교합니다(node, python3 필요).

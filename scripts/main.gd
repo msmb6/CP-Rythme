@@ -57,7 +57,8 @@ func _setup() -> void:
 	X = Gfx.new(get_canvas_item(), font)
 	snd = Sound.new()
 	add_child(snd)
-	bot = OS.get_cmdline_user_args().has("bot")
+	# 내보낸 게임에는 tests/가 없다: 'bot' 인자가 붙어도 그냥 게임으로 실행
+	bot = OS.get_cmdline_user_args().has("bot") and ResourceLoader.exists("res://tests/testbot.gd")
 	if OS.get_cmdline_user_args().has("fixed"):
 		seed(12345) # 화면 회귀 시험: 난수도 고정
 	if bot: # 시험용 자동 연주 (tests/testbot.gd)
