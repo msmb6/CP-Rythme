@@ -69,7 +69,9 @@ var pf := {}
 
 func _perf_sample() -> void:
 	var k: String = m.mode
-	if m.g != null and m.g.u != null:
+	if m.falls.size():
+		k = "fall"
+	elif m.g != null and m.g.u != null:
 		k = "ult"
 	elif m.g != null and m.mode == "play" and m.g.foes.any(func(f): return f.d.has("boss") and f.hp > 0):
 		k = "boss"
