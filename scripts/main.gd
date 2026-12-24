@@ -1056,7 +1056,8 @@ func actors(dt: float, t: float) -> void:
 			w.rotate((-1 if h else 1) * k * .7 * (.4 if s.boss else 1.0))
 			var y0: float = s.kk * 80
 			var poly := PackedVector2Array([Vector2(-120, -y0), Vector2(120, y0), Vector2(120, 200), Vector2(-120, 200)]) if h else PackedVector2Array([Vector2(-120, -y0), Vector2(120, y0), Vector2(120, -200), Vector2(-120, -200)])
-			w.image_clip(I[s.k], poly, Rect2(-s.cx, -s.cy, m.w, m.h), Rect2(0, ha[0] * m.h, m.w, m.h), Gfx.C(KC[s.weak]), true)
+			# 시트 칸은 sw·sh(새 적 시트는 게임 픽셀의 2배 밀도). w·h로 읽으면 엉뚱한 부분이 두 배 크기로 나왔다
+			w.image_clip(I[s.k], poly, Rect2(-s.cx, -s.cy, m.w, m.h), Rect2(0, ha[0] * m.get("sh", m.h), m.get("sw", m.w), m.get("sh", m.h)), Gfx.C(KC[s.weak]), true)
 			w.restore()
 		w.use(null)
 	for s in slashes:
