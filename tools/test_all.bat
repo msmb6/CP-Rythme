@@ -35,6 +35,11 @@ call :has "%T%\textbox1.log" "TEXTOK" "글자 겹침 없음 (1스테이지)"
 call :run textbox2 fixed textbox stage=5 quit=60
 call :has "%T%\textbox2.log" "TEXTOK" "글자 겹침 없음 (보스)"
 mkdir "%T%\cut"
+for %%i in (0 1 2 3 4) do (
+  if not exist "%T%\up%%i" mkdir "%T%\up%%i"
+  call :run up%%i fixed golden toup textbox glass stage=%%i "shots=%T%\up%%i"
+  call :has "%T%\up%%i.log" "TEXTOK" "강화 화면 글자 겹침 없음 (스테이지 %%i 끝)"
+)
 call :run cutshot fixed cutshot "shots=%T%\cut"
 call :has "%T%\cutshot.log" "CUTOK" "컷인 그림 8장"
 call :run focus focus quit=60
@@ -75,7 +80,7 @@ exit /b %FAIL%
 rem :run 이름 bot옵션...
 set "N=%~1"
 shift
-"%G%" --path . -- bot %1 %2 %3 %4 > "%T%\%N%.log" 2>&1
+"%G%" --path . -- bot %1 %2 %3 %4 %5 %6 %7 %8 > "%T%\%N%.log" 2>&1
 exit /b 0
 
 :has

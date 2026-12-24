@@ -74,9 +74,9 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 - 로컬에서 웹판 시험: 웹으로 내보낸 폴더를 `python3 -m http.server 8765`로 띄운 뒤 `node tests/web_check.js vis` / `node tests/web_perf.js 3` (playwright와 Chrome 필요)
 
 ## 시험
-- 한 번에: `sh tools/test_all.sh <godot 실행 파일>` (전체 약 35분, 2코어 기준) — 아래를 모두 돌리고 PASS/FAIL을 찍습니다. Windows는 `tools\test_all.bat "Godot 실행 파일"`(python·node가 필요한 시험은 빠짐)
+- 한 번에: `sh tools/test_all.sh <godot 실행 파일>` (전체 약 45분, 2코어 기준) — 아래를 모두 돌리고 PASS/FAIL을 찍습니다. Windows는 `tools\test_all.bat "Godot 실행 파일"`(python·node가 필요한 시험은 빠짐)
 - 빠른 시험: `sh tools/test_all.sh <godot> --quick` (약 9~10분) — 규칙 대조, 글꼴, 시트 칸·적 체력바 높이, 시험 모드 설명, 곡 층 루프, 악구 26가지·필살기 11가지 연출, 화면 흐름, 곡 시계, 화면 회귀 그림
-- 전체 모드에서 더 도는 것: 처음 화면 N/E/C, 터치 단추·터치 연주와 쉼표에서 눌러 계속, 달의 시험, 엔딩 → 결과 → 새 판(`winflow`), 쉼표 전후 판정, 연주 중 창 크기(`liveresize`), 글자 겹침(`textbox`), 컷인 8장(`cutshot`), 포커스 잃으면 쉼표, 박자 맞추기, 저장 유지, 효과음 박자(실제 오디오 장치), 자동 연주 2분, 웹 내보내기
+- 전체 모드에서 더 도는 것: 처음 화면 N/E/C, 터치 단추·터치 연주와 쉼표에서 눌러 계속, 달의 시험, 엔딩 → 결과 → 새 판(`winflow`), 쉼표 전후 판정, 연주 중 창 크기(`liveresize`), 글자 겹침(`textbox`), 스테이지 1~5 끝 강화 화면 글자 겹침(`toup`, 다섯 판 합쳐 약 10분), 컷인 8장(`cutshot`), 포커스 잃으면 쉼표, 박자 맞추기, 저장 유지, 효과음 박자(실제 오디오 장치), 자동 연주 2분, 웹 내보내기
 - 규칙 대조만: `sh tests/rules/run_all.sh <godot>` — 원본 HTML의 규칙 코드(`tests/rules/core_src.js`)와 `core.gd`를 같은 난수·같은 입력으로 돌려 이벤트를 비교합니다(11개 시나리오, node·python3 필요).
 - 화면 회귀: `sh tests/golden_check.sh <godot>` — 고정 시계로 찍은 34장을 `tests/golden/`의 기준과 픽셀 비교(비교는 Godot만으로). 화면을 일부러 바꿨으면 `update`로 기준을 새로 찍습니다(실행 하나라도 실패하면 아무것도 바꾸지 않음).
 - 따로 돌리는 것: 깊이·쉬움으로 끝까지(`bot deep depth=9 fixed`, `bot deep easy fixed`), 긴 연주(`bot soak ult quit=600`), 성능(`bot perf stage=5 ult`), 시작 시간(`bot startup`), 웹판(README '웹판' 절)
