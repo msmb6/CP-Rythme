@@ -19,7 +19,7 @@ call :run fx fx "shots=%T%\fx"
 call :count "%T%\fx.log" "REPORT fx" 26 "악구 26개 연출"
 
 mkdir "%T%\ultfx"
-call :run ultfx ultfx "shots=%T%\ultfx"
+call :run ultfx ultfx fixed "shots=%T%\ultfx"
 call :count "%T%\ultfx.log" "ULTOK" 11 "필살기 11종"
 
 call :run flow flow quit=90

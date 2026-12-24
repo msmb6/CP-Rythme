@@ -32,7 +32,7 @@ python3 tests/loop_check.py > "$T/loop.log" 2>&1 && ok "곡 층 루프" || ng "�
 mkdir -p "$T/fx" "$T/ultfx"
 # 가장 오래 걸리는 두 연출 시험은 함께 돌린다
 ( bot fx fx shots="$T/fx"; echo $? > "$T/fx.rc" ) &
-( bot ultfx ultfx shots="$T/ultfx"; echo $? > "$T/ultfx.rc" ) &
+( bot ultfx ultfx fixed shots="$T/ultfx"; echo $? > "$T/ultfx.rc" ) &
 wait
 [ "$(cat "$T/fx.rc")" = 0 ] && [ "$(grep -c 'REPORT fx' "$T/fx.log")" = 26 ] && ok "악구 26개 연출" || ng "악구 연출 — $T/fx.log"
 [ "$(cat "$T/ultfx.rc")" = 0 ] && [ "$(grep -c 'ULTOK' "$T/ultfx.log")" = 11 ] && ok "필살기 11종" || ng "필살기 — $T/ultfx.log"
