@@ -84,7 +84,10 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	stop_all()
 
+var closed := false # 끝내는 중: 더는 소리를 내지 않는다(끝내기 직전 두 프레임 사이에 효과음이 다시 읽혀 누수 경고가 나던 것)
+
 func stop_all() -> void:
+	closed = true
 	var all: Array = players.duplicate()
 	all.append_array(pool)
 	all.append(op_player)
@@ -256,6 +259,8 @@ func _process(delta: float) -> void:
 ## song 위치(곡 시간)에서 소리가 시작되게 튼다. target이 null이면 바로.
 ## 오디오 스레드를 잠그고 위치를 읽어야, 읽은 뒤 섞기가 한 번 지나가 한 덩어리(약 12ms) 늦는 일이 없다
 func _fire_at(nm: String, target, vol := 1.0) -> void:
+	if closed:
+		return
 	var st := sfx_stream(nm)
 	if st == null:
 		return

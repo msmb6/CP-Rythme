@@ -3,3 +3,5 @@
 build/
 tools/node_modules
 tools/music_meta.json
+*.bak_enemy
+*.bak_hero

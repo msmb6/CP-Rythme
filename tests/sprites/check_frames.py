@@ -1,10 +1,11 @@
-# 시트의 모든 동작·프레임 칸에 그림이 있는지 확인한다 (main.gd의 MAN과 같은 표)
+# 시트의 모든 동작·프레임 칸에 그림이 있는지 확인한다 (ui.gd의 MAN 표를 읽는다. 30번에 main.gd에서 ui.gd로 옮겨졌다)
 import re, sys, os
 from PIL import Image
 import numpy as np
 root = os.path.join(os.path.dirname(__file__), '..', '..')
-src = open(os.path.join(root, 'scripts', 'main.gd'), encoding='utf-8').read()
-man = src[src.find('const MAN := {'):src.find('# 궤적 투명도')]
+src = open(os.path.join(root, 'scripts', 'ui.gd'), encoding='utf-8').read()
+man = src[src.find('const MAN := {'):]
+man = man[:man.find('\n}\n') + 3]
 bad = 0; n = 0
 for m in re.finditer(r'"(\w+)": \{"w": (\d+), "h": (\d+),.*?"an": \{(.*?)\}(?:, "sw": (\d+), "sh": (\d+))?\}', man):
     k, w, h, an, sw, sh = m.group(1), int(m.group(2)), int(m.group(3)), m.group(4), m.group(5), m.group(6)
@@ -26,5 +27,7 @@ for m in re.finditer(r'"(\w+)": \{"w": (\d+), "h": (\d+),.*?"an": \{(.*?)\}(?:, 
                     if sheet == 'hero_t':
                         continue
                     print('EMPTY', sheet, name, f, (cell > 0).sum()); bad += 1
+if n == 0:
+    print('MAN 표를 읽지 못함'); bad += 1
 print('frames checked', n, 'problems', bad)
 sys.exit(1 if bad else 0)
