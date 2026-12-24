@@ -18,14 +18,14 @@ const KI := "SADJKW"
 const KC := {"W": "#7dea8c", "A": "#74d8ff", "S": "#ff8a3d", "D": "#ffe04d", "J": "#f1e9f5", "K": "#ff4f7b", "L": "#ffe27a", "*": "#e9b3ff"}
 const MAN := {
 	"hero": {"w": 153, "h": 102, "ax": 44, "ay": 100, "top": 55, "an": {"idle": [0, 8], "run": [1, 8], "atk1": [2, 6], "atk2": [3, 6], "jump": [4, 2], "hit": [5, 4], "death": [6, 6]}, "sw": 306, "sh": 204},
-	"goblin": {"w": 160, "h": 100, "ax": 60, "ay": 96, "top": 56, "an": {"idle": [0, 4], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}, "sw": 320, "sh": 200},
-	"eye": {"w": 160, "h": 100, "ax": 65, "ay": 96, "top": 47, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}, "sw": 320, "sh": 200},
-	"skull": {"w": 178, "h": 100, "ax": 78, "ay": 96, "top": 56, "an": {"idle": [0, 4], "run": [1, 4], "atk": [2, 8], "hit": [3, 4], "death": [4, 4], "guard": [5, 4]}, "sw": 356, "sh": 200},
-	"shroom": {"w": 170, "h": 105, "ax": 75, "ay": 101, "top": 56, "an": {"idle": [0, 4], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}, "sw": 340, "sh": 210},
-	"spear": {"w": 170, "h": 110, "ax": 65, "ay": 106, "top": 55, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 5], "hit": [3, 3], "death": [4, 8]}, "sw": 340, "sh": 220},
-	"ronin": {"w": 190, "h": 100, "ax": 85, "ay": 96, "top": 58, "an": {"idle": [0, 10], "run": [1, 8], "atk": [2, 7], "atk2": [3, 7], "hit": [4, 3], "death": [5, 7]}, "sw": 380, "sh": 200},
-	"king": {"w": 240, "h": 135, "ax": 107, "ay": 131, "top": 74, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 4], "atk2": [3, 4], "hit": [4, 4], "death": [5, 6]}, "sw": 480, "sh": 270},
-	"sorcerer": {"w": 230, "h": 145, "ax": 85, "ay": 141, "top": 72, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 8], "atk2": [3, 8], "hit": [4, 3], "death": [5, 7]}, "sw": 460, "sh": 290},
+	"goblin": {"w": 102, "h": 77, "ax": 45, "ay": 75, "top": 56, "an": {"idle": [0, 4], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}, "sw": 204, "sh": 154},
+	"eye": {"w": 106, "h": 61, "ax": 35, "ay": 59, "top": 47, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}, "sw": 212, "sh": 122},
+	"skull": {"w": 121, "h": 75, "ax": 62, "ay": 73, "top": 56, "an": {"idle": [0, 4], "run": [1, 4], "atk": [2, 8], "hit": [3, 4], "death": [4, 4], "guard": [5, 4]}, "sw": 242, "sh": 150},
+	"shroom": {"w": 107, "h": 68, "ax": 36, "ay": 66, "top": 56, "an": {"idle": [0, 4], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}, "sw": 214, "sh": 136},
+	"spear": {"w": 122, "h": 83, "ax": 54, "ay": 81, "top": 55, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 5], "hit": [3, 3], "death": [4, 8]}, "sw": 244, "sh": 166},
+	"ronin": {"w": 137, "h": 87, "ax": 69, "ay": 85, "top": 58, "an": {"idle": [0, 10], "run": [1, 8], "atk": [2, 7], "atk2": [3, 7], "hit": [4, 3], "death": [5, 7]}, "sw": 274, "sh": 174},
+	"king": {"w": 169, "h": 108, "ax": 87, "ay": 106, "top": 74, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 4], "atk2": [3, 4], "hit": [4, 4], "death": [5, 6]}, "sw": 338, "sh": 216},
+	"sorcerer": {"w": 177, "h": 113, "ax": 53, "ay": 111, "top": 72, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 8], "atk2": [3, 8], "hit": [4, 3], "death": [5, 7]}, "sw": 354, "sh": 226},
 }
 # 궤적 투명도: TRAIL_BACK 몸 뒤(바깥쪽 진하기), TRAIL_OVER 몸 위(낮을수록 몸이 잘 보임)
 const TRAIL_BACK := .8
@@ -652,7 +652,7 @@ func upgrade() -> void:
 	if Core.FOE[ty[0]].has("boss"):
 		text("보스. 약점이 계속 바뀝니다", 150, 256, "#ff8fa3", .9)
 	else:
-		var names := {"spear": "창잡이", "ronin": "무사", "goblin": "도깨비", "eye": "눈알귀", "skull": "해골병", "shroom": "버섯귀"}
+		var names := {"spear": "창잡이", "ronin": "무사", "goblin": "도깨비", "eye": "눈알귀", "skull": "해골병", "shroom": "구미호"}
 		for i in range(ty.size()):
 			var step := 51 if ty.size() > 4 else 64
 			text(names[ty[i]], 132 + i * step, 256, "#b8b0c8", .9)

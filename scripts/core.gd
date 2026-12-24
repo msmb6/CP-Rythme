@@ -64,14 +64,14 @@ const FOE := {
 	"shroom": {"hp": 250, "weak": "S", "dmg": 18},
 	"spear": {"hp": 120, "weak": "S", "dmg": 15, "pat": [[3, 6], [0, 3, 6]]}, # 엇박 찌르기
 	"ronin": {"hp": 300, "weak": "W", "dmg": 16, "pat": [[0, 2, 4], [2, 3, 4]]}, # 세 번 연달아 벤다
-	"king": {"hp": 5800, "dmg": 12, "weak": "D", "boss": 1, "cyc": "DA", "name": "망국의 왕"},
+	"king": {"hp": 5800, "dmg": 12, "weak": "D", "boss": 1, "cyc": "DA", "name": "망국의 여왕"},
 	"sorcerer": {"hp": 20000, "dmg": 12, "weak": "W", "boss": 1, "cyc": "WSAD", "name": "달을 삼킨 자"},
 }
 # pat: 한 마디(8칸) 안에서 적이 치는 자리
 const STAGES := [
 	{"name": "달빛 대숲", "bg": 0, "music": "road", "waves": [["goblin"], ["goblin", "goblin"], ["eye", "goblin"], ["goblin", "goblin", "eye"], ["skull", "goblin"]], "pats": [[0], [0, 4], [4]], "every": 2, "pow": 1.15},
 	{"name": "안개 고개", "bg": 3, "music": "road", "waves": [["skull", "goblin"], ["eye", "eye", "goblin"], ["skull", "skull"], ["shroom", "eye"], ["goblin", "skull", "eye"]], "pats": [[4], [0, 4], [0, 2]], "every": 2, "pow": 1.7},
-	{"name": "망국의 왕", "bg": 4, "music": "king", "waves": [["king"]], "pats": [[0, 4], [0, 2, 4], [4, 6], [0, 2, 4, 6], [0, 4, 6]], "every": 2},
+	{"name": "망국의 여왕", "bg": 4, "music": "king", "waves": [["king"]], "pats": [[0, 4], [0, 2, 4], [4, 6], [0, 2, 4, 6], [0, 4, 6]], "every": 2},
 	{"name": "불타는 성하", "bg": 1, "music": "fire", "waves": [["goblin", "skull"], ["spear", "goblin"], ["eye", "spear", "eye"], ["skull", "shroom"], ["spear", "spear", "goblin"]], "pats": [[0, 4], [2, 4], [4, 6], [0, 3, 4]], "every": 2, "pow": 3.2},
 	{"name": "구름 위 신사", "bg": 2, "music": "fire", "waves": [["skull", "spear"], ["ronin"], ["eye", "eye", "eye", "eye"], ["shroom", "spear", "skull"], ["ronin", "eye", "goblin"]], "pats": [[0, 2, 4], [0, 3, 4], [4, 5, 6], [2, 6]], "every": 2, "pow": 3.9},
 	{"name": "달을 삼킨 자", "bg": 5, "music": "moon", "waves": [["sorcerer"]], "pats": [[0, 2, 4], [0, 3, 4], [0, 2, 4, 6], [0, 3, 6], [0, 2, 3, 4], [4, 5, 6], [0, 1, 2, 4]], "every": 2},
