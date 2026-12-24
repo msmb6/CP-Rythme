@@ -80,10 +80,10 @@ func _init() -> void:
 			continue
 		var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(inp + "/" + f))
 		var name: String = r.name
-		var sd := {"full_normal": 11, "full_easy": 22, "deep2_dare": 33, "sloppy": 44, "all_boons": 55, "ults_all": 66, "boss_king": 77, "boss_moon": 88, "freestyle": 99}
+		var sd := {"full_normal": 11, "full_easy": 22, "deep2_dare": 33, "sloppy": 44, "all_boons": 55, "ults_all": 66, "boss_king": 77, "boss_moon": 88, "freestyle": 99, "mix_easy_deep9_dare": 101, "mix_deep5_dare_sloppy": 102}
 		seed_s = int(sd[name])
-		var easy := name == "full_easy"
-		var depth := 2 if name == "deep2_dare" else 0
+		var easy := name == "full_easy" or name == "mix_easy_deep9_dare"
+		var depth: int = {"deep2_dare": 2, "mix_easy_deep9_dare": 9, "mix_deep5_dare_sloppy": 5}.get(name, 0)
 		var g = Core.Game.new({"rng": lcg, "bpmOf": func(m): return BPM[m], "easy": easy, "depth": depth})
 		var lg: Array = []
 		var by_step := {}

@@ -114,6 +114,8 @@ const SC = [
   { name: 'boss_king', seed: 77, stage: 2, jit: .03, useUlt: 1, last: 2 },
   { name: 'freestyle', seed: 99, free: 1, jit: .02, useUlt: 1, ultPlan: ['season', 'void', 'band'] },
   { name: 'boss_moon', seed: 88, stage: 5, jit: .03, useUlt: 1, last: 5 },
+  { name: 'mix_easy_deep9_dare', seed: 101, easy: 1, depth: 9, dare: 1, jit: .04, parry: .6, useUlt: 1 },
+  { name: 'mix_deep5_dare_sloppy', seed: 102, depth: 5, dare: 1, jit: .09, wrong: .05, skip: .05, parry: .5 },
 ];
 const out = process.argv[2] || '.';
 fs.mkdirSync(out, { recursive: true });
