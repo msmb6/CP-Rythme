@@ -1251,6 +1251,10 @@ func _draw_frame(dt: float, t: float) -> void:
 			text("눈을 감고 귀로만 맞추면 더 정확해요", 240, 214, "#b8b0c8", .9, "center")
 			return
 		box(0, H - 78, W, 78, "rgba(4,6,14,.62)")
+		# 세로로 긴 창(휴대폰 세로, 좁은 브라우저 창)이면 게임이 작게 보인다: 처음 화면에만 한 줄 안내
+		var ws := get_window().size
+		if ws.y > ws.x:
+			text("세로 화면이에요. 가로로 돌리거나 창을 키우면 크게 보여요", 240, 16, "#ffcf8a", .8, "center")
 		text("달 베는 가락", 30, 74, "#f4ecd8", 3.1)
 		text("박자로 달리고, 악보로 벤다", 32, 96, "#ffcf8a", 1.05)
 		if mode == "title" and flash > 0:

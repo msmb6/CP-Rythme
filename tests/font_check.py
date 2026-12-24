@@ -4,7 +4,7 @@ from fontTools.ttLib import TTFont
 root = os.path.join(os.path.dirname(__file__), '..')
 cmap = TTFont(os.path.join(root, 'font', 'Galmuri.ttf')).getBestCmap()
 chars = set()
-for f in ['scripts/main.gd', 'scripts/core.gd', 'scripts/opening.gd', 'scripts/ultfx.gd']:
+for f in ['scripts/main.gd', 'scripts/ui.gd', 'scripts/core.gd', 'scripts/opening.gd', 'scripts/ultfx.gd']:
     src = open(os.path.join(root, f), encoding='utf-8').read()
     src = '\n'.join(l for l in src.split('\n') if not l.lstrip().startswith('#') and not l.lstrip().startswith('##'))
     for s in re.findall(r'"((?:[^"\\]|\\.)*)"', src):
