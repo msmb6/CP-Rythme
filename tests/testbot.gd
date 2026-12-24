@@ -10,6 +10,7 @@
 ##   fx           악구 26개 마무리 연출            ultfx     필살기 11종 (ULTOK)
 ##   winflow      엔딩 → 결과 → 새 판 (glass stage=5 와 함께, WINFLOWOK)
 ##   textbox      그린 글자 상자끼리 겹치는지(fixed와 함께, TEXTOK)
+##   fallcheck    보스 쓰러짐 — 갈라지지 않고 쓰러져 흩어지고, 강화 화면·엔딩 전에 다 사라짐 (glass stage=2/5, FALLOK)
 ##   cutshot      컷인 그림 8장을 차례로 띄워 찍음(shots=폴더, CUTOK)
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
 ##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만, goldend 처음 화면·컷인·엔딩, toup 스테이지 끝 강화 화면까지 가서 g_up 찍고 끝냄) — tests/golden_check.sh
@@ -97,6 +98,28 @@ var gp := "g"
 
 ## 회귀 그림 찍기 (fixed 와 함께). 연주 프레임 golden_at 마다, 강화 화면·결과 화면·오프닝은 들어선 뒤 정해진 프레임에
 var gold_cut := false
+## 보스 쓰러짐(61번): 보스를 베면 slices가 아니라 falls, 강화 화면·엔딩 전에 falls가 빔
+var fc_seen := 0
+var fc_bad: Array = []
+var fc_prev := ""
+func _fallcheck() -> void:
+	var md: String = m.mode
+	if m.falls.size():
+		fc_seen = maxi(fc_seen, m.falls.size())
+		for fa in m.falls:
+			if not Core.FOE[fa.k].has("boss"):
+				fc_bad.append("보스 아닌 것 " + str(fa.k))
+	for s in m.slices:
+		if s.boss and not fc_bad.has("보스가 갈라짐"):
+			fc_bad.append("보스가 갈라짐")
+	if md != fc_prev and (md == "up" or md == "win") and m.falls.size():
+		fc_bad.append("%s 화면인데 쓰러짐이 남음" % md)
+	if md != fc_prev and (md == "up" or md == "win"):
+		var ok: bool = fc_seen > 0 and fc_bad.is_empty()
+		report.append("보스 쓰러짐 %d, 문제 %s %s" % [fc_seen, str(fc_bad), "FALLOK" if ok else "FALLBAD"])
+		_finish()
+	fc_prev = md
+
 func _golden() -> void:
 	var md: String = m.mode
 	if A.has("goldend"):
@@ -147,6 +170,8 @@ func _process(delta: float) -> void:
 	if A.has("fixed"):
 		delta = 1.0 / 60.0
 	sim += delta
+	if A.has("fallcheck"):
+		_fallcheck()
 	if A.has("golden"):
 		_golden()
 	if A.has("first") and m.mode == "play":

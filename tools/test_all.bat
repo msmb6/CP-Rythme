@@ -40,6 +40,10 @@ for %%i in (0 1 2 3 4) do (
   call :run up%%i fixed golden toup textbox glass stage=%%i "shots=%T%\up%%i"
   call :has "%T%\up%%i.log" "TEXTOK" "강화 화면 글자 겹침 없음 (스테이지 %%i 끝)"
 )
+call :run fall2 fixed fallcheck glass stage=2 quit=280
+call :has "%T%\fall2.log" "FALLOK" "보스 쓰러짐 (여왕)"
+call :run fall5 fixed fallcheck glass stage=5 quit=280
+call :has "%T%\fall5.log" "FALLOK" "보스 쓰러짐 (음양사)"
 call :run cutshot fixed cutshot "shots=%T%\cut"
 call :has "%T%\cutshot.log" "CUTOK" "컷인 그림 8장"
 call :run focus focus quit=60
