@@ -16,6 +16,7 @@ func _setup() -> void:
 	if cfg.load("user://save.cfg") != OK:
 		cfg = ConfigFile.new() # 깨진 저장 파일은 무시하고 새로 시작 (파일은 다음 저장 때 덮어쓴다)
 	get_window().min_size = Vector2i(480, 270) # 이보다 작으면 글자를 읽을 수 없다
+	_web_hooks()
 	easy = sget("easy", false)
 	deepMax = clampi(sget("deep", 0), 0, 9)
 	depth = clampi(sget("depth", 0), 0, deepMax)
@@ -627,9 +628,25 @@ func quit_clean() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		quit_clean.call_deferred()
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if mode == "play" and not paused and not bot:
-			pause(true)
+	# 웹에서는 APPLICATION_FOCUS_OUT이 오지 않고 캔버스의 blur가 WM_WINDOW_FOCUS_OUT으로 온다
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		focus_lost()
+
+func focus_lost() -> void:
+	if mode == "play" and not paused and not bot:
+		pause(true)
+
+## 웹: 탭을 숨기면(다른 탭, 창 최소화) 브라우저가 그리기를 멈추는데 소리는 계속 나서 박자가 어긋난다. 숨겨지면 쉼표
+var _vis_cb = null
+func _web_hooks() -> void:
+	if not OS.has_feature("web"):
+		return
+	_vis_cb = JavaScriptBridge.create_callback(func(_a):
+		var hidden = JavaScriptBridge.eval("document.hidden", true)
+		if hidden:
+			focus_lost())
+	var doc = JavaScriptBridge.get_interface("document")
+	doc.addEventListener("visibilitychange", _vis_cb)
 
 func boot() -> void:
 	if booting or mode != "load":
