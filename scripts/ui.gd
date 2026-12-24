@@ -45,6 +45,7 @@ var IMPACT: ShaderMaterial
 var font: Font
 var cfg := ConfigFile.new()
 var nosave := false
+var text_log = null # 시험용: 배열이면 그린 글자 상자를 모은다
 
 var mode := "load"
 var prog := 0.0
@@ -159,6 +160,11 @@ func text(s, x: float, y: float, c = "#fff", sz := 1.0, al := "left", o = "#0b0a
 	var oc: Color = Gfx.C(o) if o != null else Color(0, 0, 0, 0)
 	var ow := 2.4 * S * maxf(.8, sz * .8) if o != null else 0.0
 	X.text_px(str(s), jr(x * S), jr(y * S), size, Gfx.C(c), 1 if al == "center" else 2 if al == "right" else 0, oc, ow)
+	if text_log != null and X.alpha > .3:
+		# 시험용(bot textbox): 이번 프레임에 그린 글자 상자(외곽선 포함, 960x540 좌표)
+		var wd: float = font.get_string_size(str(s), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var x0: float = x * S - (wd / 2 if al == "center" else wd if al == "right" else 0.0)
+		text_log.append([str(s), Rect2(x0 - ow / 2, y * S - size * .8 - ow / 2, wd + ow, size * .95 + ow), sz])
 
 func box(x: float, y: float, ww: float, h: float, c) -> void:
 	var k: Color = Gfx.C(c)
@@ -322,7 +328,7 @@ func sheet_starts(x0: float, ww: float) -> void:
 		var ky: float = y + rh / 2 - .8
 		box(kx - kb, ky - kb, kb * 2, kb * 2, KC[k])
 		text(k, kx, ky + kb * .66, "#14101f", kb * .146, "center", null)
-		text(NM[k], x0 + 26, y + rh / 2 + 3.4, KC[k] if wk else "#d9d2e6", .86, "left", null)
+		text(NM[k], x0 + 29, y + rh / 2 + 3.4, KC[k] if wk else "#d9d2e6", .86, "left", null)
 		text("악구 %d개" % ids.size(), x0 + ww - 6, y + rh / 2 + 3, "#8b8398", .66, "right", null)
 		y += rh
 
@@ -469,20 +475,22 @@ func hud(t: float) -> void:
 		var y := uy(f.py - MAN[f.k].top - 3) - 4
 		box(x - 13, y, 26, 3.4, "#0b0a14")
 		box(x - 12, y + .7, 24 * cl(f.hp / f.max), 2, "#c9d2e8" if f.guard else "#ff6b6b")
-		if g.u == null and g.stage == 0:
-			keycap(f.weak, x, y - 10, 1.1)
+		if g.u == null and g.stage == 0 and f.get("ly", 0.0) > -6:
+			keycap(f.weak, x, y - 10, 1.1) # 바람에 떠오른 적은 뺀다: 떠오른 약점 키가 첫 판 안내 글자·악보 위로 올라가 겹쳤다
 	if bs != null:
 		var y := 40.0
-		box(158, y - 32, 152, 9, "#0b0a14")
-		box(159, y - 31, 150 * cl(bs.hp / bs.max), 7, "#5a9bff" if bs.k == "king" else "#b866ff")
-		box(159, y - 31, 150 * cl(bs.hp / bs.max), 2, "rgba(255,255,255,.35)")
-		box(158, y - 22, 152, 4, "#0b0a14")
-		box(159, y - 21.4, 150 * (cl((g.break_until - t) / g.bar / 2) if g.break_until > t else g.posture / 100), 2.6, "#ffd75e")
-		text(bs.d.name, 166, y - 7, "#f4ecd8", .86)
+		# 원본보다 8px 오른쪽: 외곽선이 원본 두께가 되면서(39번) 왼쪽 '무아지경'과 보스 이름이 맞닿았다
+		var bx := 8.0
+		box(158 + bx, y - 32, 152, 9, "#0b0a14")
+		box(159 + bx, y - 31, 150 * cl(bs.hp / bs.max), 7, "#5a9bff" if bs.k == "king" else "#b866ff")
+		box(159 + bx, y - 31, 150 * cl(bs.hp / bs.max), 2, "rgba(255,255,255,.35)")
+		box(158 + bx, y - 22, 152, 4, "#0b0a14")
+		box(159 + bx, y - 21.4, 150 * (cl((g.break_until - t) / g.bar / 2) if g.break_until > t else g.posture / 100), 2.6, "#ffd75e")
+		text(bs.d.name, 166 + bx, y - 7, "#f4ecd8", .86)
 		var q := cl(1 - (vt - bs.get("sh", -9.0)) * 2)
-		text("약점", 270, y - 7, KC[bs.weak], .86, "right")
-		keycap(bs.weak, 281, y - 11, .9 + q * .8)
-		text(Core.ELEM[bs.weak], 290, y - 7, KC[bs.weak], .86)
+		text("약점", 270 + bx, y - 7, KC[bs.weak], .86, "right")
+		keycap(bs.weak, 281 + bx, y - 11, .9 + q * .8)
+		text(Core.ELEM[bs.weak], 290 + bx, y - 7, KC[bs.weak], .86)
 	for s in g.strikes:
 		if s.done != null or s.foe.hp <= 0 or s.T - t > bt() * 1.5 or not s.foe.has("px"):
 			continue
@@ -648,7 +656,7 @@ func upgrade() -> void:
 		for i in range(ty.size()):
 			var step := 51 if ty.size() > 4 else 64
 			text(names[ty[i]], 132 + i * step, 256, "#b8b0c8", .9)
-			keycap(Core.FOE[ty[i]].weak, (170 if ty.size() > 4 else 174) + i * step, 252, .85)
+			keycap(Core.FOE[ty[i]].weak, (172 if ty.size() > 4 else 176) + i * step, 252, .85) # 원본보다 2px 오른쪽: 원본 두께 외곽선과 맞닿지 않게
 	if not g.dare:
 		text("카드를 두 번 누르면 결정" if touch else "A · D 이동    J 결정    또는 1 2 3", 240, 232, "#b8b0c8", .92, "center")
 

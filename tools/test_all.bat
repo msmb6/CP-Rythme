@@ -30,6 +30,10 @@ call :run pause pause quit=120
 call :has "%T%\pause.log" "REPORT pause" "쉼표"
 call :run liveresize pause liveresize quit=150
 call :has "%T%\liveresize.log" "LIVEOK" "연주 중 창 크기"
+call :run textbox1 fixed textbox stage=0 quit=70
+call :has "%T%\textbox1.log" "TEXTOK" "글자 겹침 없음 (1스테이지)"
+call :run textbox2 fixed textbox stage=5 quit=60
+call :has "%T%\textbox2.log" "TEXTOK" "글자 겹침 없음 (보스)"
 call :run focus focus quit=60
 call :has "%T%\focus.log" "paused=true" "포커스 잃으면 쉼표"
 call :run touch touch touchpause quit=200

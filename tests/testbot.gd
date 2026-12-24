@@ -9,6 +9,7 @@
 ## 시험 (REPORT 줄로 결과를 찍는다. 영문 표시는 test_all.bat 판정용)
 ##   fx           악구 26개 마무리 연출            ultfx     필살기 11종 (ULTOK)
 ##   winflow      엔딩 → 결과 → 새 판 (glass stage=5 와 함께, WINFLOWOK)
+##   textbox      그린 글자 상자끼리 겹치는지(fixed와 함께, TEXTOK)
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
 ##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만) — tests/golden_check.sh
 ##   flow         화면 흐름 12가지 (FLOWFAIL=0)    title2    처음 화면 N/E/C (FLOWFAIL=0)
@@ -163,6 +164,8 @@ func _process(delta: float) -> void:
 var poly_max := 0
 
 func _finish() -> void:
+	if A.has("textbox"):
+		report.append("글자 겹침 %d쌍 %s" % [tb_pairs.size(), "TEXTOK" if tb_pairs.is_empty() else "TEXTBAD"])
 	if A.has("voices"):
 		report.append("효과음 동시 최대 %d / %d, 끊긴 소리 %d" % [poly_max, m.snd.pool.size(), m.snd.steals])
 	for k in pf:
@@ -666,8 +669,34 @@ func _deep() -> void:
 		report.append("깊이 %d 쉬움 %s: %s, 스테이지 %d, 체력 %.0f, 맞은 횟수 %d, 적 %d마리 체력 다름 %d %s" % [g.depth, str(g.easy), "깸" if m.mode != "dead" else "죽음", g.stage + 1, g.hp, g.st.hurt, dp_seen.size(), dp_bad, "DEEPOK" if dp_bad == 0 else "DEEPBAD"])
 		_finish()
 
+## 글자 겹침 검사(textbox): 매 프레임 그린 글자 상자끼리 겹치는 쌍을 모은다(큰 연출 글자·떠오르는 숫자는 뺀다)
+var tb_pairs := {}
+func _textbox() -> void:
+	if m.text_log == null:
+		m.text_log = []
+		return
+	# 큰 연출 글자(1.6 이상), 숫자, 피해 숫자에 붙어 떠오르는 '약점'(크기 .8)은 잠깐 지나가는 연출이라 뺀다
+	var L: Array = m.text_log.filter(func(e): return e[2] < 1.6 and not e[0].is_valid_int() and e[0].strip_edges() != "" and not (e[0] == "약점" and is_equal_approx(e[2], .8)))
+	for i in range(L.size()):
+		for j in range(i + 1, L.size()):
+			var a: Rect2 = L[i][1]
+			var b: Rect2 = L[j][1]
+			var r := a.intersection(b)
+			if r.size.x > 2 and r.size.y > 2:
+				var key: String = "%s | %s @%s" % [L[i][0], L[j][0], m.mode]
+				# 허용: 한 글자 키 표시(적 머리 위·보스 약점처럼 적을 따라 움직이거나 잠깐 커지는 것),
+				# 스테이지 시작 띠('n / 6')와 악구 마무리 글자가 겹치는 순간(둘 다 1초 안쪽 연출)
+				if L[i][0].length() == 1 or L[j][0].length() == 1 or (L[i][0] + L[j][0]).contains(" / 6"):
+					continue
+				if not tb_pairs.has(key):
+					tb_pairs[key] = 1
+					report.append("겹침: " + key + " (%.0fx%.0f) %s %s" % [r.size.x, r.size.y, a, b])
+	m.text_log = []
+
 func _step() -> void:
 	var g = m.g
+	if A.has("textbox"):
+		_textbox()
 	if A.has("winflow"):
 		_winflow()
 	if A.has("deep"):
