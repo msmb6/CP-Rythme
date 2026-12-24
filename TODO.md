@@ -153,7 +153,7 @@
    — 완료 기준: 0, 999, 1000, 1234567, 음수가 원본 형식과 같다
 
 ## J. 다섯 번째 점검 (근거: 문서가 시험을 못 따라감, 글자 모양, 덮지 못한 흐름)
-75. [ ] 글자 테두리 두께를 원본과 같게 — 근거: 원본은 canvas strokeText(선 굵기의 절반만 글자 밖으로 나감), Godot draw_string_outline은 굵기 뜻이 다를 수 있다. README에 '다를 수 있다'고만 적혀 있다
+75. [x] 글자 테두리 두께를 원본과 같게 — 근거: 원본은 canvas strokeText(선 굵기의 절반만 글자 밖으로 나감), Godot draw_string_outline은 굵기 뜻이 다를 수 있다. README에 '다를 수 있다'고만 적혀 있다
    — 완료 기준: 테두리가 글자 밖으로 나간 두께를 재서 원본 계산(선 굵기/2)과 1px 안으로 맞춘다. 바뀌면 회귀 기준 그림을 새로 찍는다
 76. [x] 그림 비교를 Godot만으로 — 근거: 회귀 그림 비교가 python을 써서 Windows에서 못 돌린다
    — 완료 기준: `tests/golden_cmp.gd`로 비교, golden_check.sh와 test_all.bat가 이것을 쓴다

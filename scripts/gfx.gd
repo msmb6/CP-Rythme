@@ -308,7 +308,9 @@ func text_px(s: String, x: float, y: float, size: int, col: Color, align: int, o
 	if ow > 0 and outline.a > 0:
 		var oc := outline
 		oc.a *= alpha
-		font.draw_string_outline(item, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(round(ow)), oc)
+		# 원본 canvas strokeText(lineWidth=ow)는 글자 밖으로 ow/2만큼 나온다.
+		# Godot의 외곽선 크기 n은 밖으로 n/4만큼이라(재어 봄: 24px 글자에 4 → 한쪽 1px, 8 → 2px) 2배로 넘긴다
+		font.draw_string_outline(item, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(round(ow * 2)), oc)
 	var fc := col
 	fc.a *= alpha
 	font.draw_string(item, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, fc)
