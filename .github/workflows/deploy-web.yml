@@ -46,6 +46,7 @@ jobs:
           if grep -E "SCRIPT ERROR" run.log; then echo "실행 중 스크립트 오류 — 배포 중단"; exit 1; fi
           ./godot --headless --path . --export-release "Web" build/web/index.html 2>&1 | tee export.log
           if grep -E "SCRIPT ERROR|ERROR:" export.log; then echo "내보내기 오류 — 배포 중단"; exit 1; fi
+          cp web/og.jpg build/web/og.jpg # 링크 미리보기 그림(og:image)
           ls -la build/web
       - uses: actions/upload-pages-artifact@v3
         with:
