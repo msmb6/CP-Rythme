@@ -28,6 +28,7 @@ for d in "$HOME/.local/share/godot/app_userdata/달 베는 가락" "$APPDATA/God
 sh tests/rules/run_all.sh "$G" > "$T/rules.log" 2>&1 && grep -q "ALL PASS" "$T/rules.log" && grep -q "diff 0" "$T/rules.log" && ok "규칙 대조 (원본 JS와 같음)" || ng "규칙 대조 — $T/rules.log"
 python3 tests/font_check.py > "$T/font.log" 2>&1 && ok "글꼴 글자" || ng "글꼴 글자 — $T/font.log"
 python3 tests/sprites/check_frames.py > "$T/frames.log" 2>&1 && ok "시트 프레임" || ng "시트 프레임 — $T/frames.log"
+python3 tests/sprites/enemy_cells.py > "$T/cells.log" 2>&1 && ok "적 시트 체력바 높이" || ng "적 시트 — $T/cells.log"
 python3 tests/loop_check.py > "$T/loop.log" 2>&1 && ok "곡 층 루프" || ng "곡 층 루프 — $T/loop.log"
 mkdir -p "$T/fx" "$T/ultfx"
 # 가장 오래 걸리는 두 연출 시험은 함께 돌린다
