@@ -41,6 +41,10 @@ var wnode: Node2D
 var TINT: ShaderMaterial
 var DYE: ShaderMaterial
 var SAT: ShaderMaterial
+var DISSOLVE: ShaderMaterial
+var falls: Array = [] # 보스 쓰러짐(먼지처럼 흩어짐)
+const FALL_F := .13 # 쓰러짐 한 장 시간(초)
+const FALL_END := .45 # 마지막 장 뒤 다 사라질 때까지(초)
 var IMPACT: ShaderMaterial
 var font: Font
 var cfg := ConfigFile.new()
@@ -652,11 +656,26 @@ func upgrade() -> void:
 	if Core.FOE[ty[0]].has("boss"):
 		text("보스. 약점이 계속 바뀝니다", 150, 256, "#ff8fa3", .9)
 	else:
-		var names := {"spear": "창잡이", "ronin": "무사", "goblin": "도깨비", "eye": "눈알귀", "skull": "해골병", "shroom": "구미호"}
-		for i in range(ty.size()):
-			var step := 51 if ty.size() > 4 else 64
-			text(names[ty[i]], 132 + i * step, 256, "#b8b0c8", .9)
-			keycap(Core.FOE[ty[i]].weak, (172 if ty.size() > 4 else 176) + i * step, 252, .85) # 원본보다 2px 오른쪽: 원본 두께 외곽선과 맞닿지 않게
+		var names := {"spear": "창잡이", "ronin": "무사", "goblin": "도깨비", "eye": "도깨비불 무녀", "skull": "도깨비가면의 무사", "shroom": "구미호"}
+		# 이름 길이가 제각각이라(도깨비가면의 무사 등) 실제 글자 폭으로 이어 놓는다. 한 줄에 안 들어가면 두 줄, 그래도 넘치면 글자를 조금 줄인다
+		var xmax := 386.0 if not Core.FOE[Core.STAGES[g.stage + 1].waves[0][0]].has("boss") else 470.0
+		for sz in [.9, .8, .72]:
+			var rows: Array = [[]]
+			var x := 132.0
+			for f in ty:
+				var wd: float = font.get_string_size(names[f], HORIZONTAL_ALIGNMENT_LEFT, -1, int(jr(12 * sz * S))).x / S + 20
+				if x + wd > xmax and rows[-1].size():
+					rows.append([])
+					x = 132.0
+				rows[-1].append([f, x, wd])
+				x += wd + 6
+			if rows.size() <= 2 or sz == .72:
+				for ri in range(rows.size()):
+					var yy: float = 256.0 if rows.size() == 1 else (249.0 + ri * 14)
+					for it in rows[ri]:
+						text(names[it[0]], it[1], yy, "#b8b0c8", sz)
+						keycap(Core.FOE[it[0]].weak, it[1] + it[2] - 8, yy - 4, .85 * sz / .9)
+				break
 	if not g.dare:
 		text("카드를 두 번 누르면 결정" if touch else "A · D 이동    J 결정    또는 1 2 3", 240, 232, "#b8b0c8", .92, "center")
 

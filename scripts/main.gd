@@ -45,6 +45,7 @@ func _setup() -> void:
 	TINT = _mat("res://shaders/tint.gdshader")
 	DYE = _mat("res://shaders/dye.gdshader")
 	SAT = _mat("res://shaders/sat.gdshader")
+	DISSOLVE = _mat("res://shaders/dissolve.gdshader")
 	IMPACT = _mat("res://shaders/impact.gdshader")
 	wvp = SubViewport.new()
 	wvp.size = Vector2i(640, 360)
@@ -80,6 +81,7 @@ func new_run() -> void:
 	g = Core.Game.new({"bpmOf": func(m): return Sound.BPM[m], "easy": easy, "depth": depth})
 	parts = []
 	slices = []
+	falls = []
 	slashes = []
 	ghosts = []
 	nums = []
@@ -398,9 +400,13 @@ func kill(e: Dictionary) -> void:
 	snd.kill()
 	trauma = maxf(trauma, .5)
 	freeze = maxf(freeze, .06)
-	slices.append({"k": f.k, "weak": f.weak, "x": x - (m.w - m.ax), "y": y - m.ay, "cx": m.w - m.ax, "cy": m.ay - m.top * .5, "t": 0.0, "kk": rnd(-.5, .5) if true else .2, "boss": f.d.has("boss")})
-	if slices[-1].kk == 0:
-		slices[-1].kk = .2
+	if f.d.has("boss") and m.an.has("death"):
+		# 보스는 갈라지지 않고 새로 그린 쓰러짐을 재생하며, 바닥에 눕기 전부터 먼지처럼 흩어진다(사용자 요청 12/24)
+		falls.append({"k": f.k, "x": x, "y": y, "t": 0.0, "dust": 0.0})
+	else:
+		slices.append({"k": f.k, "weak": f.weak, "x": x - (m.w - m.ax), "y": y - m.ay, "cx": m.w - m.ax, "cy": m.ay - m.top * .5, "t": 0.0, "kk": rnd(-.5, .5) if true else .2, "boss": f.d.has("boss")})
+		if slices[-1].kk == 0:
+			slices[-1].kk = .2
 	slashes.append({"line": 1, "x": x - 60, "x2": x + 60, "y": y - m.top * .5, "t": 0.0, "T": .2, "c": "#fff", "tilt": rnd(-18, 18)})
 	puff(x, y - m.top * .5, 60 if f.d.has("boss") else 18, ["#b3203a", "#ff5b6b", "#5a0f22"], 130, 320, .8)
 	if f.d.has("boss"):
@@ -1043,6 +1049,21 @@ func actors(dt: float, t: float) -> void:
 			spr(w, "hero", an, fr, hx, hy, fl, {"img": I.hero})
 		if vt - hurtT < .1:
 			spr(w, "hero", an, fr, hx, hy, fl, tinted("hero", "#ff4058", .8))
+	# 보스 쓰러짐: 한 장 FALL_F초씩, 끝에서 세 장 앞부터 흩어지기 시작해 마지막 장 뒤 FALL_END초에 다 사라진다
+	for fa in falls:
+		var m: Dictionary = MAN[fa.k]
+		var n: int = m.an.death[1]
+		var dfr: float = minf(n - 1, fa.t / FALL_F)
+		var d0: float = (n - 3) * FALL_F
+		var keep: float = 1.0 - cl((fa.t - d0) / (3 * FALL_F + FALL_END))
+		w.use(null)
+		w.begin_path()
+		w.ellipse(fa.x, GY + 2, 24 * keep, 3 * keep, 0, 0, 7)
+		w.fill(Color(0, 0, 0, .35 * keep))
+		var gc: Color = Gfx.C("#ffe9a0" if fa.k == "king" else "#d6b8ff")
+		gc.a = keep
+		spr(w, fa.k, "death", dfr, fa.x, fa.y, true, {"mat": DISSOLVE, "col": gc})
+		w.use(null)
 	# 베인 적: 반으로 갈라져 떨어진다
 	for s in slices:
 		var m: Dictionary = MAN[s.k]
@@ -1203,6 +1224,17 @@ func _frame(delta: float) -> void:
 	slashes = slashes.filter(func(s): s.t += dt; return s.t < s.T)
 	ghosts = ghosts.filter(func(q): q.t -= dt; return q.t > 0)
 	slices = slices.filter(func(s): s.t += dt; return s.t < .95)
+	for fa in falls:
+		# 흩어지는 동안 먼지를 날린다(사라지는 만큼)
+		var m: Dictionary = MAN[fa.k]
+		var d0: float = (m.an.death[1] - 3) * FALL_F
+		if fa.t > d0:
+			fa.dust += dt * 70
+			while fa.dust >= 1:
+				fa.dust -= 1
+				var cs: Array = ["#ffe9a0", "#f4ecd8", "#c9a94a"] if fa.k == "king" else ["#d6b8ff", "#f4ecd8", "#8a5cc8"]
+				puff(fa.x + rnd(-m.w * .35, m.w * .35), fa.y - rnd(4, m.top), 1, cs, 30, -50, rnd(.6, 1.2), 1.0)
+	falls = falls.filter(func(fa): fa.t += dt; return fa.t < MAN[fa.k].an.death[1] * FALL_F + FALL_END)
 	nums = nums.filter(func(n): n.t += dt; return n.t < .7)
 	X.begin()
 	w.begin()
@@ -1214,7 +1246,7 @@ var warmed := 0
 func _warm() -> void:
 	warmed += 1
 	var htex: Texture2D = I.hero
-	for mat in [TINT, DYE]:
+	for mat in [TINT, DYE, DISSOLVE]:
 		w.use(mat)
 		w.image(htex, 0, 0, 8, 8, 0, 0, 1, 1, Color(1, 1, 1, .004))
 	w.save()
