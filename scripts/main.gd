@@ -13,7 +13,12 @@ func _ready() -> void:
 
 func _setup() -> void:
 	get_tree().auto_accept_quit = false # 창을 닫으면 quit_clean()으로 끝낸다
-	if cfg.load("user://save.cfg") != OK:
+	# 시험용 고정 시계(bot fixed)는 저장 파일과 상관없이 늘 같은 화면이어야 한다: 읽지도 쓰지도 않는다
+	var ua := OS.get_cmdline_user_args()
+	nosave = ua.has("bot") and ua.has("fixed")
+	if nosave:
+		pass
+	elif cfg.load("user://save.cfg") != OK:
 		cfg = ConfigFile.new() # 깨진 저장 파일은 무시하고 새로 시작 (파일은 다음 저장 때 덮어쓴다)
 	get_window().min_size = Vector2i(480, 270) # 이보다 작으면 글자를 읽을 수 없다
 	_web_hooks()

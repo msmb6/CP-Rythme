@@ -44,6 +44,7 @@ var SAT: ShaderMaterial
 var IMPACT: ShaderMaterial
 var font: Font
 var cfg := ConfigFile.new()
+var nosave := false
 
 var mode := "load"
 var prog := 0.0
@@ -119,7 +120,8 @@ func sget(k: String, d):
 
 func sset(k: String, v) -> void:
 	cfg.set_value("cp", k, v)
-	cfg.save("user://save.cfg")
+	if not nosave:
+		cfg.save("user://save.cfg")
 
 
 static func cl(x: float, a := 0.0, b := 1.0) -> float:
