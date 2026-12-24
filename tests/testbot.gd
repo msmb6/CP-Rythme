@@ -10,6 +10,7 @@
 ##   fx           악구 26개 마무리 연출            ultfx     필살기 11종 (ULTOK)
 ##   winflow      엔딩 → 결과 → 새 판 (glass stage=5 와 함께, WINFLOWOK)
 ##   textbox      그린 글자 상자끼리 겹치는지(fixed와 함께, TEXTOK)
+##   cutshot      컷인 그림 8장을 차례로 띄워 찍음(shots=폴더, CUTOK)
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
 ##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만) — tests/golden_check.sh
 ##   flow         화면 흐름 12가지 (FLOWFAIL=0)    title2    처음 화면 N/E/C (FLOWFAIL=0)
@@ -95,8 +96,24 @@ var mode_frames := {}
 var gp := "g"
 
 ## 회귀 그림 찍기 (fixed 와 함께). 연주 프레임 golden_at 마다, 강화 화면·결과 화면·오프닝은 들어선 뒤 정해진 프레임에
+var gold_cut := false
 func _golden() -> void:
 	var md: String = m.mode
+	if A.has("goldend"):
+		# 처음 화면 1장, 컷인 1장, 엔딩 2장 (glass stage=5와 함께)
+		var em: String = "ending" if (md == "open" and m.film == 1) else md
+		mode_frames[em] = mode_frames.get(em, 0) + 1
+		var k: int = mode_frames[em]
+		if em == "title" and k == 40:
+			_shot_go(gp + "_title")
+		if not gold_cut and m.cut != null and m.vt - m.cut.t > m.cut.T * .45:
+			gold_cut = true
+			_shot_go(gp + "_cut")
+		if em == "ending" and k in [300, 1200]:
+			_shot_go("%s_ending%04d" % [gp, k])
+		if em == "ending" and k > 1205:
+			_finish()
+		return
 	mode_frames[md] = mode_frames.get(md, 0) + 1
 	var n: int = mode_frames[md]
 	if md == "play":
@@ -693,8 +710,30 @@ func _textbox() -> void:
 					report.append("겹침: " + key + " (%.0fx%.0f) %s %s" % [r.size.x, r.size.y, a, b])
 	m.text_log = []
 
+## 컷인 그림 8장(cut1~4, cut_W·A·S·D)을 차례로 띄우고 찍는다(cutshot, CUTOK)
+var cs_i := -1
+var cs_t := 0.0
+const CUTS := ["cut1", "cut2", "cut3", "cut4", "cut_W", "cut_A", "cut_S", "cut_D"]
+func _cutshot() -> void:
+	if m.mode != "play" or m.g == null or sim < 8:
+		return
+	if cs_i >= 0 and sim < cs_t + .5:
+		return
+	if cs_i >= 0:
+		_shot_go("cut_" + CUTS[cs_i])
+	cs_i += 1
+	if cs_i >= CUTS.size():
+		var miss: Array = CUTS.filter(func(c): return not m.I.has(c))
+		report.append("컷인 %d장, 없는 그림 %s %s" % [CUTS.size(), str(miss), "CUTOK" if miss.is_empty() else "CUTBAD"])
+		_finish()
+		return
+	m.cut = {"im": CUTS[cs_i], "t": m.vt, "T": 1.0, "c": "#ff5b6b", "name": CUTS[cs_i]}
+	cs_t = sim
+
 func _step() -> void:
 	var g = m.g
+	if A.has("cutshot"):
+		_cutshot()
 	if A.has("textbox"):
 		_textbox()
 	if A.has("winflow"):
