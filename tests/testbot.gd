@@ -104,9 +104,12 @@ var gold_cut := false
 var fc_seen := 0
 var fc_bad: Array = []
 var fc_prev := ""
+var fc_how := ""
 func _fallcheck() -> void:
 	var md: String = m.mode
 	if m.falls.size():
+		if fc_seen == 0:
+			fc_how = "필살기" if (m.g != null and m.g.u != null) else "베기"
 		fc_seen = maxi(fc_seen, m.falls.size())
 		for fa in m.falls:
 			if not Core.FOE[fa.k].has("boss"):
@@ -118,7 +121,7 @@ func _fallcheck() -> void:
 		fc_bad.append("%s 화면인데 쓰러짐이 남음" % md)
 	if md != fc_prev and (md == "up" or md == "win"):
 		var ok: bool = fc_seen > 0 and fc_bad.is_empty()
-		report.append("보스 쓰러짐 %d, 문제 %s %s" % [fc_seen, str(fc_bad), "FALLOK" if ok else "FALLBAD"])
+		report.append("보스 쓰러짐 %d(%s로 끝냄), 문제 %s %s" % [fc_seen, fc_how, str(fc_bad), "FALLOK" if ok else "FALLBAD"])
 		_finish()
 	fc_prev = md
 
