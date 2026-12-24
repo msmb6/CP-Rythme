@@ -9,9 +9,10 @@
 ## 시험 (REPORT 줄로 결과를 찍는다. 영문 표시는 test_all.bat 판정용)
 ##   fx           악구 26개 마무리 연출            ultfx     필살기 11종 (ULTOK)
 ##   winflow      엔딩 → 결과 → 새 판 (glass stage=5 와 함께, WINFLOWOK)
+##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
 ##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만) — tests/golden_check.sh
 ##   flow         화면 흐름 12가지 (FLOWFAIL=0)    title2    처음 화면 N/E/C (FLOWFAIL=0)
-##   clock        곡 전환 20회 시계 (bad=0)        pause     쉼표 전후 판정 (pausefull: 쉼표 중 F11·창 크기)
+##   clock        곡 전환 20회 시계 (bad=0)        pause     쉼표 전후 판정 (pausefull: 쉼표 중 F11·창 크기, liveresize: 연주 중 창 크기 LIVEOK)
 ##   focus        포커스 잃으면 쉼표              calib     박자 맞추기 +40ms 입력
 ##   touch        터치 연주·강화 (TOUCHOK)         tbuttons  터치 단추 8개 (TBOK)
 ##   keys         한글 입력기·Shift·Ctrl·같은 프레임 두 키 (KEYSOK)
@@ -624,10 +625,32 @@ func _winflow() -> void:
 		report.append("엔딩 흐름 %s → %s" % [" → ".join(wf_seq.slice(maxi(0, j - 2))), "WINFLOWOK" if ok else "WINFLOWBAD"])
 		_finish()
 
+## 깊이 시험: 나오는 적마다 최대 체력이 원본 공식(체력×쉬움×pow×(1+깊이×0.15)×달의 시험)과 같은지, 판이 끝날 때까지
+var dp_seen := {}
+var dp_bad := 0
+var dp_hit := 0.0
+func _deep() -> void:
+	var g = m.g
+	if g == null:
+		return
+	if m.mode == "play":
+		for f in g.foes:
+			if not dp_seen.has(f.id):
+				dp_seen[f.id] = 1
+				var want: float = f.d.hp * (.75 if g.easy else 1.0) * g.def.get("pow", 1.0) * (1 + g.depth * .15) * (1.3 if g.dare else 1.0)
+				if absf(f.max - want) > .01:
+					dp_bad += 1
+					report.append("체력 다름 %s %.1f / %.1f" % [f.k, f.max, want])
+	if m.mode == "win" or m.mode == "dead" or (m.mode == "open" and m.film == 1):
+		report.append("깊이 %d 쉬움 %s: %s, 스테이지 %d, 체력 %.0f, 맞은 횟수 %d, 적 %d마리 체력 다름 %d %s" % [g.depth, str(g.easy), "깸" if m.mode != "dead" else "죽음", g.stage + 1, g.hp, g.st.hurt, dp_seen.size(), dp_bad, "DEEPOK" if dp_bad == 0 else "DEEPBAD"])
+		_finish()
+
 func _step() -> void:
 	var g = m.g
 	if A.has("winflow"):
 		_winflow()
+	if A.has("deep"):
+		_deep()
 	if A.has("keys") and (m.mode == "title" or m.mode == "play"):
 		if keys_phase == 0:
 			_keys_test()
@@ -729,6 +752,11 @@ func _step() -> void:
 	elif m.mode == "open" and sim > 4.0 and m.film == 0 and not A.has("goldop"):
 		m.key("Enter", now())
 	elif m.mode == "title" and sim > 6.0:
+		for a in A:
+			if a.begins_with("depth="):
+				m.depth = int(a.substr(6))
+		if A.has("easy"):
+			m.easy = true
 		m.key("J", now())
 		for a in A:
 			if a.begins_with("stage="):
@@ -812,6 +840,9 @@ var pz_before: Array = []
 var pz_after: Array = []
 var pz_seen := 0
 var pz_full := false
+var pz_w0 := Vector2i.ZERO
+var pz_i := -1
+var pz_paused := false
 
 ## 쉼표 시험: 쉬기 전과 뒤의 판정 오차(dt)를 비교한다
 func _pause_test(g) -> void:
@@ -823,6 +854,37 @@ func _pause_test(g) -> void:
 			pz_before.append(rec)
 		elif pz_state == 3:
 			pz_after.append(rec)
+	if A.has("liveresize"):
+		# 쉬지 않고 연주하는 중에 창 크기를 0.4초마다 바꾸고(F11 두 번 포함) 판정 오차를 앞뒤로 비교
+		if pz_state == 0 and pz_before.size() >= 12:
+			pz_state = 1
+			fx_t = sim
+			pz_w0 = get_window().size
+		elif pz_state == 1:
+			var i := int((sim - fx_t) / .4)
+			if i != pz_i:
+				pz_i = i
+				if i == 3:
+					m.key("F11", now())
+				elif i == 4:
+					m.key("F11", now())
+				else:
+					get_window().size = [Vector2i(640, 360), Vector2i(1920, 1080), Vector2i(800, 1000), Vector2i(1280, 540), Vector2i(1600, 900)][i % 5]
+				pz_paused = pz_paused or m.paused
+			if sim > fx_t + 4.0:
+				get_window().size = pz_w0
+				pz_state = 3
+				report.append("연주 중 창 크기 %d번·F11 두 번 → 쉼표로 바뀐 적 %s, 연주 이어짐 %s" % [pz_i - 1, pz_paused, m.mode == "play"])
+		elif pz_state == 3 and pz_after.size() >= 12:
+			var a := 0.0
+			var b := 0.0
+			for r in pz_before:
+				a += r[1]
+			for r in pz_after:
+				b += r[1]
+			report.append("live resize before mean|dt|=%.1fms after=%.1fms %s" % [a / pz_before.size() * 1000, b / pz_after.size() * 1000, "LIVEOK" if not pz_paused and absf(b - a) / pz_before.size() < .01 else "LIVEBAD"])
+			_finish()
+		return
 	if pz_state == 0 and pz_before.size() >= 12:
 		pz_state = 1
 		m.key("Escape", now())

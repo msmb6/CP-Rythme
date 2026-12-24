@@ -45,6 +45,7 @@ bot tbuttons tbuttons quit=40 && grep -q "TBOK" "$T/tbuttons.log" && ok "터치 
 bot dare dare quit=110 && grep -q "DAREOK" "$T/dare.log" && ok "달의 시험" || ng "달의 시험 — $T/dare.log"
 bot winflow winflow glass stage=5 fixed quit=280 && grep -q "WINFLOWOK" "$T/winflow.log" && ok "엔딩 → 결과 → 새 판" || ng "엔딩 흐름 — $T/winflow.log"
 bot pause pause quit=120 && grep -q "REPORT pause" "$T/pause.log" && ok "쉼표 $(grep -o 'before.*' "$T/pause.log")" || ng "쉼표 — $T/pause.log"
+bot liveresize pause liveresize quit=150 && grep -q "LIVEOK" "$T/liveresize.log" && ok "연주 중 창 크기" || ng "연주 중 창 크기 — $T/liveresize.log"
 bot focus focus quit=60 && grep -q "paused=true" "$T/focus.log" && ok "포커스 잃으면 쉼표" || ng "포커스 — $T/focus.log"
 bot calib calib quit=60 && grep -q "cal=+4[0-5]\|cal=+3[5-9]" "$T/calib.log" && ok "박자 맞추기 $(grep -o 'cal=[^ ]*' "$T/calib.log")" || ng "박자 맞추기 — $T/calib.log"
 bot touch touch quit=180 && grep -q "TOUCHOK" "$T/touch.log" && ok "터치" || ng "터치 — $T/touch.log"

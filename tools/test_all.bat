@@ -28,6 +28,8 @@ call :run clock clock
 call :has "%T%\clock.log" "bad=0" "곡 시계"
 call :run pause pause quit=120
 call :has "%T%\pause.log" "REPORT pause" "쉼표"
+call :run liveresize pause liveresize quit=150
+call :has "%T%\liveresize.log" "LIVEOK" "연주 중 창 크기"
 call :run focus focus quit=60
 call :has "%T%\focus.log" "paused=true" "포커스 잃으면 쉼표"
 call :run touch touch quit=180
