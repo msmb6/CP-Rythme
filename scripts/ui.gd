@@ -528,7 +528,7 @@ func hud(t: float) -> void:
 		text(banner.b, 240, 122 - 14, "#ffd75e", .86, "center")
 		X.alpha = 1
 	if g.ult >= 100 and g.u == null and sget("ult", {}).is_empty() and g.alive().size() and cut == null:
-		text("L 을 누르고, 그다음엔 아무 키나 마음대로", 164, 90, "#ffe27a", 1, "center")
+		text("L 단추를 누르고, 그다음엔 아무 단추나 마음대로" if touch else "L 을 누르고, 그다음엔 아무 키나 마음대로", 164, 90, "#ffe27a", 1, "center")
 	if g.u != null:
 		pass
 	elif vt - mashT < 2:
@@ -536,12 +536,12 @@ func hud(t: float) -> void:
 		text("연타하면 비틀거려요", 167, 100, "#ffe27a", 1.1, "center")
 		text("손을 떼고, 북소리에 맞춰 하나씩", 167, 114, "#f4ecd8", .95, "center")
 	elif g.stage == 0 and g.st.songs < 3 and g.alive().size() and cut == null:
-		var msg := "흘러오는 글자가 동그라미에 겹칠 때 누르세요" if (g.st.songs == 0 and g.phrase == null) else "이어지는 글자를 박자에 맞춰!" if g.phrase != null else "좋아요! 오른쪽 위 악보는 무엇이든 골라 칠 수 있어요"
+		var msg := "흘러오는 글자가 동그라미에 겹칠 때 누르세요" if (g.st.songs == 0 and g.phrase == null) else "이어지는 글자를 박자에 맞춰!" if g.phrase != null else "좋아요! 오른쪽 위 시작 키를 누르면 이어질 악구가 나와요"
 		text(msg, 160, 76, "#fff3cf", .9, "center")
 	elif g.stage < 2 and g.st.songs < 9 and g.alive().size() and cut == null and not (fmsg != null and fmsg.get("big") and vt - fmsg.t < .9):
 		text("적의 색이 약점! 악보에서 같은 색을 골라 치세요", 164, 76, "#ffe9a8", .9, "center")
 	elif g.st.parry + g.st.hurt < 3 and g.strikes.any(func(s): return s.done == null) and cut == null:
-		text("아래 줄 붉은 표시가 칸에 들어오면 스페이스바", 160, 76, "#ff9aa6", .9, "center")
+		text("아래 줄 붉은 표시가 칸에 들어오면 " + ("쳐내기 단추" if touch else "스페이스바"), 160, 76, "#ff9aa6", .9, "center")
 
 func cutin() -> void:
 	if cut == null:

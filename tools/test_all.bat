@@ -32,8 +32,9 @@ call :run liveresize pause liveresize quit=150
 call :has "%T%\liveresize.log" "LIVEOK" "연주 중 창 크기"
 call :run focus focus quit=60
 call :has "%T%\focus.log" "paused=true" "포커스 잃으면 쉼표"
-call :run touch touch quit=180
+call :run touch touch touchpause quit=200
 call :has "%T%\touch.log" "TOUCHOK" "터치"
+call :has "%T%\touch.log" "TPAUSEOK" "터치: 쉼표에서 눌러 계속"
 call :run title2 title2 quit=40
 call :has "%T%\title2.log" "title2 FLOWFAIL=0" "처음 화면 N/E/C"
 call :run tbuttons tbuttons quit=40

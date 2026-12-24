@@ -1347,4 +1347,4 @@ func _draw_frame(dt: float, t: float) -> void:
 	if paused:
 		box(0, 0, W, H, "rgba(6,4,14,.7)")
 		text("잠깐 쉼표", 240, 120, "#f4ecd8", 2, "center")
-		text("ESC 계속    R 처음부터    Q 처음 화면", 240, 148, "#d9d2e6", 1, "center")
+		text("화면을 누르면 계속" if touch else "ESC 계속    R 처음부터    Q 처음 화면", 240, 148, "#d9d2e6", 1, "center")

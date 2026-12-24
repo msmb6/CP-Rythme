@@ -48,7 +48,7 @@ bot pause pause quit=120 && grep -q "REPORT pause" "$T/pause.log" && ok "쉼표 
 bot liveresize pause liveresize quit=150 && grep -q "LIVEOK" "$T/liveresize.log" && ok "연주 중 창 크기" || ng "연주 중 창 크기 — $T/liveresize.log"
 bot focus focus quit=60 && grep -q "paused=true" "$T/focus.log" && ok "포커스 잃으면 쉼표" || ng "포커스 — $T/focus.log"
 bot calib calib quit=60 && grep -q "cal=+4[0-5]\|cal=+3[5-9]" "$T/calib.log" && ok "박자 맞추기 $(grep -o 'cal=[^ ]*' "$T/calib.log")" || ng "박자 맞추기 — $T/calib.log"
-bot touch touch quit=180 && grep -q "TOUCHOK" "$T/touch.log" && ok "터치" || ng "터치 — $T/touch.log"
+bot touch touch touchpause quit=200 && grep -q "TOUCHOK" "$T/touch.log" && grep -q "TPAUSEOK" "$T/touch.log" && ok "터치" || ng "터치 — $T/touch.log"
 bot save1 save1 quit=40 && bot save2 save2 quit=40 && grep -q "game easy=true guide=false shake=false" "$T/save2.log" && ok "저장 유지" || ng "저장 — $T/save2.log"
 if [ "$AUD" = PulseAudio ]; then
   mkdir -p "$T/sync"; bot sync sync shots="$T/sync" quit=90 && python3 tests/sync_analyze.py "$T/sync" . > "$T/sync.txt" 2>&1 && tail -1 "$T/sync.txt" | awk '{gsub("ms","",$NF); exit !($NF+0 <= 12)}' && ok "효과음 박자 $(tail -1 "$T/sync.txt" | sed "s/.*평균/평균/")" || ng "효과음 박자 — $T/sync.txt"

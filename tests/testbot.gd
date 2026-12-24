@@ -14,7 +14,7 @@
 ##   flow         화면 흐름 12가지 (FLOWFAIL=0)    title2    처음 화면 N/E/C (FLOWFAIL=0)
 ##   clock        곡 전환 20회 시계 (bad=0)        pause     쉼표 전후 판정 (pausefull: 쉼표 중 F11·창 크기, liveresize: 연주 중 창 크기 LIVEOK)
 ##   focus        포커스 잃으면 쉼표              calib     박자 맞추기 +40ms 입력
-##   touch        터치 연주·강화 (TOUCHOK)         tbuttons  터치 단추 8개 (TBOK)
+##   touch        터치 연주·강화 (TOUCHOK, touchpause: 쉼표에서 눌러 계속 TPAUSEOK)         tbuttons  터치 단추 8개 (TBOK)
 ##   keys         한글 입력기·Shift·Ctrl·같은 프레임 두 키 (KEYSOK)
 ##   dare         달의 시험 (DAREOK)               save1/save2  저장 유지 (두 번 실행)
 ##   full         F11 전체 화면                    resize    창 크기 4가지 터치 좌표
@@ -336,6 +336,9 @@ func _tap(x: float, y: float) -> void:
 	Input.parse_input_event(r)
 
 ## 터치 시험: 화면을 눌러 시작 → 화면의 J/K 단추로 연주 → 쳐내기 단추 → 결과
+var tp_done := false
+var tp_p1 := false
+var tp_t := 0.0
 func _touch_test() -> bool:
 	var g = m.g
 	if m.mode == "title" and tc_state == 0:
@@ -382,7 +385,20 @@ func _touch_test() -> bool:
 		tc_state = 2
 		tc_t = sim
 		return true
-	if m.mode == "play" and tc_state == 2 and sim > tc_t + 2:
+	if m.mode == "play" and tc_state == 2 and sim > tc_t + 2 and A.has("touchpause") and not tp_done:
+		# 앱을 바꿔 쉼표가 된 뒤(웹에서 탭 숨김) 화면을 누르면 계속되는지
+		tp_done = true
+		m.pause(true)
+		tp_p1 = m.paused
+		_tap(240, 140) # 입력은 다음 프레임에 처리된다
+		tp_t = sim
+		return true
+	if tp_done and tp_t > 0 and sim > tp_t + .3:
+		report.append("touch pause: 쉼표 %s → 화면 누른 뒤 %s %s" % [tp_p1, m.paused, "TPAUSEOK" if tp_p1 and not m.paused else "TPAUSEBAD"])
+		tp_t = -1.0
+		tc_t = sim - 2
+		return true
+	if m.mode == "play" and tc_state == 2 and sim > tc_t + 2 and (not A.has("touchpause") or tp_t < 0):
 		report.append("touch mode=%s touch=%s songs_done=%d notes=%d parry=%d %s" % [m.mode, m.touch, g.st.songs, g.st.perfect + g.st.great + g.st.good + g.st.off, g.st.parry, "TOUCHOK" if m.mode == "play" and m.touch else ""])
 		_finish()
 		return true
