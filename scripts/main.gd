@@ -482,20 +482,25 @@ func _qte_done() -> void:
 		snd.muffle(true)
 		endAt = vt
 
+const FIN_CUT := 1.74 # 베는 순간(발도·납도 0.48 + 정적 1.10 + 돌아서는 중간 자세 0.16)
+const FIN_CUT_LEN := .78 # 공간 베기 길이
+
 func fin_step(dt: float) -> void:
 	fin.t += dt
 	var ft: float = fin.t
-	if ft >= .50 and not fin.click:
+	if ft >= .39 and not fin.click:
 		fin.click = true
 		snd.parry(st()) # 찰칵 — 납도
-	if ft >= 1.08 and not fin.cut:
+	if ft >= FIN_CUT and not fin.cut:
 		fin.cut = true
-		trauma = .75 # 번쩍일 때는 화면을 뒤집지 않고 55% 어둡게(거합 v2 시간표)
+		trauma = .75 # 베는 순간 화면 전체가 하얘진다(space_cut)
 		snd.kill()
 		snd.weak(st())
+	if ft >= FIN_CUT + FIN_CUT_LEN and not fin.get("card", false): # 이름 카드는 틈이 닫힌 뒤(하양과 검격을 가리지 않게)
+		fin.card = true
 		cut = {"im": "cut1", "t": vt, "T": bt() * 3, "c": "#fff3cf", "name": FIN_NAME}
 		say("+%s" % num(fin.bonus), "#ffe27a")
-	if ft >= 2.21 and not fin.fell:
+	if ft >= FIN_CUT + FIN_CUT_LEN + .90 and not fin.fell:
 		fin.fell = true
 		falls.append({"k": fin.k, "x": fin.x, "y": fin.y, "t": 0.0, "dust": 0.0, "F": FIN_FALL_F, "E": FIN_FALL_END})
 	if fin.fell and falls.is_empty():
@@ -1009,11 +1014,21 @@ func actors(dt: float, t: float) -> void:
 	if qte.get("go", false):
 		var qa: float = vt - qte.t0
 		an = "iai_ready"
-		fr = 0.0 if qa < .10 else 1.0 if qa < .18 else 2.0
+		fr = 0.0 if qa < .10 else 1.0 # 눈을 감고 집중한 채 기다린다
 	elif not fin.is_empty():
 		var ft: float = fin.t
-		an = "iai" if ft < .20 else "sheathe"
-		fr = (0.0 if ft < .06 else 1.0) if ft < .20 else 0.0 if ft < .50 else 1.0 if ft < .58 else 2.0
+		if ft < .20: # 눈을 뜨며 낮춤
+			an = "iai_ready"
+			fr = 2.0
+		elif ft < .31: # 뽑음 0.05, 이미 넣는 중 0.06
+			an = "iai"
+			fr = 0.0 if ft < .25 else 1.0
+		elif ft < FIN_CUT: # 납도 0.08, 찰칵 0.09, 정적 1.10, 돌아서는 중간 자세 0.16
+			an = "sheathe"
+			fr = 0.0 if ft < .39 else 1.0 if ft < .48 else 2.0 if ft < 1.58 else 3.0
+		else: # 화면이 하얀 동안 뒷모습으로 바뀌고 끝까지 그대로
+			an = "turn"
+			fr = 0.0
 	var hx: float = hero.x
 	var hy: float = GY + hero.y
 	var fl := false
@@ -1176,15 +1191,6 @@ func actors(dt: float, t: float) -> void:
 		w.fill(Color(0, 0, 0, .35))
 		spr(w, stand.k, "hit", 0, stand.x, stand.y, true, {"mat": DISSOLVE, "col": Color(1, 1, 1, 1)})
 		w.use(null)
-	# 납도 뒤 정적 → 대각선 일자 참격(번쩍일 때 화면 55% 어둡게), 배우들보다 위
-	if not fin.is_empty() and fin.t >= 1.03 and fin.t < 1.62:
-		var ft: float = fin.t
-		var dk: float = .55 if ft < 1.31 else .55 * (1 - (ft - 1.31) / .31)
-		if ft >= 1.08:
-			w.fill_rect(-200, -200, 1200, 800, Color(0, 0, 0, dk))
-		if ft < 1.31:
-			var fi := 0 if ft < 1.08 else 1 if ft < 1.15 else 2 if ft < 1.22 else 3
-			w.image(I.iai_cut, fi * 480, 0, 480, 320, fin.x - 120, GY - 35 - 80, 240, 160, Color.WHITE)
 	# 베인 적: 반으로 갈라져 떨어진다
 	for s in slices:
 		var m: Dictionary = MAN[s.k]
@@ -1482,13 +1488,16 @@ func _draw_frame(dt: float, t: float) -> void:
 		X.move_to(0, m + 12 * S)
 		X.line_to(W * S, m - 26 * S)
 		X.stroke("#fff", k * .7 + 1)
+	if not fin.is_empty():
+		space_cut(wt, fin.t - FIN_CUT)
 	if flash > 0:
 		X.rect_px(0, 0, W * S, H * S, Color(1, 250 / 255.0, 235 / 255.0, flash * .5))
 	if vt - hurtT < .35:
 		X.rect_px(0, 0, W * S, H * S, Color(200 / 255.0, 10 / 255.0, 40 / 255.0, .35 - (vt - hurtT)))
 	if mode == "play" or mode == "cleared":
-		cutin()
-		hud(t)
+		if fin.is_empty() or fin.t < FIN_CUT or fin.t >= FIN_CUT + FIN_CUT_LEN: # 공간 베기 동안은 숨긴다
+			cutin()
+			hud(t)
 		qte_ui(t)
 		if mode == "play" and g.u == null:
 			lane(t - cal)
@@ -1514,3 +1523,35 @@ func _draw_frame(dt: float, t: float) -> void:
 		box(0, 0, W, H, "rgba(6,4,14,.7)")
 		text("잠깐 쉼표", 240, 120, "#f4ecd8", 2, "center")
 		text("화면을 누르면 계속" if touch else "ESC 계속    R 처음부터    Q 처음 화면", 240, 148, "#d9d2e6", 1, "center")
+
+## 공간 베기: 하양 → 화면이 검격 선을 따라 어긋남 → 탁 닫힘
+func space_cut(wt: Texture2D, ra: float) -> void:
+	const RIFT_IMG := [2, 3, 4, 5, 6, 7]                            # iai_cut 의 몇 번째 칸(0, 1번 칸은 쓰지 않는다)
+	const RIFT_D := [.11, .06, .40, .06, .06, .09]                  # 장마다 시간(초)
+	const RIFT_SLIP := [0, 24, 26, 9, 0, 0]                  # 위아래가 어긋나는 거리(세계 화면 픽셀)
+	const RIFT_WHITE := [1.0, .45, 0, 0, 0, 0]                      # 베는 순간 화면이 하얘졌다가 걷힘
+	const RIFT_DARK := [0, 0, .15, .1, 0, 0]
+	var ri := -1
+	for i in range(6):
+		if ra >= 0 and ra < RIFT_D[i]:
+			ri = i
+			break
+		ra -= RIFT_D[i]
+	if ri >= 0:
+		var u := S * W / 640.0                                      # 세계 화면 1픽셀의 화면 크기
+		var dir := Vector2(cos(deg_to_rad(-27)), sin(deg_to_rad(-27)))
+		var c := Vector2(360, 210)
+		var a: Vector2 = (c - dir * 900) * u
+		var e: Vector2 = (c + dir * 900) * u
+		var nn := Vector2(-dir.y, dir.x) * 1200 * u
+		var full := Rect2(0, 0, W * S, H * S)
+		var slip: Vector2 = dir * float(RIFT_SLIP[ri]) * u
+		if RIFT_SLIP[ri] > 0 and shakeOn:
+			for q in [-1.0, 1.0]:                                   # 위쪽 반은 왼쪽 아래로, 아래쪽 반은 오른쪽 위로
+				var o: Vector2 = slip * q
+				X.image_clip(wt, PackedVector2Array([a, e, e + nn * q, a + nn * q]), Rect2(full.position + o, full.size), Rect2(0, 0, 640, 360))
+		if RIFT_DARK[ri] > 0:
+			X.rect_px(0, 0, W * S, H * S, Color(6 / 255.0, 5 / 255.0, 12 / 255.0, RIFT_DARK[ri]))
+		if RIFT_WHITE[ri] > 0:
+			X.rect_px(0, 0, W * S, H * S, Color(1, 1, 1, RIFT_WHITE[ri]))
+		X.image(I.iai_cut, RIFT_IMG[ri] * 640, 0, 640, 360, 0, 0, W * S, H * S)
