@@ -12,7 +12,7 @@
 ##   textbox      그린 글자 상자끼리 겹치는지(fixed와 함께, TEXTOK)
 ##   cutshot      컷인 그림 8장을 차례로 띄워 찍음(shots=폴더, CUTOK)
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
-##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만) — tests/golden_check.sh
+##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만, goldend 처음 화면·컷인·엔딩) — tests/golden_check.sh
 ##   flow         화면 흐름 12가지 (FLOWFAIL=0)    title2    처음 화면 N/E/C (FLOWFAIL=0)
 ##   clock        곡 전환 20회 시계 (bad=0)        pause     쉼표 전후 판정 (pausefull: 쉼표 중 F11·창 크기, liveresize: 연주 중 창 크기 LIVEOK)
 ##   focus        포커스 잃으면 쉼표              calib     박자 맞추기 +40ms 입력
