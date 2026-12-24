@@ -46,6 +46,15 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 - 궤적(투명도 0.8) → 몸 → 약공만 궤적 한 번 더(0.45) 순서로 그립니다. 값은 `main.gd` 맨 위의 `TRAIL_BACK`, `TRAIL_OVER`입니다.
 - 베기 자세, 재생 시간, 궤적 투명도는 원본에서 바꾸지 않았습니다.
 
+## 그림 바꾸기 (스프라이트 꾸러미 넣기)
+스프라이트 대화가 만든 꾸러미는 그림만 복사하지 말고 꾸러미 안의 설치 스크립트로 넣습니다. 적 그림은 칸 크기·기준점이 바뀌어 `scripts/ui.gd`의 `MAN` 표도 함께 바뀌어야 하기 때문입니다.
+1. 먼저 지금 폴더를 백업합니다(git이면 커밋).
+2. `python <꾸러미>/to_godot.py <이 폴더>` — 적 8장 + MAN 표 8줄. `python <꾸러미>/hero_to_godot.py <이 폴더>` — 주인공 그림(타이틀·오프닝·엔딩·컷인)·아이콘
+3. 원래 파일은 `*.bak_enemy`, `*.bak_hero`로 남습니다(내보낸 게임에는 들어가지 않음, git은 무시). 되돌리려면 원래 이름으로 바꿉니다.
+4. Godot로 한 번 열어 가져오기 → `python tests/sprites/check_frames.py`(모든 칸에 그림), `python tests/sprites/enemy_cells.py`(체력바 높이·여백)
+5. 화면이 바뀌었으니 회귀 그림을 새로 찍습니다: `sh tests/golden_check.sh <godot> update`
+6. 웹 링크 미리보기 그림 `web/og.jpg`도 새 처음 화면으로 바꿉니다
+
 ## 시험용 자동 연주
 명령줄에 `-- bot shots=폴더`를 붙이면 자동으로 연주하면서 1.7초마다 화면을 저장합니다. 옵션은 `tests/testbot.gd` 맨 위에 있습니다(`fx` 악구 26개 연출, `ultfx` 필살기 11종, `stage=n`, `glass`, `die`, `quit=초`).
 
