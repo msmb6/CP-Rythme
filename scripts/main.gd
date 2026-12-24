@@ -82,6 +82,8 @@ func new_run() -> void:
 	parts = []
 	slices = []
 	falls = []
+	qte = {}
+	fin = {}
 	slashes = []
 	ghosts = []
 	nums = []
@@ -307,8 +309,9 @@ func handle() -> void:
 					puff(hero.x, GY - 20, 26, ["#9dffb0", "#eafff0"], 50, -70, 1)
 				mode = "cleared"
 				endAt = vt
-				snd.muffle(true)
-				say("베었다", "#ffd75e")
+				if qte.is_empty():
+					snd.muffle(true)
+					say("베었다", "#ffd75e")
 				sset("far", maxi(sget("far", 0), g.stage + 1))
 			"dead":
 				mode = "dead"
@@ -400,6 +403,14 @@ func kill(e: Dictionary) -> void:
 	snd.kill()
 	trauma = maxf(trauma, .5)
 	freeze = maxf(freeze, .06)
+	if f.d.has("boss") and m.an.has("death") and MAN.hero.an.has("iai_ready"):
+		# 보스는 곧바로 쓰러지지 않고 비틀거린 채 서 있다 → 발도 QTE(필살기 중이면 필살기가 끝난 뒤)
+		qte = {"k": f.k, "x": x, "y": y, "go": false}
+		slashes.append({"line": 1, "x": x - 60, "x2": x + 60, "y": y - m.top * .5, "t": 0.0, "T": .2, "c": "#fff", "tilt": rnd(-18, 18)})
+		puff(x, y - m.top * .5, 24, ["#b3203a", "#ff5b6b", "#5a0f22"], 110, 260, .7)
+		freeze = .14
+		impact = .06
+		return
 	if f.d.has("boss") and m.an.has("death"):
 		# 보스는 갈라지지 않고 새로 그린 쓰러짐을 재생하며, 바닥에 눕기 전부터 먼지처럼 흩어진다(사용자 요청 12/24)
 		falls.append({"k": f.k, "x": x, "y": y, "t": 0.0, "dust": 0.0})
@@ -414,6 +425,84 @@ func kill(e: Dictionary) -> void:
 		impact = .09
 		freeze = .14
 		cut = {"im": "cut1", "t": vt, "T": bt() * 3, "c": "#ff5b6b", "name": "단죄"}
+
+## 발도 QTE
+func qte_begin(t: float) -> void:
+	var b := bt()
+	qte.go = true
+	qte.t0 = vt
+	qte.b0 = int(ceil(t / b)) + QTE_LEAD
+	qte.keys = []
+	for i in range(QTE_N):
+		qte.keys.append(QTE_KEYS[int(rnd(0, QTE_KEYS.length() - .001))])
+	qte.i = 0
+	qte.res = []
+	cut = null # 마지막 악구의 이름 카드가 키 줄을 가리지 않게
+	hero.an = "iai_ready"
+	hero.t = vt
+
+func qte_press(k: String, t: float) -> void:
+	var target: float = (qte.b0 + qte.i) * bt()
+	var d := t - target
+	if d < -.3: # 너무 이른 입력(앞 키를 친 여운, 벤 순간 연타)은 무시
+		return
+	var gr: String = g.grade(d, 1.0)
+	if k != qte.keys[qte.i] or gr == "off":
+		qte_fail()
+		return
+	snd.note(k, t, gr)
+	qte.res.append(gr)
+	qte.i += 1
+	puff(hero.x + 10, GY - 30, 6, ["#fff3cf", KC[k]], 60, -30, .4)
+	if qte.i >= QTE_N:
+		var bonus := 0
+		for r in qte.res:
+			bonus += {"perfect": 1500, "great": 1000, "good": 600}[r]
+		g.score += bonus
+		fin = {"k": qte.k, "x": qte.x, "y": qte.y, "t": 0.0, "bonus": bonus, "click": false, "cut": false, "fell": false}
+		qte = {}
+		hero.an = "iai"
+		hero.t = vt
+
+func qte_fail() -> void:
+	# 놓치면 예전처럼 그 자리에서 쓰러진다(보너스 없음)
+	falls.append({"k": qte.k, "x": qte.x, "y": qte.y, "t": 0.0, "dust": 0.0})
+	flash = .4
+	impact = .09
+	cut = {"im": "cut1", "t": vt, "T": bt() * 3, "c": "#ff5b6b", "name": "단죄"}
+	snd.kill()
+	qte = {}
+	hero.an = "idle"
+	hero.t = vt - 9
+	_qte_done()
+
+## QTE가 끝나면(성공·실패) 미뤄 둔 판 끝 처리를 이어 간다
+func _qte_done() -> void:
+	if mode == "cleared":
+		snd.muffle(true)
+		endAt = vt
+
+func fin_step(dt: float) -> void:
+	fin.t += dt
+	var ft: float = fin.t
+	if ft >= .50 and not fin.click:
+		fin.click = true
+		snd.parry(st()) # 찰칵 — 납도
+	if ft >= 1.08 and not fin.cut:
+		fin.cut = true
+		trauma = .75 # 번쩍일 때는 화면을 뒤집지 않고 55% 어둡게(거합 v2 시간표)
+		snd.kill()
+		snd.weak(st())
+		cut = {"im": "cut1", "t": vt, "T": bt() * 3, "c": "#fff3cf", "name": FIN_NAME}
+		say("+%s" % num(fin.bonus), "#ffe27a")
+	if ft >= 2.21 and not fin.fell:
+		fin.fell = true
+		falls.append({"k": fin.k, "x": fin.x, "y": fin.y, "t": 0.0, "dust": 0.0, "F": FIN_FALL_F, "E": FIN_FALL_END})
+	if fin.fell and falls.is_empty():
+		fin = {}
+		if mode == "cleared":
+			snd.muffle(true)
+			endAt = vt - .9
 
 # ---------- 입력
 func set_full(on: bool) -> void:
@@ -482,6 +571,10 @@ func key(k: String, ts: int) -> void:
 		elif k == "Q":
 			pause(false)
 			to_title()
+		return
+	if (mode == "play" or mode == "cleared") and (qte.get("go", false) or not fin.is_empty()):
+		if qte.get("go", false) and k.length() == 1 and "WASDJK".contains(k):
+			qte_press(k, snd.time(ts) - cal)
 		return
 	if mode == "play" and k == " ":
 		g.guard_key(snd.time(ts) - cal)
@@ -912,6 +1005,15 @@ func actors(dt: float, t: float) -> void:
 		fr = 4 if a < .085 else 5
 	elif mode == "up" or (mode == "cleared" and vt - endAt > .8):
 		an = "idle"
+	# 발도: 준비(0.10 · 0.08 · 멈춤) → 발도(0.06 · 0.14) → 납도(0.30 · 찰칵 0.08 · 멈춤) — 장 사이 보간 없음
+	if qte.get("go", false):
+		var qa: float = vt - qte.t0
+		an = "iai_ready"
+		fr = 0.0 if qa < .10 else 1.0 if qa < .18 else 2.0
+	elif not fin.is_empty():
+		var ft: float = fin.t
+		an = "iai" if ft < .20 else "sheathe"
+		fr = (0.0 if ft < .06 else 1.0) if ft < .20 else 0.0 if ft < .50 else 1.0 if ft < .58 else 2.0
 	var hx: float = hero.x
 	var hy: float = GY + hero.y
 	var fl := false
@@ -1053,9 +1155,10 @@ func actors(dt: float, t: float) -> void:
 	for fa in falls:
 		var m: Dictionary = MAN[fa.k]
 		var n: int = m.an.death[1]
-		var dfr: float = minf(n - 1, fa.t / FALL_F)
-		var d0: float = (n - 3) * FALL_F
-		var keep: float = 1.0 - cl((fa.t - d0) / (3 * FALL_F + FALL_END))
+		var FF: float = fa.get("F", FALL_F)
+		var dfr: float = minf(n - 1, fa.t / FF)
+		var d0: float = (n - 3) * FF
+		var keep: float = 1.0 - cl((fa.t - d0) / (3 * FF + fa.get("E", FALL_END)))
 		w.use(null)
 		w.begin_path()
 		w.ellipse(fa.x, GY + 2, 24 * keep, 3 * keep, 0, 0, 7)
@@ -1064,6 +1167,24 @@ func actors(dt: float, t: float) -> void:
 		gc.a = keep
 		spr(w, fa.k, "death", dfr, fa.x, fa.y, true, {"mat": DISSOLVE, "col": gc})
 		w.use(null)
+	# 발도 QTE·연출 동안 보스는 벤 자리에서 비틀거린 채(hit 0) 서 있다
+	var stand: Dictionary = qte if not qte.is_empty() else fin if (not fin.is_empty() and not fin.fell) else {}
+	if not stand.is_empty():
+		w.use(null)
+		w.begin_path()
+		w.ellipse(stand.x, GY + 2, 24, 3, 0, 0, 7)
+		w.fill(Color(0, 0, 0, .35))
+		spr(w, stand.k, "hit", 0, stand.x, stand.y, true, {"mat": DISSOLVE, "col": Color(1, 1, 1, 1)})
+		w.use(null)
+	# 납도 뒤 정적 → 대각선 일자 참격(번쩍일 때 화면 55% 어둡게), 배우들보다 위
+	if not fin.is_empty() and fin.t >= 1.03 and fin.t < 1.62:
+		var ft: float = fin.t
+		var dk: float = .55 if ft < 1.31 else .55 * (1 - (ft - 1.31) / .31)
+		if ft >= 1.08:
+			w.fill_rect(-200, -200, 1200, 800, Color(0, 0, 0, dk))
+		if ft < 1.31:
+			var fi := 0 if ft < 1.08 else 1 if ft < 1.15 else 2 if ft < 1.22 else 3
+			w.image(I.iai_cut, fi * 480, 0, 480, 320, fin.x - 120, GY - 35 - 80, 240, 160, Color.WHITE)
 	# 베인 적: 반으로 갈라져 떨어진다
 	for s in slices:
 		var m: Dictionary = MAN[s.k]
@@ -1181,7 +1302,14 @@ func _frame(delta: float) -> void:
 			snd.swell(t)
 			puff(hero.x, GY - 20, 24, ["#ffe27a", "#fff"], 120, -40, .7)
 		lvl = g.level()
-	if mode == "cleared" and vt > endAt + 1.5:
+	if not qte.is_empty() and not paused and (mode == "play" or mode == "cleared"):
+		if not qte.go and (g.u == null):
+			qte_begin(t - cal)
+		elif qte.go and t - cal > (qte.b0 + qte.i) * bt() + g.wg() + .02:
+			qte_fail()
+	if not fin.is_empty() and not paused:
+		fin_step(dt)
+	if mode == "cleared" and vt > endAt + 1.5 and qte.is_empty() and fin.is_empty():
 		if g.stage >= 5:
 			mode = "win"
 			endAt = vt
@@ -1204,7 +1332,8 @@ func _frame(delta: float) -> void:
 			sel = 1
 			upAt = vt
 	var fight: bool = g != null and mode == "play" and g.here(t).size() > 0
-	speed += ((0.0 if (mode == "up" or mode == "dead" or mode == "win") else .4 if fight else 1.6) - speed) * minf(1, dt * 5)
+	var still: bool = mode == "up" or mode == "dead" or mode == "win" or not qte.is_empty() or not fin.is_empty() # 발도 동안은 멈춰 선다
+	speed += ((0.0 if still else .4 if fight else 1.6) - speed) * minf(1, dt * 5)
 	scroll += speed * 95 * dt
 	trauma = maxf(0, trauma - dt * 2.2)
 	flash = maxf(0, flash - dt * 4)
@@ -1227,14 +1356,14 @@ func _frame(delta: float) -> void:
 	for fa in falls:
 		# 흩어지는 동안 먼지를 날린다(사라지는 만큼)
 		var m: Dictionary = MAN[fa.k]
-		var d0: float = (m.an.death[1] - 3) * FALL_F
+		var d0: float = (m.an.death[1] - 3) * fa.get("F", FALL_F)
 		if fa.t > d0:
 			fa.dust += dt * 70
 			while fa.dust >= 1:
 				fa.dust -= 1
 				var cs: Array = ["#ffe9a0", "#f4ecd8", "#c9a94a"] if fa.k == "king" else ["#d6b8ff", "#f4ecd8", "#8a5cc8"]
 				puff(fa.x + rnd(-m.w * .35, m.w * .35), fa.y - rnd(4, m.top), 1, cs, 30, -50, rnd(.6, 1.2), 1.0)
-	falls = falls.filter(func(fa): fa.t += dt; return fa.t < MAN[fa.k].an.death[1] * FALL_F + FALL_END)
+	falls = falls.filter(func(fa): fa.t += dt; return fa.t < MAN[fa.k].an.death[1] * fa.get("F", FALL_F) + fa.get("E", FALL_END))
 	nums = nums.filter(func(n): n.t += dt; return n.t < .7)
 	X.begin()
 	w.begin()
@@ -1360,6 +1489,7 @@ func _draw_frame(dt: float, t: float) -> void:
 	if mode == "play" or mode == "cleared":
 		cutin()
 		hud(t)
+		qte_ui(t)
 		if mode == "play" and g.u == null:
 			lane(t - cal)
 			sheet(t)

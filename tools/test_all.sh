@@ -52,6 +52,7 @@ bot textbox1 fixed textbox stage=0 quit=70 && bot textbox2 fixed textbox stage=5
 mkdir -p "$T/cut"; bot cutshot fixed cutshot shots="$T/cut" && grep -q "CUTOK" "$T/cutshot.log" && ok "컷인 그림 8장" || ng "컷인 — $T/cutshot.log"
 for i in 0 1 2 3 4; do mkdir -p "$T/up$i"; bot up$i fixed golden toup textbox glass stage=$i "shots=$T/up$i" && grep -q "TEXTOK" "$T/up$i.log" && [ -s "$T/up$i/g_up.png" ] || { ng "강화 화면 글자 겹침 (스테이지 $((i+1))) — $T/up$i.log"; continue; }; ok "강화 화면 글자 겹침 없음 (스테이지 $((i+1)))"; done
 bot fall2 fixed fallcheck glass stage=2 quit=280 && bot fall5 fixed fallcheck glass stage=5 quit=280 && grep -q "FALLOK" "$T/fall2.log" && grep -q "FALLOK" "$T/fall5.log" && ok "보스 쓰러짐 (여왕·음양사)" || ng "보스 쓰러짐 — $T/fall2.log $T/fall5.log"
+bot fallx fixed fallcheck qtefail glass stage=2 quit=280 && grep -q "FALLOK" "$T/fallx.log" && ok "발도 QTE 실패하면 그냥 쓰러짐" || ng "발도 QTE 실패 — $T/fallx.log"
 bot focus focus quit=60 && grep -q "paused=true" "$T/focus.log" && ok "포커스 잃으면 쉼표" || ng "포커스 — $T/focus.log"
 bot calib calib quit=60 && grep -q "cal=+4[0-5]\|cal=+3[5-9]" "$T/calib.log" && ok "박자 맞추기 $(grep -o 'cal=[^ ]*' "$T/calib.log")" || ng "박자 맞추기 — $T/calib.log"
 bot touch touch touchpause quit=200 && grep -q "TOUCHOK" "$T/touch.log" && grep -q "TPAUSEOK" "$T/touch.log" && ok "터치" || ng "터치 — $T/touch.log"

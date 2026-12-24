@@ -10,6 +10,7 @@
 ##   fx           악구 26개 마무리 연출            ultfx     필살기 11종 (ULTOK)
 ##   winflow      엔딩 → 결과 → 새 판 (glass stage=5 와 함께, WINFLOWOK)
 ##   textbox      그린 글자 상자끼리 겹치는지(fixed와 함께, TEXTOK)
+##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름) — 없으면 맞게 친다
 ##   fallcheck    보스 쓰러짐 — 갈라지지 않고 쓰러져 흩어지고, 강화 화면·엔딩 전에 다 사라짐 (glass stage=2/5, FALLOK)
 ##   cutshot      컷인 그림 8장을 차례로 띄워 찍음(shots=폴더, CUTOK)
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
@@ -105,8 +106,11 @@ var fc_seen := 0
 var fc_bad: Array = []
 var fc_prev := ""
 var fc_how := ""
+var fc_fin := false # 발도 성공 연출을 봤는지
 func _fallcheck() -> void:
 	var md: String = m.mode
+	if not m.fin.is_empty():
+		fc_fin = true
 	if m.falls.size():
 		if fc_seen == 0:
 			fc_how = "필살기" if (m.g != null and m.g.u != null) else "베기"
@@ -120,8 +124,11 @@ func _fallcheck() -> void:
 	if md != fc_prev and (md == "up" or md == "win") and m.falls.size():
 		fc_bad.append("%s 화면인데 쓰러짐이 남음" % md)
 	if md != fc_prev and (md == "up" or md == "win"):
+		var want_fin: bool = not (A.has("qtefail") or A.has("qtemiss"))
+		if fc_fin != want_fin:
+			fc_bad.append("발도 성공 %s(기대 %s)" % [fc_fin, want_fin])
 		var ok: bool = fc_seen > 0 and fc_bad.is_empty()
-		report.append("보스 쓰러짐 %d(%s로 끝냄), 문제 %s %s" % [fc_seen, fc_how, str(fc_bad), "FALLOK" if ok else "FALLBAD"])
+		report.append("보스 쓰러짐 %d(%s로 끝냄, 발도 %s), 문제 %s %s" % [fc_seen, fc_how, "성공" if fc_fin else "실패", str(fc_bad), "FALLOK" if ok else "FALLBAD"])
 		_finish()
 	fc_prev = md
 
@@ -882,6 +889,16 @@ func _step() -> void:
 		for a in A:
 			if a.begins_with("stage="):
 				m.start_stage(int(a.substr(6)))
+	elif m.qte.get("go", false) and (m.mode == "play" or m.mode == "cleared"):
+		# 발도 QTE: 박자에 맞춰 나온 키를 친다(qtefail 틀린 키, qtemiss 안 누름)
+		var q: Dictionary = m.qte
+		var tq: float = m.st() - m.cal
+		var target: float = (q.b0 + q.i) * m.bt()
+		if not A.has("qtemiss") and tq >= target - .008:
+			var k: String = q.keys[q.i]
+			if A.has("qtefail"):
+				k = "K"
+			m.key(k, now())
 	elif m.mode == "play" and g != null:
 		if A.has("fx"):
 			_fx(g)

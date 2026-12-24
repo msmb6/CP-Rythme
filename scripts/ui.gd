@@ -17,7 +17,7 @@ const VY := 61.0
 const KI := "SADJKW"
 const KC := {"W": "#7dea8c", "A": "#74d8ff", "S": "#ff8a3d", "D": "#ffe04d", "J": "#f1e9f5", "K": "#ff4f7b", "L": "#ffe27a", "*": "#e9b3ff"}
 const MAN := {
-	"hero": {"w": 153, "h": 102, "ax": 44, "ay": 100, "top": 55, "an": {"idle": [0, 8], "run": [1, 8], "atk1": [2, 6], "atk2": [3, 6], "jump": [4, 2], "hit": [5, 4], "death": [6, 6]}, "sw": 306, "sh": 204},
+	"hero": {"w": 153, "h": 102, "ax": 44, "ay": 100, "top": 55, "an": {"idle": [0, 8], "run": [1, 8], "atk1": [2, 6], "atk2": [3, 6], "jump": [4, 2], "hit": [5, 4], "death": [6, 6], "iai_ready": [7, 3], "iai": [8, 2], "sheathe": [9, 3]}, "sw": 306, "sh": 204},
 	"goblin": {"w": 102, "h": 77, "ax": 45, "ay": 75, "top": 56, "an": {"idle": [0, 4], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}, "sw": 204, "sh": 154},
 	"eye": {"w": 106, "h": 61, "ax": 35, "ay": 59, "top": 47, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}, "sw": 212, "sh": 122},
 	"skull": {"w": 121, "h": 75, "ax": 62, "ay": 73, "top": 56, "an": {"idle": [0, 4], "run": [1, 4], "atk": [2, 8], "hit": [3, 4], "death": [4, 4], "guard": [5, 4]}, "sw": 242, "sh": 150},
@@ -45,6 +45,15 @@ var DISSOLVE: ShaderMaterial
 var falls: Array = [] # 보스 쓰러짐(먼지처럼 흩어짐)
 const FALL_F := .13 # 쓰러짐 한 장 시간(초)
 const FALL_END := .45 # 마지막 장 뒤 다 사라질 때까지(초)
+# 보스 마무리 발도 QTE (사용자 요청 12/24 19:59 · 거합 v2 그림, 시간표는 스프라이트 대화 README)
+const QTE_KEYS := "WASDJ" # 나오는 키
+const QTE_N := 4 # 누를 개수(한 박에 하나)
+const QTE_LEAD := 2 # 시작 뒤 몇 박 뒤부터
+const FIN_NAME := "월하일섬" # 성공했을 때 이름 카드
+const FIN_FALL_F := .32 # 발도로 벤 뒤 쓰러짐 한 장(초) — 사용자 12/24 20:24 "베고 나서 좀 더 뒤, 천천히"
+const FIN_FALL_END := .60
+var qte: Dictionary = {} # 보스를 벤 뒤 키 입력 중
+var fin: Dictionary = {} # 발도 성공 연출 중
 var IMPACT: ShaderMaterial
 var font: Font
 var cfg := ConfigFile.new()
@@ -523,7 +532,7 @@ func hud(t: float) -> void:
 		var z := 2.6 + maxf(0, 1 - q * 7) * 1.6
 		text(ultN.s, 240, 58, ultN.c, z, "center", "#f4ecd8" if ultN.dark else "#0b0a14")
 		text(("새 필살기!  " if ultN.nw else "") + ultN.how + "   %d / 11" % ultN.n, 240, 76, "#15101c" if ultN.dark else "#ffe27a" if ultN.nw else "#d9d2e6", .95, "center", "#f4ecd8" if ultN.dark else "#0b0a14")
-	if fmsg != null and g.u == null and vt - fmsg.t < .9 and not (cut != null and fmsg.get("big")):
+	if fmsg != null and g.u == null and vt - fmsg.t < .9 and not (cut != null and fmsg.get("big")) and not qte.get("go", false):
 		var q: float = (vt - fmsg.t) / .9
 		X.alpha = cl(3 - q * 3)
 		var big = fmsg.get("big")
@@ -554,6 +563,31 @@ func hud(t: float) -> void:
 		text("적의 색이 약점! 악보에서 같은 색을 골라 치세요", 164, 76, "#ffe9a8", .9, "center")
 	elif g.st.parry + g.st.hurt < 3 and g.strikes.any(func(s): return s.done == null) and cut == null:
 		text("아래 줄 붉은 표시가 칸에 들어오면 " + ("쳐내기 단추" if touch else "스페이스바"), 160, 76, "#ff9aa6", .9, "center")
+
+## 발도 QTE: 화면을 어둡게 하고 키 넷을 늘어놓는다. 지금 칠 키에는 박자에 맞춰 줄어드는 고리
+func qte_ui(t: float) -> void:
+	if qte.is_empty() or not qte.get("go", false):
+		return
+	var b := bt()
+	var a := cl((vt - qte.t0) / .25)
+	box(0, 0, W, H, "rgba(6,4,14,%.2f)" % (.45 * a))
+	text("발도", 240, 44, "#f4ecd8", 2.0, "center")
+	text("박자에 맞춰 차례로", 240, 60, "#d9d2e6", .9, "center")
+	var x0 := 240.0 - (QTE_N - 1) * 17
+	for i in range(QTE_N):
+		var x := x0 + i * 34
+		var k: String = qte.keys[i]
+		if i < qte.i:
+			keycap(k, x, 86, 1.7, .35)
+			text({"perfect": "완벽", "great": "좋음", "good": "보통"}[qte.res[i]], x, 110, "#ffe27a", .75, "center")
+		elif i == qte.i:
+			var d: float = (qte.b0 + i) * b - (t - cal)
+			keycap(k, x, 86, 1.9)
+			X.begin_path()
+			X.arc(x * S, 86 * S, (13 + maxf(0, d) / b * 16) * S, 0, 7)
+			X.stroke("#fff3cf", 1.5 * S)
+		else:
+			keycap(k, x, 86, 1.7, .7)
 
 func cutin() -> void:
 	if cut == null:

@@ -57,6 +57,8 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 
 글자를 바꿨는데 게임 글꼴에 없는 글자가 있으면(`python tests/font_check.py`가 알려 줌) `python tools/add_glyphs.py --auto` — 같은 Galmuri11 Bold 판에서 그 글자만 더 넣고 기존 글자 모양·폭이 그대로인지 확인한 뒤 덮어씁니다(원본 글꼴 받는 법은 스크립트가 알려 줌).
 
+보스 마무리 발도 QTE: 보스 체력을 다 깎으면 쓰러지지 않고 비틀거린 채 서 있고(필살기 중이면 필살기가 끝난 뒤), 두 박 뒤부터 한 박에 하나씩 키 4개(W·A·S·D·J 무작위)를 박자에 맞춰 누릅니다. 판정은 연주와 같고 틀린 키나 놓침은 실패. 성공하면 거합(주인공 시트 7~9줄 `iai_ready`·`iai`·`sheathe`, 스프라이트 대화의 거합 v2) → 찰칵 → 정적 → 대각선 참격(`art/iai_cut.png`) → 여운 → 천천히 쓰러짐(한 장 `FIN_FALL_F` 0.32초), 점수 보너스(완벽 1500·좋음 1000·보통 600)와 '월하일섬' 카드. 실패하면 예전처럼 '단죄' 카드와 함께 그 자리에서 쓰러짐. 키 개수·키·이름은 `scripts/ui.gd`의 `QTE_` 상수와 `FIN_NAME`. 확인: `bot fixed fallcheck glass stage=2`(성공) / `qtefail`·`qtemiss`(실패).
+
 보스가 죽을 때(여왕 `king`, 음양사 `sorcerer`): 일반 적처럼 반으로 갈라지지 않고 시트의 `death` 줄을 재생합니다. 한 장 `FALL_F`초(지금 0.13), 끝에서 세 장 앞부터 `shaders/dissolve.gdshader`로 한 점씩 흩어지고 마지막 장 뒤 `FALL_END`초(지금 0.45)에 다 사라집니다. 두 값은 `scripts/ui.gd`, 그리는 곳은 `scripts/main.gd`의 `falls`. 그래서 death 줄의 마지막 두세 장은 다 보이지 않습니다. death 장 수가 바뀌어도 MAN 표의 `an.death`만 맞으면 됩니다. 확인: `bot fixed fallcheck glass stage=2`(여왕)·`stage=5`(음양사) → FALLOK
 
 ## 시험용 자동 연주
