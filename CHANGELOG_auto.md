@@ -89,3 +89,4 @@
 | 66 | 139 | 시험만: `bot perf`에 'fall'(보스 쓰러지는 동안) 구간. 여왕 준비 최대 3.03ms, 음양사 3.57ms — 8ms 안. 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | 643f79d | `git revert 643f79d` |
 | 67 | 140 | 확인만: 지금 코드의 웹판을 Chrome(WebGL2)에서 띄워 셰이더 오류 0, 적 테두리 그려짐. 바꾼 파일 없음 | TODO.md | 7e1dbac | `git revert 7e1dbac` |
 | 68 | 141 | 시험만: 보스를 필살기로 끝낼 때도 쓰러짐이 이어지고 사라지는 것 확인(여왕·음양사 FALLOK, 화면 확인). fallcheck 보고에 베기/필살기 구분. 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | 46ce291 | `git revert 46ce291` |
+| 69 | 142 | 문서만: README '그림 바꾸기'에 보스 쓰러짐(death 줄, FALL_F·FALL_END, dissolve, fallcheck), 프로젝트 문서 '달베는가락-godot판' 갱신 | README.md, TODO.md | eda6381 | `git revert eda6381` |
