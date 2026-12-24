@@ -38,8 +38,14 @@ jobs:
       - name: 웹판 내보내기
         run: |
           mkdir -p build/web
-          ./godot --headless --path . --import || true
-          ./godot --headless --path . --export-release "Web" build/web/index.html
+          ./godot --headless --path . --import 2>&1 | tee import.log || true
+          # 스크립트에 오류가 있어도 pck는 만들어지므로, 오류가 보이면 배포하지 않는다
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" import.log; then echo "스크립트 오류 — 배포 중단"; exit 1; fi
+          # 15초 자동 연주로 실행 중 오류 확인
+          ./godot --headless --path . --audio-driver Dummy -- bot quit=15 2>&1 | tee run.log
+          if grep -E "SCRIPT ERROR" run.log; then echo "실행 중 스크립트 오류 — 배포 중단"; exit 1; fi
+          ./godot --headless --path . --export-release "Web" build/web/index.html 2>&1 | tee export.log
+          if grep -E "SCRIPT ERROR|ERROR:" export.log; then echo "내보내기 오류 — 배포 중단"; exit 1; fi
           ls -la build/web
       - uses: actions/upload-pages-artifact@v3
         with:

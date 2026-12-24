@@ -56,6 +56,11 @@ else
   echo "SKIP  효과음 박자 (실제 오디오 장치가 없음)"
 fi
 mkdir -p "$T/play"; bot play shots="$T/play" quit=120 && ok "자동 연주 2분" || ng "자동 연주 — $T/play.log"
+# 웹 내보내기(웹 템플릿이 설치돼 있을 때만): 오류 없이 파일이 다 나오는지, 크기
+mkdir -p "$T/web"
+if timeout 300 "$G" --headless --path . --export-release "Web" "$T/web/index.html" > "$T/web.log" 2>&1 && ! grep -q "ERROR:" "$T/web.log" && [ -s "$T/web/index.wasm" ] && [ -s "$T/web/index.pck" ] && [ -s "$T/web/index.js" ]; then
+  ok "웹 내보내기 (pck $(du -m "$T/web/index.pck" | cut -f1)MB, wasm $(du -m "$T/web/index.wasm" | cut -f1)MB)"
+elif grep -q "No export template found\|template" "$T/web.log"; then echo "SKIP  웹 내보내기 (웹 내보내기 템플릿이 없음)"; else ng "웹 내보내기 — $T/web.log"; fi
 [ -n "$SAVE" ] && cp "$T/save_backup.cfg" "$SAVE"
 echo "실패 $fail  (기록: $T)"
 exit $fail

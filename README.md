@@ -1,5 +1,7 @@
 # 달 베는 가락 — Godot 판
 
+**웹에서 바로 하기: https://msmb6.github.io/CP-Rythme/** (`main`에 올리면 GitHub Actions가 1분쯤 뒤 자동으로 다시 올림)
+
 > **빠른 시작**
 > 1. Godot 4.8 → 가져오기 → 이 폴더의 `project.godot` → F5
 > 2. W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 · SPACE 쳐내기 · ESC 쉼표 · F11 전체 화면
