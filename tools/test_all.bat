@@ -38,6 +38,8 @@ call :run tbuttons tbuttons quit=40
 call :has "%T%\tbuttons.log" "TBOK" "터치 단추 8개"
 call :run dare dare quit=110
 call :has "%T%\dare.log" "DAREOK" "달의 시험"
+call :run winflow winflow glass stage=5 fixed quit=280
+call :has "%T%\winflow.log" "WINFLOWOK" "엔딩 → 결과 → 새 판"
 call :run keys keys quit=50
 call :has "%T%\keys.log" "KEYSOK" "키 입력(한글 입력기 등)"
 rem 화면 회귀 그림: 고정 시계로 네 가지를 찍고 Godot로 기준 그림과 비교

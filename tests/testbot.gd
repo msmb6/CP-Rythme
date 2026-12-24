@@ -8,6 +8,7 @@
 ##   log          매초 상태 출력
 ## 시험 (REPORT 줄로 결과를 찍는다. 영문 표시는 test_all.bat 판정용)
 ##   fx           악구 26개 마무리 연출            ultfx     필살기 11종 (ULTOK)
+##   winflow      엔딩 → 결과 → 새 판 (glass stage=5 와 함께, WINFLOWOK)
 ##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만) — tests/golden_check.sh
 ##   flow         화면 흐름 12가지 (FLOWFAIL=0)    title2    처음 화면 N/E/C (FLOWFAIL=0)
 ##   clock        곡 전환 20회 시계 (bad=0)        pause     쉼표 전후 판정 (pausefull: 쉼표 중 F11·창 크기)
@@ -610,8 +611,23 @@ func _keys_play() -> void:
 		report.append("같은 프레임 W·J: 판정 %d개, W 뒤 후보 %d개 → J 뒤 %s %s" % [n1 - n0, first.size(), "악구 이어짐" if g.phrase != null and g.phrase.n == 2 else "끊김/다른 처리", "KEYSOK" if n1 - n0 == 2 else "FAIL"])
 		_finish()
 
+## 엔딩까지 깬 뒤: 깸 → 엔딩 영상 → 결과 화면 → J → 새 판(1스테이지, 점수 0). 화면 차례를 기록해 맞는지 본다
+var wf_seq: Array = []
+func _winflow() -> void:
+	var md: String = m.mode + ("(엔딩)" if m.mode == "open" and m.film == 1 else "")
+	if wf_seq.is_empty() or wf_seq[-1] != md:
+		wf_seq.append(md)
+		report.append("화면: %s (st=%.1f)" % [md, sim])
+	var j: int = wf_seq.find("open(엔딩)")
+	if j >= 0 and m.mode == "play" and m.g != null and m.g.stage == 0 and wf_seq.size() > j + 2:
+		var ok: bool = wf_seq[j - 1] in ["win", "cleared"] and wf_seq[j + 1] == "win" and m.g.score == 0 and m.g.st.songs == 0
+		report.append("엔딩 흐름 %s → %s" % [" → ".join(wf_seq.slice(maxi(0, j - 2))), "WINFLOWOK" if ok else "WINFLOWBAD"])
+		_finish()
+
 func _step() -> void:
 	var g = m.g
+	if A.has("winflow"):
+		_winflow()
 	if A.has("keys") and (m.mode == "title" or m.mode == "play"):
 		if keys_phase == 0:
 			_keys_test()
