@@ -55,6 +55,8 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 5. 화면이 바뀌었으니 회귀 그림을 새로 찍습니다: `sh tests/golden_check.sh <godot> update`
 6. 웹 링크 미리보기 그림 `web/og.jpg`도 새 처음 화면으로 바꿉니다
 
+글자를 바꿨는데 게임 글꼴에 없는 글자가 있으면(`python tests/font_check.py`가 알려 줌) `python tools/add_glyphs.py --auto` — 같은 Galmuri11 Bold 판에서 그 글자만 더 넣고 기존 글자 모양·폭이 그대로인지 확인한 뒤 덮어씁니다(원본 글꼴 받는 법은 스크립트가 알려 줌).
+
 보스가 죽을 때(여왕 `king`, 음양사 `sorcerer`): 일반 적처럼 반으로 갈라지지 않고 시트의 `death` 줄을 재생합니다. 한 장 `FALL_F`초(지금 0.13), 끝에서 세 장 앞부터 `shaders/dissolve.gdshader`로 한 점씩 흩어지고 마지막 장 뒤 `FALL_END`초(지금 0.45)에 다 사라집니다. 두 값은 `scripts/ui.gd`, 그리는 곳은 `scripts/main.gd`의 `falls`. 그래서 death 줄의 마지막 두세 장은 다 보이지 않습니다. death 장 수가 바뀌어도 MAN 표의 `an.death`만 맞으면 됩니다. 확인: `bot fixed fallcheck glass stage=2`(여왕)·`stage=5`(음양사) → FALLOK
 
 ## 시험용 자동 연주
