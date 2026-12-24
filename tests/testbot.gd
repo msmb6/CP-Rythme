@@ -18,7 +18,7 @@
 ##   keys         한글 입력기·Shift·Ctrl·같은 프레임 두 키 (KEYSOK)
 ##   dare         달의 시험 (DAREOK)               save1/save2  저장 유지 (두 번 실행)
 ##   full         F11 전체 화면                    resize    창 크기 4가지 터치 좌표
-##   sync         효과음 박자 녹음 — tests/sync_analyze.py 로 분석(실제 오디오 장치 필요)
+##   sync         효과음 박자 녹음 — tests/sync_analyze.py 로 분석(실제 오디오 장치 필요, syncafter=초: 곡이 돈 뒤에)
 ##   voices       효과음 동시 재생 수·끊긴 소리    perf      프레임 준비 시간·그리기 항목
 ##   first        첫 25초 프레임 준비 최대          soak      긴 연주 중 메모리·예약 큐
 ##   startup      시작 시간                        boottime  곡·효과음 불러오기 시간
@@ -194,7 +194,12 @@ func _sync() -> void:
 	var snd = m.snd
 	var bar: float = 4 * 60.0 / 112.0
 	if not sync_on:
+		# syncafter=초: 곡이 그만큼 돈 뒤에 녹음을 시작한다(곡이 여러 번 돈 뒤에도 박자가 맞는지)
+		for a in A:
+			if a.begins_with("syncafter=") and snd.now_song() < float(a.substr(10)):
+				return
 		sync_on = true
+		report.append("녹음 시작: 곡 시각 %.1f초" % snd.now_song())
 		snd.muffle(false)
 		snd.lp_t = 20000
 		snd.lp = 20000
