@@ -91,3 +91,4 @@
 | 68 | 141 | 시험만: 보스를 필살기로 끝낼 때도 쓰러짐이 이어지고 사라지는 것 확인(여왕·음양사 FALLOK, 화면 확인). fallcheck 보고에 베기/필살기 구분. 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | 46ce291 | `git revert 46ce291` |
 | 69 | 142 | 문서만: README '그림 바꾸기'에 보스 쓰러짐(death 줄, FALL_F·FALL_END, dissolve, fallcheck), 프로젝트 문서 '달베는가락-godot판' 갱신 | README.md, TODO.md | eda6381 | `git revert eda6381` |
 | 70 | 143 | 도구: `tools/add_glyphs.py` — 게임 글꼴에 없는 글자를 같은 Galmuri11 Bold 판에서 더 넣음(기존 글자 모양·폭이 같을 때만 덮어씀, `--auto`는 게임 문자열에서 찾음). font_check가 없는 글자를 찾으면 이 명령을 알려 줌. 글꼴 파일은 그대로 | `tools/add_glyphs.py`, `tests/font_check.py`, README.md, TODO.md | a16cdc1 | `git revert a16cdc1` |
+| 71 | 144 | 전달만: D드라이브에 `달베는가락_godot_v11_1_코드그림.zip`(지금 판 통째, 소리 빼고)과 `풀기_순서.txt`(v11_1 + v5_2_소리 두 개를 같은 폴더에, git은 auto-work 브랜치). 풀어서 가져오기·실행 오류 0 확인. 게임 코드 변경 없음 | TODO.md | 5cf096c | `git revert 5cf096c` |
