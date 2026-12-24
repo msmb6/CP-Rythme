@@ -28,9 +28,16 @@ jobs:
         run: |
           base=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
           wget -q "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          wget -q "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          # 받은 파일이 공식 4.8-stable과 같은지 확인(값은 공식 SHA512-SUMS.txt). 다르면 멈춘다
+          cat > sums.txt <<'SUMS'
+          3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b  Godot_v4.8-stable_linux.x86_64.zip
+          1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307  Godot_v4.8-stable_export_templates.tpz
+          SUMS
+          sed -i 's/^ *//' sums.txt
+          sha512sum -c sums.txt
           unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
           mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
-          wget -q "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           t=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
           mkdir -p "$t"
           unzip -q -j "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" templates/web_nothreads_release.zip templates/web_nothreads_debug.zip templates/version.txt -d "$t"
