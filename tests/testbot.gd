@@ -17,6 +17,7 @@
 ##   cutshot      컷인 그림 8장을 차례로 띄워 찍음(shots=폴더, CUTOK)
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
 ##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만, goldend 처음 화면·컷인·발도·엔딩, goldfail 발도 실패 '단죄'까지, toup 스테이지 끝 강화 화면까지 가서 g_up 찍고 끝냄) — tests/golden_check.sh
+##   finresize    먹 화면 동안 창 크기·세로 창·F11 (shots=폴더에 fr_big·fr_tall·fr_back)
 ##   finshots     발도 장면 넷(iai_qte·iai_ink·iai_back·iai_fail)을 shots=폴더에    noshake 흔들림 끔    noguide 추천 음표 끔
 ##   flow         화면 흐름 12가지 (FLOWFAIL=0)    title2    처음 화면 N/E/C (FLOWFAIL=0)
 ##   clock        곡 전환 20회 시계 (bad=0)        pause     쉼표 전후 판정 (pausefull: 쉼표 중 F11·창 크기, liveresize: 연주 중 창 크기 LIVEOK)
@@ -207,6 +208,33 @@ func _fallcheck() -> void:
 		_finish()
 	fc_prev = md
 
+## finresize: 먹 화면 동안 창 크기 1600×900 → 세로 800×1000 → F11 두 번 → 되돌림. 찍은 그림으로 먹 화면이 창을 꽉 채우는지 본다 (shots=폴더)
+var fr_i := 0
+var fr_w0 := Vector2i.ZERO
+func _finresize() -> void:
+	if m.fin.is_empty():
+		return
+	var ft: float = m.fin.t - m.FIN_CUT
+	var steps := [[.20, "big"], [.30, "shot_big"], [.42, "tall"], [.52, "shot_tall"], [.62, "f11"], [.74, "back"], [.82, "shot_back"]]
+	if fr_i >= steps.size() or ft < steps[fr_i][0]:
+		return
+	var st: String = steps[fr_i][1]
+	fr_i += 1
+	match st:
+		"big":
+			fr_w0 = get_window().size
+			get_window().size = Vector2i(1600, 900)
+		"tall":
+			get_window().size = Vector2i(800, 1000)
+		"f11":
+			m.key("F11", now())
+			m.key("F11", now())
+		"back":
+			get_window().size = fr_w0
+		_:
+			_shot_go("fr_" + st.substr(5))
+	report.append("먹 화면 %.2f초에 %s (창 %s)" % [ft, st, get_window().size])
+
 ## 발도 장면을 정해진 순간에 찍는다: <접두어>_qte(첫 키를 친 뒤), _ink(먹 화면이 어긋난 채), _back(돌아선 뒷모습, 보스는 서 있음), _fail(실패 '단죄' 카드)
 var iai_shot := {}
 func _iai_shots(pre: String) -> void:
@@ -282,6 +310,8 @@ func _process(delta: float) -> void:
 	sim += delta
 	if A.has("finshots"):
 		_iai_shots("iai")
+	if A.has("finresize"):
+		_finresize()
 	if A.has("fallcheck"):
 		_fallcheck()
 	if A.has("golden"):
