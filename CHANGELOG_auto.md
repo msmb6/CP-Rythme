@@ -100,3 +100,4 @@
 | 76 | 146 | **고침**: 발도 도중 쉼표에서 Q(처음 화면)로 나가면 qte·fin이 남아 있었다(연출 중이었다면 처음 화면에서도 연출 시계가 돌아 찰칵·베는 소리가 날 수 있었음). `to_title()`에서 qte·fin·falls를 비운다. R(처음부터)은 원래 new_run이 비워서 문제없었음. 시험 모드 `qtequit`(QTE 중 Q, `late` 연출 중 Q, `retry` 연출 중 R): 고치기 전 QTEQUITBAD, 고친 뒤 세 경우 QTEQUITOK, flow 시험 그대로 | `scripts/main.gd`, `tests/testbot.gd`, `tools/test_all.sh`, `tools/test_all.bat`, TODO.md | 1fb7df6 | `git revert 1fb7df6` |
 | 77 | 147 | 시험만: 쉬움·흔들림 끔·추천 음표 끔에서 여왕 발도 성공·실패 6판 모두 FALLOK. 흔들림 끔이면 먹 화면의 어긋남·흔들림이 0인 것을 두 장 비교로 확인. 시험 옵션 `noshake`·`noguide`(처음 화면에서 설정), `finshots`(발도 장면 iai_qte·iai_ink·iai_back·iai_fail을 shots=폴더에) 추가. 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | d9b8814 | `git revert d9b8814` |
 | 78 | 148 | 확인만: 달의 시험 깊이 1·2에서 여왕·음양사 발도 성공 네 판 모두 FALLOK, 오류 0. 바꾼 게임 파일 없음 | TODO.md |  | `git revert ` |
+| 78 | 148 | 확인만: 달의 시험 깊이 1·2에서 여왕·음양사 발도 성공 네 판 모두 FALLOK, 오류 0. 바꾼 게임 파일 없음 | TODO.md | 4049da7 | `git revert 4049da7` |
