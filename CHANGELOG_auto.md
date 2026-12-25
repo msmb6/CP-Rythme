@@ -118,3 +118,4 @@
 | 92 | 173 | 문서만: CHANGELOG 머리 '한눈에 보기'에 62~91(문서·도구, 확인만 분류 추가) | CHANGELOG_auto.md, TODO.md | 509561b | `git revert 509561b` |
 | 93 | 161 | 시험만: 발도 검격 시트(iai_cut.png) 칸 검사 — space_cut이 쓰는 칸이 시트 안에 있고 비지 않았는지, 뒷모습 turn 칸이 비지 않았는지(MAN 표 밖이라 시트 검사가 보지 않던 것). 빠른 시험에. 게임 코드 변경 없음 | `tests/sprites/iai_cut_check.py`, `tools/test_all.sh`, TODO.md | 0d14dcd | `git revert 0d14dcd` |
 | 94 | 162 | 시험만: Windows·리눅스 시험 묶음이 같은 시험을 하는지 대조하는 검사(tests/bat_parity.py). 맞추면서 Windows에 박자 맞추기·저장 유지 시험을, 리눅스 전체 모드에 키 입력(한글 입력기 등) 시험을 더함. 게임 코드 변경 없음 | `tests/bat_parity.py`, `tools/test_all.sh`, `tools/test_all.bat`, TODO.md | 8e8e7d0 | `git revert 8e8e7d0` |
+| 95 | 170 | 글꼴 Galmuri의 SIL OFL 1.1 라이선스 전문(font/OFL.txt)을 넣고 게임 묶음(pck)에 함께 들어가게 함 — 전에는 글꼴만 들어가고 라이선스 문구가 없었다. README 출처 절 | `font/OFL.txt`, `export_presets.cfg`, README.md, TODO.md | fd5d596 | `git revert fd5d596` |
