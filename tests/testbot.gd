@@ -134,6 +134,7 @@ var fc_how := ""
 var fc_fin := false # 발도 성공 연출을 봤는지
 var fc_s0 := -1 # QTE가 시작될 때 점수
 var fc_bonus := -1 # 발도 보너스
+var fc_snd := {} # 발도 소리를 부른 연출 시각
 ## qtequit: 발도 도중(QTE 한 키 뒤, retry면 발도 연출 중) 쉼표 → Q(retry면 R). 처음 화면·새 판에 qte·fin·falls가 남지 않아야 한다 (QTEQUITOK)
 var qq_state := 0
 var qq_t := 0.0
@@ -213,6 +214,11 @@ func _fallcheck() -> void:
 		fc_fin = true
 		if fc_bonus < 0:
 			fc_bonus = int(m.fin.bonus)
+		# 발도 소리를 부르는 순간(연출 시계 fin.t): 찰칵(납도)·베는 소리
+		if m.fin.get("click", false) and not fc_snd.has("click"):
+			fc_snd.click = m.fin.t
+		if m.fin.get("cut", false) and not fc_snd.has("cut"):
+			fc_snd.cut = m.fin.t
 	if m.falls.size():
 		if fc_how == "":
 			fc_how = "필살기" if (m.g != null and m.g.u != null) else "베기"
@@ -233,6 +239,9 @@ func _fallcheck() -> void:
 			if md == "win" and int(m.sget("best", 0)) < int(m.g.score):
 				fc_bad.append("최고 점수 %d < 점수 %d" % [int(m.sget("best", 0)), int(m.g.score)])
 			report.append("발도 보너스 %d, QTE 전 점수 %d → %s 화면 점수 %d, 최고 점수 %d" % [fc_bonus, fc_s0, md, int(m.g.score), int(m.sget("best", 0))])
+			if fc_snd.size() == 2:
+				# fin_step은 프레임마다 문턱을 넘었는지 보므로 소리는 문턱보다 한 프레임 안에서 늦게 불린다
+				report.append("발도 소리 부른 시각: 찰칵 %.3f초(문턱 0.39), 베는 소리 %.3f초(문턱 %.2f) — 늦음 %.1f·%.1fms" % [fc_snd.click, fc_snd.cut, m.FIN_CUT, (fc_snd.click - .39) * 1000, (fc_snd.cut - m.FIN_CUT) * 1000])
 		var want_fin: bool = not (A.has("qtefail") or A.has("qtemiss"))
 		if fc_fin != want_fin:
 			fc_bad.append("발도 성공 %s(기대 %s)" % [fc_fin, want_fin])
