@@ -121,3 +121,4 @@
 | 95 | 170 | 글꼴 Galmuri의 SIL OFL 1.1 라이선스 전문(font/OFL.txt)을 넣고 게임 묶음(pck)에 함께 들어가게 함 — 전에는 글꼴만 들어가고 라이선스 문구가 없었다. README 출처 절 | `font/OFL.txt`, `export_presets.cfg`, README.md, TODO.md | fd5d596 | `git revert fd5d596` |
 | 96 | 171 | 출처·라이선스: `CREDITS.md`(글꼴·엔진·그림·소리·원본) + `licenses/godot_engine.txt`(이 Godot 판에서 뽑은 MIT 고지와 FreeType·HarfBuzz 등 구성 요소 108개의 저작권·라이선스 전문). 내보낸 게임 묶음(pck) 안에 함께 들어가고, 웹판 배포 작업이 사이트에도 올리도록 deploy-web.yml에 한 줄(배포는 하지 않음). 170번과 같은 커밋에 들어가서 되돌리면 170번도 함께 되돌아감 | `CREDITS.md`, `licenses/godot_engine.txt`, `.github/workflows/deploy-web.yml`, `export_presets.cfg` | fd5d596 | `git revert fd5d596` (170번과 함께) |
 | 97 | 166 | 확인만: 웹 내보내기 묶음에 .bak 파일·시험·작업 문서가 들어가지 않고, 출처·라이선스 파일은 들어감. 바꾼 파일 없음 | TODO.md | 85fa1ab | `git revert 85fa1ab` |
+| 98 | 174 | 문서만: 프로젝트 문서 '달베는가락-godot판'을 지금 상태로(발도 v11·먹 검격, 2차 백업, 2차에서 고친 곳과 스프라이트 대화가 알아야 할 점, 시험) | 프로젝트 문서(claude/달베는가락-godot판.md), TODO.md | 2829201 | `git revert 2829201` |
