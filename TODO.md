@@ -427,7 +427,8 @@
 ### 5순위 — 출처·문서
 170. [x] 글꼴 라이선스 — 근거: Galmuri(SIL OFL 1.1)를 게임과 웹판에 넣어 배포하는데 프로젝트에 라이선스 문구가 없다 — 완료 기준: font/OFL.txt(원본 패키지의 라이선스 그대로), README에 출처
    — 결과: font/OFL.txt = Galmuri 2.40.3 패키지의 ofl.md 그대로(© 2019–2025 Lee Minseo, 예약 글꼴 이름 없음 — 일부만 넣은 글꼴도 이름 Galmuri 그대로 써도 됨). 내보내기 설정 include_filter에 넣어 pck 안에 함께 들어감(웹 내보내기로 확인). README '출처와 라이선스' 절
-171. [ ] CREDITS(게임 폴더용) — 글꼴·엔진(Godot MIT 고지)·그림·소리 출처 — 근거: 게임 폴더에 출처 파일이 없다(D드라이브 CREDITS.md는 HTML판 기준) — 완료 기준: 실제 들어간 것과 맞음, 내보낸 게임 폴더·웹판에서 볼 수 있음
+171. [x] CREDITS(게임 폴더용) — 글꼴·엔진(Godot MIT 고지)·그림·소리 출처 — 근거: 게임 폴더에 출처 파일이 없다(D드라이브 CREDITS.md는 HTML판 기준) — 완료 기준: 실제 들어간 것과 맞음, 내보낸 게임 폴더·웹판에서 볼 수 있음
+   — 결과: CREDITS.md(글꼴·엔진·그림·소리·원본 출처), licenses/godot_engine.txt(이 Godot 4.8 판에서 Engine.get_license_text·get_copyright_info·get_license_info로 뽑은 MIT 고지와 구성 요소 108개의 저작권·라이선스 전문, 96KB). 내보내기 include_filter로 pck 안에(웹 내보내기로 CREDITS.md·font/OFL.txt·licenses/godot_engine.txt 들어감 확인), 웹판 배포 작업(deploy-web.yml)에서 사이트에도 복사(배포는 하지 않음). 170번과 같은 커밋 fd5d596에 함께 들어감
 172. [x] README 발도 절을 지금(거합 v11 + 먹 검격 + 뒷모습 v15)으로 — 근거: README는 거합 v2 순서(참격 4장)로 적혀 있다
    — 결과: README '그림 바꾸기' 절의 발도 설명을 거합 v11 + 먹 검격 + 뒷모습 v15 순서로 다시 씀(성공·실패·값의 위치·스프라이트 대화 스크립트가 고치는 곳·확인 명령·영상 만들기). '시험' 절의 빠른 시험(약 11분, 발도 한 판), 회귀 그림 38장, 전체 모드의 발도 시험 목록도 맞춤
 173. [x] CHANGELOG 한눈에 보기에 62~74(그리고 75번부터)
