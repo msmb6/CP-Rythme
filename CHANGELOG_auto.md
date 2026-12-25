@@ -130,3 +130,4 @@
 | 98 | 174 | 문서만: 프로젝트 문서 '달베는가락-godot판'을 지금 상태로(발도 v11·먹 검격, 2차 백업, 2차에서 고친 곳과 스프라이트 대화가 알아야 할 점, 시험) | 프로젝트 문서(claude/달베는가락-godot판.md), TODO.md | 2829201 | `git revert 2829201` |
 | 99 | 175 | 문서만: 72~74 되돌리기를 사본에서 해 보고 CHANGELOG 머리에 방법을 적음 — 74번은 그대로, 73번은 88·74·73번 차례로(기록 문서는 빼고 되돌리는 명령), 72번은 말로 요청 | CHANGELOG_auto.md, TODO.md | 92572f5 | `git revert 92572f5` |
 | 100 | 176 | 확인만: 2차 시작 전 백업으로 되살리는 두 방법(zip 풀기, git 기록)을 실제로 해서 실행됨을 확인 — 절차는 CHANGELOG 머리와 백업 폴더의 되살리는_법.txt | TODO.md | c86ff7e | `git revert c86ff7e` |
+| 101 | 160 | 시험만: GDScript 경고 검사 도구(tests/warn_check.sh) — 게임 스크립트 경고 0. 시험 봇의 경고 하나(키 입력 시험의 정수 → Key)를 고침. 전체 시험에 넣음. 게임 코드 변경 없음 | `tests/warn_check.sh`, `tests/testbot.gd`, `tools/test_all.sh`, TODO.md | 4fe8222 | `git revert 4fe8222` |
