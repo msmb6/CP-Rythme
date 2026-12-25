@@ -829,56 +829,30 @@ func world(_dt: float, t: float) -> void:
 		w.image(bg, 0, 0, bg.get_width(), bg.get_height(), -jr(32 - 32 * cos(scroll * .0011)), -26, bg.get_width(), bg.get_height())
 	w.set_transform(2, 0, 0, 2, -VX * 2, -VY * 2)
 	var pal: Array = [["#0c2a3a", "#071722", "#04101a"], ["#3a1220", "#22091a", "#12060f"], ["#2a1a52", "#170f38", "#0c0822"], ["#1b3f42", "#0d2226", "#071517"], ["#14262c", "#0a1418", "#050b0e"], ["#22123f", "#120926", "#080414"]][bi]
-	var kd: int = [0, 1, 2, 0, 3, 3][bi]
-	# 가까운 층: 기둥·등롱은 박자에 맞춰 밝아진다
+	# 가까운 층(소품 도트 — sprites_auto/소품): 뒤 소품은 스테이지마다 5가지, 등롱은 박자에 맞춰 밝아진다
 	if not ult_on:
+		var pt: Texture2D = I["prop%d" % bi]
+		var pw := pt.get_width() / 5.0
+		var pth := float(pt.get_height())
 		for i in range(9):
-			var sp := 74.0
-			var x := fposmod(i * sp - scroll * .35, 9 * sp) - 60
-			var h := 34.0 + ((i * 37) % 5) * 9
-			if kd == 3:
-				w.fill_rect(x - 5, GY - h - 18, 13, h + 18, pal[0])
-				w.fill_rect(x - 8, GY - h - 20, 19, 4, pal[0])
-				w.fill_rect(x - 8, GY - 4, 19, 4, pal[0])
-			elif bi == 3:
-				for q in range(4):
-					w.begin_path()
-					w.move_to(x - 16 + q * 3, GY - q * 15)
-					w.line_to(x + 3, GY - 26 - q * 15)
-					w.line_to(x + 22 - q * 3, GY - q * 15)
-					w.fill(pal[0])
-			elif kd == 0:
-				w.fill_rect(x, GY - h - 50, 4, h + 50, pal[0])
-				w.fill_rect(x + 9, GY - h - 24, 3, h + 24, pal[0])
-			elif kd == 1:
-				w.fill_rect(x - 14, GY - h + 12, 34, h, pal[0])
-				w.begin_path()
-				w.move_to(x - 22, GY - h + 13)
-				w.line_to(x + 3, GY - h - 4)
-				w.line_to(x + 28, GY - h + 13)
-				w.fill(pal[0])
-			else:
-				w.begin_path()
-				w.ellipse(x, GY + 6, 46, 16 + (i % 3) * 8, 0, 0, 7)
-				w.fill(pal[0])
+			var x := roundf(fposmod(i * 74.0 - scroll * .35, 666.0) - 60)
+			w.image(pt, ((i * 37) % 5) * pw, 0, pw, pth, x + 3 - pw / 2, GY - pth, pw, pth)
+	var lk := 2 if bi == 4 else (1 if bi % 3 == 2 else 0) # 등롱 종류: 따뜻한 빛, 보랏빛, 성의 화로
+	var gk := (3 if lk == 1 else 0) + (2 if beat > .55 else (1 if beat > .2 else 0))
 	for i in range(5):
-		var x := fposmod(i * 140 - scroll * .7, 700) - 60
-		w.fill_rect(x - 1, GY - 44, 3, 46, pal[1])
-		w.fill_rect(x - 8, GY - 46, 17, 3, pal[1])
-		w.begin_path()
-		w.arc(x + 1, GY - 35, 12 + beat * 5, 0, 7)
-		w.fill(Gfx.rgba(255, 170 if bi % 3 == 2 else 190, 255 if bi % 3 == 2 else 110, .1 + beat * .22 + lv * .02))
-		w.fill_rect(x - 3, GY - 41, 8, 10, "#f0c8ff" if bi % 3 == 2 else "#ffd98a")
-		w.fill_rect(x - 3, GY - 42, 8, 2, "#b5432e")
-		w.fill_rect(x - 3, GY - 32, 8, 2, "#b5432e")
+		var x := roundf((fposmod(i * 140 - scroll * .7, 700) - 60) * 2) / 2
+		w.alpha = minf(1, .5 + beat * .5 + lv * .04)
+		w.image(I["glow"], gk * 44, 0, 44, 44, x - 21, GY - (60 if lk == 2 else 54), 44, 44)
+		w.alpha = 1
+		w.image(I["lantern"], lk * 48, 0, 48, 96, x - 11, GY - 48, 24, 48)
 	w.fill_rect(0, GY, W, H - GY, pal[1])
 	w.fill_rect(0, GY, W, 2, ["#2f6a6a", "#8a3b2c", "#6a55b8", "#4b8580", "#a85a2c", "#b04dff"][bi])
 	for i in range(40):
 		var x := fposmod(i * 29 - scroll, 1160) - 60
 		var c = pal[0] if i % 3 else pal[2]
 		w.fill_rect(x, GY + 3 + (i * 7) % 9, 12 + (i % 4) * 5, 1, c)
-		if bi == 0 and i % 2:
-			w.fill_rect(x, GY - 4, 1, 4, c)
+	for i in range(5): # 땅 위의 풀·돌
+		w.image(I["fringe"], 0, bi * 10, 120, 10, roundf((fposmod(i * 120 - scroll, 600) - 90) * 2) / 2, GY - 10, 120, 10)
 	if tone > .02 and not ult_on:
 		w.save()
 		w.set_transform(2, 0, 0, 2, 0, 0)
