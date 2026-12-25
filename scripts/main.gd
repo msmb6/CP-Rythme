@@ -483,7 +483,7 @@ func _qte_done() -> void:
 		endAt = vt
 
 const FIN_CUT := 1.74 # 베는 순간(발도·납도 0.48 + 정적 1.10 + 돌아서는 중간 자세 0.16)
-const FIN_CUT_LEN := .78 # 공간 베기 길이
+const FIN_CUT_LEN := .90 # 공간 베기 길이
 
 func fin_step(dt: float) -> void:
 	fin.t += dt
@@ -499,11 +499,14 @@ func fin_step(dt: float) -> void:
 	if ft >= FIN_CUT + FIN_CUT_LEN and not fin.get("card", false): # 이름 카드는 틈이 닫힌 뒤(하양과 검격을 가리지 않게)
 		fin.card = true
 		cut = {"im": "cut1", "t": vt, "T": bt() * 3, "c": "#fff3cf", "name": FIN_NAME}
-		say("+%s" % num(fin.bonus), "#ffe27a")
 	if ft >= FIN_CUT + FIN_CUT_LEN + .90 and not fin.fell:
 		fin.fell = true
 		falls.append({"k": fin.k, "x": fin.x, "y": fin.y, "t": 0.0, "dust": 0.0, "F": FIN_FALL_F, "E": FIN_FALL_END})
-	if fin.fell and falls.is_empty():
+	if fin.fell and falls.is_empty(): # 적이 사라진 뒤 수묵 화면이 풀린다
+		if not fin.has("out"):
+			say("+%s" % num(fin.bonus), "#ffe27a")
+		fin.out = fin.get("out", 0.0) + dt
+	if fin.get("out", 0.0) >= INK_OUT:
 		fin = {}
 		if mode == "cleared":
 			snd.muffle(true)
@@ -1497,7 +1500,8 @@ func _draw_frame(dt: float, t: float) -> void:
 	if mode == "play" or mode == "cleared":
 		if fin.is_empty() or fin.t < FIN_CUT or fin.t >= FIN_CUT + FIN_CUT_LEN: # 공간 베기 동안은 숨긴다
 			cutin()
-			hud(t)
+			if fin.is_empty() or fin.t < FIN_CUT or fin.has("out"): # 수묵 화면 동안 체력 표시는 숨긴다
+				hud(t)
 		qte_ui(t)
 		if mode == "play" and g.u == null:
 			lane(t - cal)
@@ -1524,34 +1528,45 @@ func _draw_frame(dt: float, t: float) -> void:
 		text("잠깐 쉼표", 240, 120, "#f4ecd8", 2, "center")
 		text("화면을 누르면 계속" if touch else "ESC 계속    R 처음부터    Q 처음 화면", 240, 148, "#d9d2e6", 1, "center")
 
-## 공간 베기: 하양 → 화면이 검격 선을 따라 어긋남 → 탁 닫힘
+## 공간 베기: 한지에 먹 한 획 → 화면 전체가 수묵화 → 적이 쓰러져 사라질 때까지 그대로 → 색이 돌아옴
+var INK_MAT: ShaderMaterial
+const INK_OUT := .30 # 적이 사라진 뒤 색이 돌아오는 시간(초), 3단계
 func space_cut(wt: Texture2D, ra: float) -> void:
-	const RIFT_IMG := [2, 3, 4, 5, 6, 7]                            # iai_cut 의 몇 번째 칸(0, 1번 칸은 쓰지 않는다)
-	const RIFT_D := [.11, .06, .40, .06, .06, .09]                  # 장마다 시간(초)
-	const RIFT_SLIP := [0, 24, 26, 9, 0, 0]                  # 위아래가 어긋나는 거리(세계 화면 픽셀)
-	const RIFT_WHITE := [1.0, .45, 0, 0, 0, 0]                      # 베는 순간 화면이 하얘졌다가 걷힘
-	const RIFT_DARK := [0, 0, .15, .1, 0, 0]
+	const RIFT_IMG := [3, 4, 6]                                     # iai_cut 의 몇 번째 칸
+	const RIFT_D := [.10, .72, .08]                                 # 장마다 시간(초). 합 = FIN_CUT_LEN
+	const RIFT_SLIP := [0, 14, 0]                                   # 위아래가 어긋나는 거리(세계 화면 픽셀)
+	if INK_MAT == null:
+		INK_MAT = _mat("res://shaders/ink.gdshader")
+	if ra < 0:                                                      # 셰이더를 미리 준비해 베는 순간 끊기지 않게
+		X.use(INK_MAT)
+		X.image(wt, 0, 0, 1, 1, 0, 0, 1, 1, Color(1, 1, 1, .01))
+		X.use(null)
+		return
 	var ri := -1
-	for i in range(6):
-		if ra >= 0 and ra < RIFT_D[i]:
+	for i in range(RIFT_D.size()):
+		if ra < RIFT_D[i]:
 			ri = i
 			break
 		ra -= RIFT_D[i]
-	if ri >= 0:
-		var u := S * W / 640.0                                      # 세계 화면 1픽셀의 화면 크기
-		var dir := Vector2(cos(deg_to_rad(-27)), sin(deg_to_rad(-27)))
-		var c := Vector2(360, 210)
-		var a: Vector2 = (c - dir * 900) * u
-		var e: Vector2 = (c + dir * 900) * u
-		var nn := Vector2(-dir.y, dir.x) * 1200 * u
+	var u := S * W / 640.0                                          # 세계 화면 1픽셀의 화면 크기
+	if ri != 0:                                                     # 첫 장은 한지가 화면을 다 덮는다
+		var al: float = 1.0 - floorf(fin.get("out", 0.0) / INK_OUT * 3.0) / 3.0
+		var k := Color(1, 1, 1, al)
 		var full := Rect2(0, 0, W * S, H * S)
-		var slip: Vector2 = dir * float(RIFT_SLIP[ri]) * u
-		if RIFT_SLIP[ri] > 0 and shakeOn:
+		var dir := Vector2(cos(deg_to_rad(-27)), sin(deg_to_rad(-27)))
+		var slip: Vector2 = dir * (float(RIFT_SLIP[ri]) if ri >= 0 and shakeOn else 0.0) * u
+		X.use(INK_MAT)
+		X.image(wt, 0, 0, 640, 360, 0, 0, W * S, H * S, k)
+		if slip != Vector2.ZERO:
+			var c := Vector2(360, 210)
+			var a: Vector2 = (c - dir * 900) * u
+			var e: Vector2 = (c + dir * 900) * u
+			var nn := Vector2(-dir.y, dir.x) * 1200 * u
 			for q in [-1.0, 1.0]:                                   # 위쪽 반은 왼쪽 아래로, 아래쪽 반은 오른쪽 위로
-				var o: Vector2 = slip * q
-				X.image_clip(wt, PackedVector2Array([a, e, e + nn * q, a + nn * q]), Rect2(full.position + o, full.size), Rect2(0, 0, 640, 360))
-		if RIFT_DARK[ri] > 0:
-			X.rect_px(0, 0, W * S, H * S, Color(6 / 255.0, 5 / 255.0, 12 / 255.0, RIFT_DARK[ri]))
-		if RIFT_WHITE[ri] > 0:
-			X.rect_px(0, 0, W * S, H * S, Color(1, 1, 1, RIFT_WHITE[ri]))
+				X.image_clip(wt, PackedVector2Array([a, e, e + nn * q, a + nn * q]), Rect2(full.position + slip * q, full.size), Rect2(0, 0, 640, 360), k)
+		X.use(null)
+		if al > 0:                                                  # 주인공만 원래 색으로
+			var hp := Vector2(jr(hero.x) - 44 - VX, jr(GY + hero.y) - 100 - VY) * 2 * u - slip
+			X.image(I.hero, 0, int(MAN.hero.an.turn[0]) * 204, 306, 204, hp.x, hp.y, 306 * u, 204 * u)
+	if ri >= 0:
 		X.image(I.iai_cut, RIFT_IMG[ri] * 640, 0, 640, 360, 0, 0, W * S, H * S)
