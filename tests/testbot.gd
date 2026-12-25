@@ -17,6 +17,7 @@
 ##   cutshot      컷인 그림 8장을 차례로 띄워 찍음(shots=폴더, CUTOK)
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
 ##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만, goldend 처음 화면·컷인·발도·엔딩, goldfail 발도 실패 '단죄'까지, toup 스테이지 끝 강화 화면까지 가서 g_up 찍고 끝냄) — tests/golden_check.sh
+##   fallshot     보스를 벤 뒤 QTE·발도·쓰러짐 동안 매 프레임 찍기(fallshot=n 이면 n프레임마다, shots=폴더) — tools/boss_preview.sh
 ##   finresize    먹 화면 동안 창 크기·세로 창·F11 (shots=폴더에 fr_big·fr_tall·fr_back)
 ##   finshots     발도 장면 넷(iai_qte·iai_ink·iai_back·iai_fail)을 shots=폴더에    noshake 흔들림 끔    noguide 추천 음표 끔
 ##   flow         화면 흐름 12가지 (FLOWFAIL=0)    title2    처음 화면 N/E/C (FLOWFAIL=0)
@@ -64,6 +65,10 @@ func _ready() -> void:
 	for a in A:
 		if a.begins_with("shots="):
 			dir = a.substr(6)
+		elif a == "fallshot":
+			fs_every = 1
+		elif a.begins_with("fallshot="):
+			fs_every = maxi(1, int(a.substr(9)))
 		if a.begins_with("quit="):
 			quit_at = float(a.substr(5))
 
@@ -223,6 +228,15 @@ func _fallcheck() -> void:
 		_finish()
 	fc_prev = md
 
+## fallshot(=n): 보스를 벤 뒤 QTE·발도·쓰러짐 동안 n프레임마다(기본 1) shots=폴더에 fall00001.png… — tools/boss_preview.sh 가 영상으로 만든다
+var fs_every := 0
+var fs_n := 0
+func _fallshot() -> void:
+	if m.falls.size() or not m.qte.is_empty() or not m.fin.is_empty():
+		fs_n += 1
+		if (fs_n - 1) % fs_every == 0:
+			_shot_go("fall%05d" % fs_n)
+
 ## finresize: 먹 화면 동안 창 크기 1600×900 → 세로 800×1000 → F11 두 번 → 되돌림. 찍은 그림으로 먹 화면이 창을 꽉 채우는지 본다 (shots=폴더)
 var fr_i := 0
 var fr_w0 := Vector2i.ZERO
@@ -326,6 +340,8 @@ func _process(delta: float) -> void:
 	sim += delta
 	if A.has("finshots"):
 		_iai_shots("iai")
+	if fs_every > 0:
+		_fallshot()
 	if A.has("finresize"):
 		_finresize()
 	if A.has("fallcheck"):
