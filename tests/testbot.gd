@@ -25,6 +25,7 @@
 ##   focus        포커스 잃으면 쉼표              calib     박자 맞추기 +40ms 입력
 ##   touch        터치 연주·강화 (TOUCHOK, touchpause: 쉼표에서 눌러 계속 TPAUSEOK)         tbuttons  터치 단추 8개 (TBOK)
 ##   keys         한글 입력기·Shift·Ctrl·같은 프레임 두 키 (KEYSOK)
+##   hitshot      주인공이 맞는 네 장을 찍음 (die와 함께, shots=폴더, HITSHOTOK)
 ##   songs        스테이지마다 곡이 다르고 템포·화음표·층 4개·화음별 효과음이 있는지, 지금 스테이지 곡 (stage=n, SONGSOK)
 ##   dare         달의 시험 (DAREOK)               save1/save2  저장 유지 (두 번 실행)
 ##   full         F11 전체 화면                    resize    창 크기 4가지 터치 좌표
@@ -374,6 +375,8 @@ func _process(delta: float) -> void:
 		_fallcheck()
 	if A.has("golden"):
 		_golden()
+	if A.has("hitshot"):
+		_hitshot()
 	if A.has("songs") and not songs_done and m.mode == "play" and sim > 1.0:
 		songs_done = true
 		_songs_check()
@@ -950,6 +953,19 @@ func _textbox() -> void:
 	m.text_log = []
 
 var songs_done := false
+var hit_shots := 0
+
+## 주인공이 맞는 네 장을 찍는다(hitshot, die와 함께): 맞은 뒤 .02·.09·.16·.23초 — 그림 시트의 hit 줄 0~3칸
+func _hitshot() -> void:
+	if dir == "" or hit_shots >= 4 or m.hero.get("an", "") != "hit":
+		return
+	var a: float = m.vt - m.hero.t
+	if a >= [.02, .09, .16, .23][hit_shots] and a < .26:
+		_shot_go("hit%d" % hit_shots)
+		hit_shots += 1
+		if hit_shots == 4:
+			report.append("맞는 자세 4장 HITSHOTOK")
+			_finish()
 
 ## 스테이지마다 곡(songs, SONGSOK): 여섯 스테이지 곡 이름이 모두 다르고, 곡마다 템포·마디별 화음표(8마디)가 있고,
 ## 층 4개가 읽혔고, 화음마다 타격 효과음이 있는지 + 지금 스테이지(stage=n)에서 그 곡이 실제로 도는지
