@@ -51,6 +51,11 @@ jobs:
           # 15초 자동 연주로 실행 중 오류 확인
           ./godot --headless --path . --audio-driver Dummy -- bot quit=15 2>&1 | tee run.log
           if grep -E "SCRIPT ERROR" run.log; then echo "실행 중 스크립트 오류 — 배포 중단"; exit 1; fi
+          # 보스전 끝(발도 QTE 성공·실패 → 쓰러짐 → 강화 화면)까지 자동 연주로 확인 — 한 번에 30초쯤
+          for a in "" qtefail; do
+            ./godot --headless --path . --audio-driver Dummy -- bot fixed fallcheck $a glass stage=2 quit=280 2>&1 | tee fall.log
+            if grep -E "SCRIPT ERROR" fall.log || ! grep -q "FALLOK" fall.log; then echo "보스전 마무리 시험 실패(${a:-발도 성공} 판) — 배포 중단"; exit 1; fi
+          done
           ./godot --headless --path . --export-release "Web" build/web/index.html 2>&1 | tee export.log
           if grep -E "SCRIPT ERROR|ERROR:" export.log; then echo "내보내기 오류 — 배포 중단"; exit 1; fi
           cp web/og.jpg build/web/og.jpg # 링크 미리보기 그림(og:image)

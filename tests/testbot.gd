@@ -406,7 +406,13 @@ func _process(delta: float) -> void:
 
 var poly_max := 0
 
+var finished := false
+
 func _finish() -> void:
+	# 끝내는 중(quit_clean이 두 프레임 기다림)에 다시 불려도 한 번만 알린다 — 화면 없이(--headless) 돌리면 보스 쓰러짐 줄이 두 번 찍혔다
+	if finished:
+		return
+	finished = true
 	if A.has("textbox"):
 		report.append("글자 겹침 %d쌍 %s" % [tb_pairs.size(), "TEXTOK" if tb_pairs.is_empty() else "TEXTBAD"])
 	if A.has("voices"):
