@@ -1402,6 +1402,9 @@ func _warm() -> void:
 	w.use(null)
 	w.restore()
 	X.image(wvp.get_texture(), 0, 0, 1, 1, 0, 0, 1, 1, Color(1, 1, 1, .004))
+	# 발도의 먹 셰이더와 검격 그림도 불러올 때 한 번 써 둔다(처음 쓰는 순간 끊기지 않게, 특히 웹)
+	space_cut(wvp.get_texture(), -1.0)
+	X.image(I.iai_cut, 0, 0, 8, 8, 0, 0, 1, 1, Color(1, 1, 1, .004))
 
 func _draw_frame(dt: float, t: float) -> void:
 	X.alpha = 1
