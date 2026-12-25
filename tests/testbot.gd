@@ -16,7 +16,8 @@
 ##   fallcheck    보스 쓰러짐 — 갈라지지 않고 쓰러져 흩어지고, 강화 화면·엔딩 전에 다 사라짐 (glass stage=2/5, FALLOK)
 ##   cutshot      컷인 그림 8장을 차례로 띄워 찍음(shots=폴더, CUTOK)
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
-##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만, goldend 처음 화면·컷인·엔딩, toup 스테이지 끝 강화 화면까지 가서 g_up 찍고 끝냄) — tests/golden_check.sh
+##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만, goldend 처음 화면·컷인·발도·엔딩, goldfail 발도 실패 '단죄'까지, toup 스테이지 끝 강화 화면까지 가서 g_up 찍고 끝냄) — tests/golden_check.sh
+##   finshots     발도 장면 넷(iai_qte·iai_ink·iai_back·iai_fail)을 shots=폴더에    noshake 흔들림 끔    noguide 추천 음표 끔
 ##   flow         화면 흐름 12가지 (FLOWFAIL=0)    title2    처음 화면 N/E/C (FLOWFAIL=0)
 ##   clock        곡 전환 20회 시계 (bad=0)        pause     쉼표 전후 판정 (pausefull: 쉼표 중 F11·창 크기, liveresize: 연주 중 창 크기 LIVEOK)
 ##   focus        포커스 잃으면 쉼표              calib     박자 맞추기 +40ms 입력
@@ -206,8 +207,31 @@ func _fallcheck() -> void:
 		_finish()
 	fc_prev = md
 
+## 발도 장면을 정해진 순간에 찍는다: <접두어>_qte(첫 키를 친 뒤), _ink(먹 화면이 어긋난 채), _back(돌아선 뒷모습, 보스는 서 있음), _fail(실패 '단죄' 카드)
+var iai_shot := {}
+func _iai_shots(pre: String) -> void:
+	if m.qte.get("go", false) and m.qte.i == 1 and not iai_shot.has("q"):
+		iai_shot.q = true
+		_shot_go(pre + "_qte")
+	if not m.fin.is_empty():
+		var ft: float = m.fin.t
+		if ft >= m.FIN_CUT + .46 and not iai_shot.has("i"):
+			iai_shot.i = true
+			_shot_go(pre + "_ink")
+		if ft >= m.FIN_CUT + m.FIN_CUT_LEN + .45 and not iai_shot.has("b"):
+			iai_shot.b = true
+			_shot_go(pre + "_back")
+	if m.cut != null and m.cut.get("name", "") == "단죄" and m.vt - m.cut.t > m.cut.T * .45 and not iai_shot.has("f"):
+		iai_shot.f = true
+		_shot_go(pre + "_fail")
+
 func _golden() -> void:
 	var md: String = m.mode
+	if A.has("goldend") or A.has("goldfail"):
+		_iai_shots(gp)
+		if A.has("goldfail") and iai_shot.has("f"):
+			_finish()
+			return
 	if A.has("goldend"):
 		# 처음 화면 1장, 컷인 1장, 엔딩 2장 (glass stage=5와 함께)
 		var em: String = "ending" if (md == "open" and m.film == 1) else md
@@ -256,6 +280,8 @@ func _process(delta: float) -> void:
 	if A.has("fixed"):
 		delta = 1.0 / 60.0
 	sim += delta
+	if A.has("finshots"):
+		_iai_shots("iai")
 	if A.has("fallcheck"):
 		_fallcheck()
 	if A.has("golden"):
@@ -964,6 +990,10 @@ func _step() -> void:
 				m.depth = int(a.substr(6))
 		if A.has("easy"):
 			m.easy = true
+		if A.has("noshake"):
+			m.shakeOn = false
+		if A.has("noguide"):
+			m.guide = false
 		m.key("J", now())
 		for a in A:
 			if a.begins_with("stage="):
