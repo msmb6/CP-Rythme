@@ -109,4 +109,4 @@
 | 85 | 169 | 도구 고침: `tests/font_check.py`·`tools/add_glyphs.py`가 줄 끝 주석 속 따옴표 글자('좀')를 게임 글자로 잡던 것 — 따옴표 밖 # 뒤를 잘라 냄. 글꼴 검사 405자, 없는 글자 0. 게임 코드·글꼴 변경 없음 | `tests/font_check.py`, `tools/add_glyphs.py`, TODO.md | 359e1f7 | `git revert 359e1f7` |
 | 86 | 155 | 도구: 보스 마무리 영상을 명령 한 줄로 — `sh tools/boss_preview.sh <godot> 음양사 성공 보스.mp4`(시험 옵션 `fallshot`을 정식으로 넣음, 고정 시계라 매번 같은 장면). 게임 코드 변경 없음 | `tests/testbot.gd`, `tools/boss_preview.sh`, TODO.md | e251113 | `git revert e251113` |
 | 87 | 156 | 시험만: 성능 측정에 발도 구간(fin)과 프레임 간격을 더함. 발도 동안 프레임 준비 최대 4.04ms(8ms 안), 발도·먹 화면이 시작되는 프레임 간격이 평소와 같음. 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | 63d5e40 | `git revert 63d5e40` |
-| 88 | 157 | 먹 셰이더와 검격 그림(5120×360)을 불러올 때(첫 3프레임) 한 번 써 둔다 — 전에는 발도가 시작되는 순간 처음 만들어 웹 등에서 끊길 수 있었음. 화면 변화 없음(회귀 그림 38장 그대로) | `scripts/main.gd` | `scripts/main.gd`, TODO.md | f75b833 | `git revert f75b833` |
+| 88 | 157 | 먹 셰이더와 검격 그림(5120×360)을 불러올 때(첫 3프레임) 한 번 써 둔다 — 전에는 발도가 시작되는 순간 처음 만들어 웹 등에서 끊길 수 있었음. 화면 변화 없음(회귀 그림 38장 그대로) | `scripts/main.gd`, TODO.md | f75b833 | `git revert f75b833` |
