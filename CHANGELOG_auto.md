@@ -136,3 +136,4 @@
 | 104 | 165 | 확인만: 웹(Chrome)에서 발도·먹 화면이 처음 나올 때 큰 끊김 없음. 157번(미리 준비)으로 발도 시작 직후 두 프레임이 10~20ms 짧아짐. 바꾼 게임 파일 없음 | TODO.md | c8731ec | `git revert c8731ec` |
 | 105 | 181 | 2차 시작 지점에 git 태그 before-auto2(= 7bc4bc9 '기록 74'), CHANGELOG 머리의 되돌리기 절차가 이 태그를 씀 | CHANGELOG_auto.md, TODO.md(태그는 저장소에) | 8ff9f41 | `git tag -d before-auto2` · `git revert 8ff9f41` |
 | 106 | 180 | 문서만: README '조작' 절에 보스 마무리(발도 QTE) 조작 한 단락 | README.md, TODO.md | d9e3d4d | `git revert d9e3d4d` |
+| 107 | 183 | 확인만: 보스 마무리 화면 제목 '발도'가 원래 악구 '발도(K K)'와 이름이 같아 K를 누르기 쉬운데, QTE 키에 K가 없어 실패한다 — 바꿀지는 확인 필요로. 바꾼 게임 파일 없음 | TODO.md | affb672 | `git revert affb672` |
