@@ -137,3 +137,4 @@
 | 105 | 181 | 2차 시작 지점에 git 태그 before-auto2(= 7bc4bc9 '기록 74'), CHANGELOG 머리의 되돌리기 절차가 이 태그를 씀 | CHANGELOG_auto.md, TODO.md(태그는 저장소에) | 8ff9f41 | `git tag -d before-auto2` · `git revert 8ff9f41` |
 | 106 | 180 | 문서만: README '조작' 절에 보스 마무리(발도 QTE) 조작 한 단락 | README.md, TODO.md | d9e3d4d | `git revert d9e3d4d` |
 | 107 | 183 | 확인만: 보스 마무리 화면 제목 '발도'가 원래 악구 '발도(K K)'와 이름이 같아 K를 누르기 쉬운데, QTE 키에 K가 없어 실패한다 — 바꿀지는 확인 필요로. 바꾼 게임 파일 없음 | TODO.md | affb672 | `git revert affb672` |
+| 108 | 184 | 문서만: 결정 대기 목록(프로젝트 문서·D드라이브)에 2차에서 나온 확인 필요 항목과 지금 상태를 넣음 | 프로젝트 문서(claude/결정-대기-목록.md), `D:\Cluade\CP-Rythme\고르기\결정_대기_목록.md`, TODO.md | a8fbcc2 | `git revert a8fbcc2` |
