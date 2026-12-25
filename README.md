@@ -112,6 +112,9 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 - Linux: `~/.local/share/godot/app_userdata/달 베는 가락/save.cfg`
 - 처음 상태로 돌리려면 게임을 끈 뒤 이 파일을 지우면 됩니다. HTML 판(브라우저)의 기록과는 따로입니다.
 
+## 출처와 라이선스
+`CREDITS.md` — 글꼴 Galmuri(SIL OFL 1.1, 전문 `font/OFL.txt`), 엔진 Godot(MIT, 구성 요소 고지 `licenses/godot_engine.txt`), 그림·소리의 출처. 내보낼 때 세 파일이 게임 묶음(pck) 안에 함께 들어가고, 웹판 배포 때는 사이트에도 올라간다(`CREDITS.md`, `OFL.txt`, `godot_engine_license.txt`).
+
 ## 원본과 다른 점
 - 저장: 브라우저 localStorage 대신 `user://save.cfg`에 저장합니다. 그래서 HTML 판의 기록은 넘어오지 않습니다.
 - 창: 1280×720에서 시작합니다(세계 화면이 정확히 2배라 도트가 고르게 보입니다). 창 크기를 바꾸면 비율을 지켜 늘어나고, 480×270보다 작게는 줄지 않습니다. F11로 전체 화면.

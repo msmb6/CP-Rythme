@@ -54,6 +54,7 @@ jobs:
           ./godot --headless --path . --export-release "Web" build/web/index.html 2>&1 | tee export.log
           if grep -E "SCRIPT ERROR|ERROR:" export.log; then echo "내보내기 오류 — 배포 중단"; exit 1; fi
           cp web/og.jpg build/web/og.jpg # 링크 미리보기 그림(og:image)
+          cp CREDITS.md build/web/CREDITS.md && cp font/OFL.txt build/web/OFL.txt && cp licenses/godot_engine.txt build/web/godot_engine_license.txt # 출처·라이선스(글꼴 OFL, Godot MIT)
           ls -la build/web
       - uses: actions/upload-pages-artifact@v3
         with:
