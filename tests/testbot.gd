@@ -1140,9 +1140,15 @@ func _step() -> void:
 		m.key("J", now())
 	elif (m.mode == "dead" or m.mode == "win") and m.vt > m.endAt + 2.0:
 		m.key("J", now())
+	if A.has("soak"):
+		if not m.fin.is_empty() and not soak_fin_on:
+			soak_fins += 1
+		soak_fin_on = not m.fin.is_empty()
 	if A.has("soak") and Engine.get_process_frames() % 600 == 0:
-		print("SOAK sim=%.0f mode=%s stage=%s sched=%d parts=%d slashes=%d ghosts=%d items=%d/%d mem=%.1fMB fps=%d" % [sim, m.mode, str(m.g.stage) if m.g else "-", m.snd.sched.size(), m.parts.size(), m.slashes.size(), m.ghosts.size(), m.X.pool.size(), m.w.pool.size(), OS.get_static_memory_usage() / 1048576.0, Engine.get_frames_per_second()])
+		print("SOAK sim=%.0f mode=%s stage=%s sched=%d parts=%d slashes=%d ghosts=%d items=%d/%d mem=%.1fMB fps=%d fins=%d" % [sim, m.mode, str(m.g.stage) if m.g else "-", m.snd.sched.size(), m.parts.size(), m.slashes.size(), m.ghosts.size(), m.X.pool.size(), m.w.pool.size(), OS.get_static_memory_usage() / 1048576.0, Engine.get_frames_per_second(), soak_fins])
 
+var soak_fins := 0 # 긴 연주 중 발도 성공 연출 횟수
+var soak_fin_on := false
 ## 제안된 악구(또는 치던 악구)를 박자에 맞춰 친다
 func _follow(g, tt: float) -> void:
 	var P = g.phrase
