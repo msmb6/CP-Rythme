@@ -11,6 +11,7 @@
 ##   winflow      엔딩 → 결과 → 새 판 (glass stage=5 와 함께, WINFLOWOK)
 ##   textbox      그린 글자 상자끼리 겹치는지(fixed와 함께, TEXTOK)
 ##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름) — 없으면 맞게 친다
+##   qtepause     발도 QTE 중 ESC 쉼표·발도 연출 중 포커스 잃음 → 풀면 이어서 성공 (fallcheck와 함께, QTEPAUSEOK)
 ##   fallcheck    보스 쓰러짐 — 갈라지지 않고 쓰러져 흩어지고, 강화 화면·엔딩 전에 다 사라짐 (glass stage=2/5, FALLOK)
 ##   cutshot      컷인 그림 8장을 차례로 띄워 찍음(shots=폴더, CUTOK)
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
@@ -107,6 +108,44 @@ var fc_bad: Array = []
 var fc_prev := ""
 var fc_how := ""
 var fc_fin := false # 발도 성공 연출을 봤는지
+## qtepause: 발도 QTE 중 ESC 쉼표 → 2.5초 뒤 풀기, 발도 연출 중 포커스 잃음 → 1.5초 뒤 풀기. 그래도 발도가 성공해야 한다 (fallcheck와 함께, QTEPAUSEOK)
+var qp_state := 0
+var qp_t := 0.0
+var qp_log: Array = []
+func _qtepause() -> bool:
+	match qp_state:
+		0:
+			if m.qte.get("go", false) and m.qte.i == 1:
+				m.key("Escape", now())
+				qp_log.append(m.paused) # QTE 중 ESC → 쉼표
+				qp_t = sim
+				qp_state = 1
+				return true
+		1:
+			if sim > qp_t + 2.5:
+				qp_log.append(not m.qte.is_empty()) # 쉼표 동안 박자가 지나 실패하지 않았다
+				m.key("Escape", now())
+				qp_log.append(not m.paused) # ESC로 풀림
+				qp_state = 2
+			return true
+		2:
+			if not m.fin.is_empty() and m.fin.t > .2:
+				m.bot = false
+				m.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+				m.bot = true
+				qp_log.append(m.paused) # 발도 연출 중 포커스 잃음 → 쉼표
+				qp_t = sim
+				qp_state = 3
+				return true
+		3:
+			if sim > qp_t + 1.5:
+				var ft: float = m.fin.get("t", -1.0)
+				m.key("Escape", now())
+				qp_log.append(not m.paused and ft < .5) # 풀림, 쉼표 동안 연출이 흐르지 않았다
+				qp_state = 4
+			return true
+	return false
+
 func _fallcheck() -> void:
 	var md: String = m.mode
 	if not m.fin.is_empty():
@@ -127,6 +166,9 @@ func _fallcheck() -> void:
 		var want_fin: bool = not (A.has("qtefail") or A.has("qtemiss"))
 		if fc_fin != want_fin:
 			fc_bad.append("발도 성공 %s(기대 %s)" % [fc_fin, want_fin])
+		if A.has("qtepause"):
+			var pok: bool = qp_log.size() == 5 and not qp_log.has(false) and fc_fin
+			report.append("발도 중 쉼표 %s %s" % [str(qp_log), "QTEPAUSEOK" if pok else "QTEPAUSEBAD"])
 		var ok: bool = fc_seen > 0 and fc_bad.is_empty()
 		report.append("보스 쓰러짐 %d(%s로 끝냄, 발도 %s), 문제 %s %s" % [fc_seen, fc_how, "성공" if fc_fin else "실패", str(fc_bad), "FALLOK" if ok else "FALLBAD"])
 		_finish()
@@ -889,6 +931,8 @@ func _step() -> void:
 		for a in A:
 			if a.begins_with("stage="):
 				m.start_stage(int(a.substr(6)))
+	elif A.has("qtepause") and _qtepause():
+		pass
 	elif m.qte.get("go", false) and (m.mode == "play" or m.mode == "cleared"):
 		# 발도 QTE: 박자에 맞춰 나온 키를 친다(qtefail 틀린 키, qtemiss 안 누름)
 		var q: Dictionary = m.qte

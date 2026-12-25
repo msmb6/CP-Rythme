@@ -569,7 +569,7 @@ func key(k: String, ts: int) -> void:
 			end_cal()
 		return
 	if k == "Escape" or k == "P":
-		if mode == "play" or paused:
+		if mode == "play" or paused or iai_busy():
 			pause(not paused)
 		return
 	if paused:
@@ -746,8 +746,12 @@ func _notification(what: int) -> void:
 		focus_lost()
 
 func focus_lost() -> void:
-	if mode == "play" and not paused and not bot:
+	if (mode == "play" or iai_busy()) and not paused and not bot:
 		pause(true)
+
+## 보스 발도(QTE·연출) 중인가. 보스 판은 보스 하나라 벤 순간 "cleared"가 되지만, 이때도 쉼표가 걸려야 한다
+func iai_busy() -> bool:
+	return (mode == "play" or mode == "cleared") and (not qte.is_empty() or not fin.is_empty())
 
 ## 웹: 탭을 숨기면(다른 탭, 창 최소화) 브라우저가 그리기를 멈추는데 소리는 계속 나서 박자가 어긋난다. 숨겨지면 쉼표
 var _vis_cb = null
