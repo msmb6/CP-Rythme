@@ -571,9 +571,14 @@ func qte_ui(t: float) -> void:
 	var b := bt()
 	var a := cl((vt - qte.t0) / .25)
 	box(0, 0, W, H, "rgba(6,4,14,%.2f)" % (.45 * a))
+	var x0 := 240.0 - (QTE_N - 1) * 17
+	if qte.i < QTE_N: # 지금 칠 키의 줄어드는 고리는 글자·키보다 먼저(밑에) 그린다 — 큰 고리가 제목 글자를 가리지 않게
+		var d: float = (qte.b0 + qte.i) * b - (t - cal)
+		X.begin_path()
+		X.arc((x0 + qte.i * 34) * S, 86 * S, (13 + maxf(0, d) / b * 16) * S, 0, 7)
+		X.stroke("#fff3cf", 1.5 * S)
 	text("발도", 240, 44, "#f4ecd8", 2.0, "center")
 	text("박자에 맞춰 차례로", 240, 60, "#d9d2e6", .9, "center")
-	var x0 := 240.0 - (QTE_N - 1) * 17
 	for i in range(QTE_N):
 		var x := x0 + i * 34
 		var k: String = qte.keys[i]
@@ -581,11 +586,7 @@ func qte_ui(t: float) -> void:
 			keycap(k, x, 86, 1.7, .35)
 			text({"perfect": "완벽", "great": "좋음", "good": "보통"}[qte.res[i]], x, 110, "#ffe27a", .75, "center")
 		elif i == qte.i:
-			var d: float = (qte.b0 + i) * b - (t - cal)
 			keycap(k, x, 86, 1.9)
-			X.begin_path()
-			X.arc(x * S, 86 * S, (13 + maxf(0, d) / b * 16) * S, 0, 7)
-			X.stroke("#fff3cf", 1.5 * S)
 		else:
 			keycap(k, x, 86, 1.7, .7)
 
