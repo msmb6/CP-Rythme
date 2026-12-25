@@ -106,3 +106,4 @@
 | 82 | 152 | 시험만: fallcheck가 보스를 벤 순간(QTE가 생길 때)에 필살기 중이었는지 보게 고침 — QTE가 생긴 뒤로 늘 '베기'로 적히던 것. 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | 2a41c2b | `git revert 2a41c2b` |
 | 83 | 153 | 시험만: 회귀 그림 34 → 38장 — 발도 QTE 키 줄·먹 화면·뒷모습(음양사 성공 판), 발도 실패 '단죄'(여왕 실패 판, 새로 하나 더 돌림). 두 번 돌려 같음. 게임 코드 변경 없음 | `tests/golden_check.sh`, `tests/testbot.gd`, `tests/golden/e_qte·e_ink·e_back·f_fail.png`, TODO.md | 8efc95a | `git revert 8efc95a` |
 | 84 | 154 | 시험만: 빠른 시험에 여왕 발도 성공 한 판(10분 36초, 실패 0). Windows 시험 묶음은 회귀 그림의 엔딩 판(gp=e)을 돌리지 않아 e_* 기준 그림이 비교되지 않던 것을 고치고 발도 실패 판(gp=f)도 더함, 여왕 발도 판도 더함. 게임 코드 변경 없음 | `tools/test_all.sh`, `tools/test_all.bat`, TODO.md | 4aa33a9 | `git revert 4aa33a9` |
+| 85 | 169 | 도구 고침: `tests/font_check.py`·`tools/add_glyphs.py`가 줄 끝 주석 속 따옴표 글자('좀')를 게임 글자로 잡던 것 — 따옴표 밖 # 뒤를 잘라 냄. 글꼴 검사 405자, 없는 글자 0. 게임 코드·글꼴 변경 없음 | `tests/font_check.py`, `tools/add_glyphs.py`, TODO.md | 359e1f7 | `git revert 359e1f7` |
