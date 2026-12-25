@@ -833,8 +833,8 @@ func _keys_test() -> void:
 	var mk := func(pk: int, uni: int, shift := false, ctrl := false) -> InputEventKey:
 		var e := InputEventKey.new()
 		e.pressed = true
-		e.physical_keycode = pk
-		e.keycode = KEY_NONE if uni > 127 else pk
+		e.physical_keycode = pk as Key
+		e.keycode = KEY_NONE if uni > 127 else pk as Key
 		e.unicode = uni
 		e.shift_pressed = shift
 		e.ctrl_pressed = ctrl
