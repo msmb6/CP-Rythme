@@ -15,6 +15,9 @@ static func R(n: float) -> float:
 	var x := sin(n * 127.1 + 3.7) * 43758.5453
 	return x - floor(x)
 
+static var MOON: Texture2D = load("res://art/ult_moon.png")
+static var REEDS: Texture2D = load("res://art/ult_reeds.png")
+
 # 배경
 static func back(w: Gfx, u: Dictionary, t: float, b: float, _VX: float, VY: float, GY: float) -> void:
 	var k = u.kind
@@ -26,15 +29,13 @@ static func back(w: Gfx, u: Dictionary, t: float, b: float, _VX: float, VY: floa
 	var q: float = (t - u.fin) / b if k != null else (t - u.t0) / (u.end - u.t0)
 	var mr: float = (30 + q * 18 if k == "void" else 46.0) if k != null else 26 + q * 18
 	var mc := "#fff" if k == "void" else "#ffb347" if k == "S" else "#fff7b0" if k == "D" else "#ff8a9c" if k == "crush" else "#f4ecd8"
-	w.alpha = .25 if k == "issen" else .95
-	w.begin_path()
-	w.arc(176, 66, mr, 0, 7)
-	w.fill(mc)
-	w.alpha = .16
-	w.begin_path()
-	w.arc(176, 66, mr + 12 + sin(t / b * 6.28) * 3, 0, 7)
-	w.fill(mc)
+	var mi := clampi(int(roundf((mr - 26) / 2)), 0, 11) # 도트 달(sprites_auto/소품): 반지름 26~48 을 크기별로 미리 그려 둠
+	w.alpha = .75 + .25 * sin(t / b * 6.28)
+	w.image(MOON, mi * 136, 136, 136, 136, 108, -2, 136, 136, Color(mc))
+	w.alpha = .25 if k == "issen" else 1.0
+	w.image(MOON, mi * 136, 0, 136, 136, 108, -2, 136, 136, Color(mc) if k != null and k != "issen" else Color.WHITE)
 	w.alpha = 1
+	w.image(REEDS, 0, 0, 320, 34, 0, GY - VY - 33, 320, 34)
 	w.fill_rect(0, GY - VY, 320, 180, "#8b8474" if k == "void" else "#05030a")
 	var lc = COL[k] if (k != null and COL.has(k)) else "#fff" if k == "void" else "#b3203a"
 	w.fill_rect(0, GY - VY, 320, 1, lc)
