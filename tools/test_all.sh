@@ -54,6 +54,7 @@ for i in 0 1 2 3 4; do mkdir -p "$T/up$i"; bot up$i fixed golden toup textbox gl
 bot fall2 fixed fallcheck glass stage=2 quit=280 && bot fall5 fixed fallcheck glass stage=5 quit=280 && grep -q "FALLOK" "$T/fall2.log" && grep -q "FALLOK" "$T/fall5.log" && ok "보스 쓰러짐 (여왕·음양사)" || ng "보스 쓰러짐 — $T/fall2.log $T/fall5.log"
 bot fallx fixed fallcheck qtefail glass stage=2 quit=280 && grep -q "FALLOK" "$T/fallx.log" && ok "발도 QTE 실패하면 그냥 쓰러짐" || ng "발도 QTE 실패 — $T/fallx.log"
 bot fallp fixed fallcheck qtepause glass stage=2 quit=280 && grep -q "QTEPAUSEOK" "$T/fallp.log" && grep -q "FALLOK" "$T/fallp.log" && ok "발도 중 쉼표(ESC·포커스 잃음)" || ng "발도 중 쉼표 — $T/fallp.log"
+bot qquit fixed qtequit late glass stage=2 quit=280 && grep -q "QTEQUITOK" "$T/qquit.log" && ok "발도 도중 처음 화면으로(Q)" || ng "발도 도중 Q — $T/qquit.log"
 bot focus focus quit=60 && grep -q "paused=true" "$T/focus.log" && ok "포커스 잃으면 쉼표" || ng "포커스 — $T/focus.log"
 bot calib calib quit=60 && grep -q "cal=+4[0-5]\|cal=+3[5-9]" "$T/calib.log" && ok "박자 맞추기 $(grep -o 'cal=[^ ]*' "$T/calib.log")" || ng "박자 맞추기 — $T/calib.log"
 bot touch touch touchpause quit=200 && grep -q "TOUCHOK" "$T/touch.log" && grep -q "TPAUSEOK" "$T/touch.log" && ok "터치" || ng "터치 — $T/touch.log"

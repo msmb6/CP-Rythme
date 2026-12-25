@@ -11,6 +11,7 @@
 ##   winflow      엔딩 → 결과 → 새 판 (glass stage=5 와 함께, WINFLOWOK)
 ##   textbox      그린 글자 상자끼리 겹치는지(fixed와 함께, TEXTOK)
 ##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름) — 없으면 맞게 친다
+##   qtequit      발도 도중 쉼표 → Q(late면 연출 중 Q, retry면 연출 중 R) → qte·fin·falls 정리 (QTEQUITOK)
 ##   qtepause     발도 QTE 중 ESC 쉼표·발도 연출 중 포커스 잃음 → 풀면 이어서 성공 (fallcheck와 함께, QTEPAUSEOK)
 ##   fallcheck    보스 쓰러짐 — 갈라지지 않고 쓰러져 흩어지고, 강화 화면·엔딩 전에 다 사라짐 (glass stage=2/5, FALLOK)
 ##   cutshot      컷인 그림 8장을 차례로 띄워 찍음(shots=폴더, CUTOK)
@@ -108,6 +109,37 @@ var fc_bad: Array = []
 var fc_prev := ""
 var fc_how := ""
 var fc_fin := false # 발도 성공 연출을 봤는지
+## qtequit: 발도 도중(QTE 한 키 뒤, retry면 발도 연출 중) 쉼표 → Q(retry면 R). 처음 화면·새 판에 qte·fin·falls가 남지 않아야 한다 (QTEQUITOK)
+var qq_state := 0
+var qq_t := 0.0
+func _qtequit() -> bool:
+	var retry := A.has("retry")
+	var late := retry or A.has("late") # 발도 연출 중에
+	if qq_state == 0:
+		if (not late and m.qte.get("go", false) and m.qte.i == 1) or (late and not m.fin.is_empty() and m.fin.t > .45):
+			m.key("Escape", now())
+			var p: bool = m.paused
+			m.key("R" if retry else "Q", now())
+			report.append("발도 중 쉼표 %s → %s → 화면 %s" % [p, "R" if retry else "Q", m.mode])
+			if dir != "":
+				_shot_go("qq_after")
+			qq_t = sim
+			qq_state = 1
+			return true
+		return false
+	if qq_state == 1:
+		if sim > qq_t + 3.0:
+			if dir != "":
+				_shot_go("qq_3s")
+			var clean: bool = m.qte.is_empty() and m.fin.is_empty() and m.falls.is_empty()
+			var want := "play" if retry else "title"
+			var stage_ok: bool = (not retry) or m.g.stage == 0
+			report.append("3초 뒤 화면 %s, qte·fin·falls 비었음 %s, 처음 스테이지 %s %s" % [m.mode, clean, stage_ok, "QTEQUITOK" if clean and m.mode == want and stage_ok and not m.paused else "QTEQUITBAD"])
+			qq_state = 2
+			_finish()
+		return true
+	return true
+
 ## qtepause: 발도 QTE 중 ESC 쉼표 → 2.5초 뒤 풀기, 발도 연출 중 포커스 잃음 → 1.5초 뒤 풀기. 그래도 발도가 성공해야 한다 (fallcheck와 함께, QTEPAUSEOK)
 var qp_state := 0
 var qp_t := 0.0
@@ -813,6 +845,11 @@ func _cutshot() -> void:
 
 func _step() -> void:
 	var g = m.g
+	if A.has("qtequit") and qq_state >= 1:
+		_qtequit() # Q 뒤에는 처음 화면에서 J를 누르지 않고 지켜본다
+		return
+	if A.has("qtequit") and _qtequit():
+		return
 	if A.has("cutshot"):
 		_cutshot()
 	if A.has("textbox"):

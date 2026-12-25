@@ -627,6 +627,9 @@ func end_cal() -> void:
 	to_title()
 
 func to_title() -> void:
+	qte = {} # 발도 도중 쉼표에서 Q로 나와도 연출·소리가 처음 화면에서 이어지지 않게
+	fin = {}
+	falls = []
 	mode = "title"
 	snd.play("road")
 	snd.level(2)

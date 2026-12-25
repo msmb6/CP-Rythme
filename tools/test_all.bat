@@ -48,6 +48,8 @@ call :run fallx fixed fallcheck qtefail glass stage=2 quit=280
 call :has "%T%\fallx.log" "FALLOK" "발도 QTE 실패하면 그냥 쓰러짐"
 call :run fallp fixed fallcheck qtepause glass stage=2 quit=280
 call :has "%T%\fallp.log" "QTEPAUSEOK" "발도 중 쉼표(ESC·포커스 잃음)"
+call :run qquit fixed qtequit late glass stage=2 quit=280
+call :has "%T%\qquit.log" "QTEQUITOK" "발도 도중 처음 화면으로(Q)"
 call :run cutshot fixed cutshot "shots=%T%\cut"
 call :has "%T%\cutshot.log" "CUTOK" "컷인 그림 8장"
 call :run focus focus quit=60
