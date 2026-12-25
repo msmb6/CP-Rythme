@@ -75,6 +75,13 @@ mkdir -p "$T/web"
 if timeout 300 "$G" --headless --path . --export-release "Web" "$T/web/index.html" > "$T/web.log" 2>&1 && ! grep -q "ERROR:" "$T/web.log" && [ -s "$T/web/index.wasm" ] && [ -s "$T/web/index.pck" ] && [ -s "$T/web/index.js" ]; then
   ok "웹 내보내기 (pck $(du -m "$T/web/index.pck" | cut -f1)MB, wasm $(du -m "$T/web/index.wasm" | cut -f1)MB)"
 elif grep -q "No export template found\|template" "$T/web.log"; then echo "SKIP  웹 내보내기 (웹 내보내기 템플릿이 없음)"; else ng "웹 내보내기 — $T/web.log"; fi
+# 내보낸 묶음 안: 출처·라이선스(CREDITS.md·font/OFL.txt·licenses/)가 있고 시험·작업 문서·.bak가 없는지
+[ -s "$T/web/index.pck" ] && { python3 tests/pck_list.py "$T/web/index.pck" --check > "$T/webpck.log" 2>&1 && ok "웹 묶음 내용 ($(grep -o '파일 [0-9]*개' "$T/webpck.log"), 출처·라이선스 있음)" || ng "웹 묶음 내용 — $T/webpck.log"; }
+# Windows 내보내기(템플릿이 있을 때만): exe가 나오고, 그 안에 붙은 묶음도 같은 검사
+mkdir -p "$T/win"
+if timeout 300 "$G" --headless --path . --export-release "Windows Desktop" "$T/win/DalBeneunGarak.exe" > "$T/win.log" 2>&1 && ! grep -q "ERROR:" "$T/win.log" && [ -s "$T/win/DalBeneunGarak.exe" ]; then
+  python3 tests/pck_list.py "$T/win/DalBeneunGarak.exe" --check > "$T/winpck.log" 2>&1 && ok "Windows 내보내기 (exe $(du -m "$T/win/DalBeneunGarak.exe" | cut -f1)MB, $(grep -o '파일 [0-9]*개' "$T/winpck.log"), 출처·라이선스 있음)" || ng "Windows 내보내기 묶음 — $T/winpck.log"
+elif grep -q "No export template found\|template" "$T/win.log"; then echo "SKIP  Windows 내보내기 (Windows 내보내기 템플릿이 없음)"; else ng "Windows 내보내기 — $T/win.log"; fi
 # 웹판에서 보스 발도(시험 봇을 넣은 웹 내보내기 + Chrome): node·playwright(PW)·Chrome(CHROME)이 있을 때만
 if [ -s "$T/web/index.pck" ] && command -v node >/dev/null && [ -n "$PW" ] && [ -n "$CHROME" ]; then
   timeout 1500 sh tests/web_bot.sh "$G" > "$T/webbot.log" 2>&1 && grep -q "WEBBOTOK" "$T/webbot.log" && ok "웹판 보스 발도 (Chrome)" || ng "웹판 보스 발도 — $T/webbot.log"

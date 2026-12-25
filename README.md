@@ -73,14 +73,14 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
     godot --path . -- bot shots=/tmp/shots
 
 ## 내보내기 (배포용 파일 만들기)
-`export_presets.cfg`에 **Windows Desktop**과 **Web** 설정이 들어 있습니다. 시험 파일(`tests/`, `tools/`)은 빠집니다.
+`export_presets.cfg`에 **Windows Desktop**과 **Web** 설정이 들어 있습니다. 시험 파일(`tests/`, `tools/`)과 작업 문서는 빠지고, 출처·라이선스(`CREDITS.md`, `font/OFL.txt`, `licenses/`)는 들어갑니다. 내보낸 묶음 안 파일 목록은 `python3 tests/pck_list.py <index.pck 또는 .exe>`로 볼 수 있습니다(`--check`를 붙이면 위 조건을 검사).
 1. Godot 메뉴 **편집기 → 내보내기 템플릿 관리**에서 4.8 템플릿을 받습니다(처음 한 번).
 2. **프로젝트 → 내보내기**에서 Windows Desktop을 고르고 **프로젝트 내보내기**를 누릅니다. 결과는 `build/windows/`에 생깁니다.
 - Web 판은 `build/web/index.html`로 나옵니다. 웹 서버에서 열어야 하고, 파일을 더블클릭해서는 열리지 않습니다.
 
 ## 웹판
 - 주소: https://msmb6.github.io/CP-Rythme/ (GitHub 저장소 msmb6/CP-Rythme)
-- `main` 브랜치에 올리면 `.github/workflows/deploy-web.yml`이 Godot 4.8과 웹 템플릿을 받아 웹으로 내보내고 GitHub Pages에 올린다(1분 남짓). 배포 전에 가져오기 로그의 스크립트 오류, 15초 자동 연주 중 오류, 내보내기 오류를 보고 하나라도 있으면 배포하지 않는다
+- `main` 브랜치에 올리면 `.github/workflows/deploy-web.yml`이 Godot 4.8과 웹 템플릿을 받아 웹으로 내보내고 GitHub Pages에 올린다(1분 남짓). 배포 전에 가져오기 로그의 스크립트 오류, 15초 자동 연주 중 오류, 보스전 마무리(발도 성공·실패 두 판, 화면 없이) 시험, 내보내기 오류를 보고 하나라도 걸리면 배포하지 않는다
 - 링크 미리보기(메신저·SNS)는 내보내기 설정 `html/head_include`의 og 태그와 `web/og.jpg`(처음 화면 그림)를 쓴다. 처음 화면이 바뀌면 `web/og.jpg`도 바꾼다
 - 웹에서는 탭을 숨기거나 다른 창을 누르면 쉼표가 된다. 저장은 브라우저 저장소(IndexedDB)에 남는다
 - 로컬에서 웹판 시험: 웹으로 내보낸 폴더를 `python3 -m http.server 8765`로 띄운 뒤 `node tests/web_check.js vis` / `node tests/web_perf.js 3` (playwright와 Chrome 필요)
@@ -88,7 +88,7 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 ## 시험
 - 한 번에: `sh tools/test_all.sh <godot 실행 파일>` (전체 약 45분, 2코어 기준) — 아래를 모두 돌리고 PASS/FAIL을 찍습니다. Windows는 `tools\test_all.bat "Godot 실행 파일"`(python·node가 필요한 시험은 빠짐)
 - 빠른 시험: `sh tools/test_all.sh <godot> --quick` (약 11분) — 규칙 대조, 글꼴, 시트 칸·적 체력바 높이, 시험 모드 설명, 곡 층 루프, 악구 26가지·필살기 11가지 연출, 화면 흐름, 곡 시계, 화면 회귀 그림(발도 장면 포함), 보스 발도 한 판
-- 전체 모드에서 더 도는 것: 처음 화면 N/E/C, 터치 단추·터치 연주와 쉼표에서 눌러 계속, 달의 시험, 엔딩 → 결과 → 새 판(`winflow`), 쉼표 전후 판정, 연주 중 창 크기(`liveresize`), 글자 겹침(`textbox`), 스테이지 1~5 끝 강화 화면 글자 겹침(`toup`, 다섯 판 합쳐 약 10분), 보스 쓰러짐·발도(`fallcheck`, 여왕·음양사, 발도 실패, 발도 중 쉼표 `qtepause`, 발도 도중 처음 화면 `qtequit late`), 컷인 8장(`cutshot`), 포커스 잃으면 쉼표, 박자 맞추기, 저장 유지, 효과음 박자(실제 오디오 장치), 자동 연주 2분, 웹 내보내기
+- 전체 모드에서 더 도는 것: 처음 화면 N/E/C, 터치 단추·터치 연주와 쉼표에서 눌러 계속, 달의 시험, 엔딩 → 결과 → 새 판(`winflow`), 쉼표 전후 판정, 연주 중 창 크기(`liveresize`), 글자 겹침(`textbox`), 스테이지 1~5 끝 강화 화면 글자 겹침(`toup`, 다섯 판 합쳐 약 10분), 보스 쓰러짐·발도(`fallcheck`, 여왕·음양사, 발도 실패, 발도 중 쉼표 `qtepause`, 발도 도중 처음 화면 `qtequit late`), 컷인 8장(`cutshot`), 포커스 잃으면 쉼표, 박자 맞추기, 저장 유지, 효과음 박자(실제 오디오 장치), 자동 연주 2분, 웹·Windows 내보내기와 묶음 내용(`tests/pck_list.py --check`)
 - 규칙 대조만: `sh tests/rules/run_all.sh <godot>` — 원본 HTML의 규칙 코드(`tests/rules/core_src.js`)와 `core.gd`를 같은 난수·같은 입력으로 돌려 이벤트를 비교합니다(11개 시나리오, node·python3 필요).
 - 화면 회귀: `sh tests/golden_check.sh <godot>` — 고정 시계로 찍은 38장(발도 QTE·먹 화면·뒷모습·발도 실패 포함)을 `tests/golden/`의 기준과 픽셀 비교(비교는 Godot만으로). 화면을 일부러 바꿨으면 `update`로 기준을 새로 찍습니다(실행 하나라도 실패하면 아무것도 바꾸지 않음).
 - 따로 돌리는 것: 깊이·쉬움으로 끝까지(`bot deep depth=9 fixed`, `bot deep easy fixed`), 긴 연주(`bot soak ult quit=600`), 성능(`bot perf stage=5 ult`), 시작 시간(`bot startup`), 웹판(README '웹판' 절)

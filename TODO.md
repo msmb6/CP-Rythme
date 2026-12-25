@@ -452,8 +452,9 @@
 178. [x] 웹 배포 작업의 배포 전 검사에 보스 발도 한 판 — 근거: deploy-web.yml의 실행 검사는 15초 자동 연주뿐이라 72~74 코드를 지나지 않는다
    — 완료 기준: 배포 작업에 `bot fixed fallcheck glass stage=2`(--headless) 한 줄과 FALLOK 판정, 같은 명령을 여기서 --headless로 돌려 통과(배포는 하지 않음)
    — 결과: deploy-web.yml의 웹판 내보내기 단계에서 15초 자동 연주 뒤에, 화면 없이(--headless) 여왕 보스전을 발도 성공 판·실패 판(qtefail)으로 한 번씩 끝까지 돌려 FALLOK가 없거나 SCRIPT ERROR가 보이면 배포를 멈추게 함. 이 컴퓨터에서 그 단계를 그대로 떼어 bash -e로 돌려 봄: 34초, 두 판 FALLOK, 종료 0. 가짜 godot(FALLBAD를 찍는 것, SCRIPT ERROR를 찍는 것)로 바꿔 돌리면 둘 다 '보스전 마무리 시험 실패 — 배포 중단'으로 종료 1. 음양사(stage=5)도 화면 없이 FALLOK. 시험 봇이 화면 없이 돌 때 끝내는 두 프레임 사이에 보고를 두 번 찍던 것을 한 번만 찍게 고침(_finish가 두 번 불려도 한 번만). 배포(main push)는 하지 않음 — main에 올릴 때부터 적용된다
-179. [ ] Windows 내보내기 확인 — 근거: 170·171번에서 내보내기 설정(include_filter)을 바꿨는데 웹 내보내기만 확인했다
+179. [x] Windows 내보내기 확인 — 근거: 170·171번에서 내보내기 설정(include_filter)을 바꿨는데 웹 내보내기만 확인했다
    — 완료 기준: Windows 템플릿이 있으면 exe·pck가 나오고 pck에 출처·라이선스 파일, 없으면 그렇다고 적음
+   — 결과: Windows 템플릿(4.8)이 있어 깨끗한 사본(git archive + audio)에서 Windows Desktop으로 내보냄: 오류·경고 없이 DalBeneunGarak.exe 131MB(묶음을 exe 안에 붙임). 묶음 목록을 읽는 tests/pck_list.py를 새로 만듦(Godot 4.8의 PCK 형식 4 — 목록이 끝에 있고 경로에 res:// 없음 — 와 2·3, exe 끝에 붙은 묶음도 읽음): exe 안 파일 1,120개에 CREDITS.md·font/OFL.txt·licenses/godot_engine.txt 있음, tests/·tools/·작업 문서·.bak 0 → PCKOK. 웹판 index.pck와 파일 목록이 똑같음(diff 0). 검사가 제대로 거르는지: 시험 봇을 넣은 웹 봇용 묶음에는 tests/golden… 이 걸려 PCKBAD(종료 1). 전체 시험(test_all.sh)에 웹 묶음 내용·Windows 내보내기 검사 두 줄을 더함(그 부분만 떼어 돌려 3개 PASS, 9초). exe 실행은 이 컴퓨터에 Windows·wine이 없어 못 함. README 내보내기·시험·웹판 절에 반영
 180. [x] README '조작' 절에 보스 발도 한 줄 — 근거: 조작 절에 발도 QTE가 없다
    — 결과: README '조작' 절에 보스 마무리 한 단락: 키 4개(W·A·S·D·J), 두 박 뒤부터 한 박에 하나씩, 성공하면 발도·보너스, 틀리거나 놓치면 그냥 쓰러짐, K는 쓰지 않음, ESC 쉼표
 181. [x] 2차 시작 지점에 git 태그 — 근거: 되돌리기 절차가 커밋 해시(7bc4bc9)를 그대로 쓴다 — 완료 기준: 태그 before-auto2, CHANGELOG 머리에
