@@ -31,6 +31,7 @@ python3 tests/sprites/check_frames.py > "$T/frames.log" 2>&1 && ok "시트 프�
 python3 tests/sprites/iai_cut_check.py > "$T/iaicut.log" 2>&1 && ok "발도 검격 시트·뒷모습 칸" || ng "발도 검격 시트 — $T/iaicut.log"
 python3 tests/sprites/enemy_cells.py > "$T/cells.log" 2>&1 && ok "적 시트 체력바 높이" || ng "적 시트 — $T/cells.log"
 python3 tests/bot_modes_check.py > "$T/modes.log" 2>&1 && ok "시험 모드 설명" || ng "시험 모드 설명 — $T/modes.log"
+python3 tests/bat_parity.py > "$T/parity.log" 2>&1 && ok "sh·bat 시험 목록이 같음" || ng "sh·bat 시험 목록 — $T/parity.log"
 python3 tests/loop_check.py > "$T/loop.log" 2>&1 && ok "곡 층 루프" || ng "곡 층 루프 — $T/loop.log"
 mkdir -p "$T/fx" "$T/ultfx"
 # 가장 오래 걸리는 두 연출 시험은 함께 돌린다
@@ -57,6 +58,7 @@ bot fall2 fixed fallcheck glass stage=2 quit=280 && bot fall5 fixed fallcheck gl
 bot fallx fixed fallcheck qtefail glass stage=2 quit=280 && grep -q "FALLOK" "$T/fallx.log" && ok "발도 QTE 실패하면 그냥 쓰러짐" || ng "발도 QTE 실패 — $T/fallx.log"
 bot fallp fixed fallcheck qtepause glass stage=2 quit=280 && grep -q "QTEPAUSEOK" "$T/fallp.log" && grep -q "FALLOK" "$T/fallp.log" && ok "발도 중 쉼표(ESC·포커스 잃음)" || ng "발도 중 쉼표 — $T/fallp.log"
 bot qquit fixed qtequit late glass stage=2 quit=280 && grep -q "QTEQUITOK" "$T/qquit.log" && ok "발도 도중 처음 화면으로(Q)" || ng "발도 도중 Q — $T/qquit.log"
+bot keys keys quit=50 && grep -q "KEYSOK" "$T/keys.log" && ok "키 입력(한글 입력기 등)" || ng "키 입력 — $T/keys.log"
 bot focus focus quit=60 && grep -q "paused=true" "$T/focus.log" && ok "포커스 잃으면 쉼표" || ng "포커스 — $T/focus.log"
 bot calib calib quit=60 && grep -q "cal=+4[0-5]\|cal=+3[5-9]" "$T/calib.log" && ok "박자 맞추기 $(grep -o 'cal=[^ ]*' "$T/calib.log")" || ng "박자 맞추기 — $T/calib.log"
 bot touch touch touchpause quit=200 && grep -q "TOUCHOK" "$T/touch.log" && grep -q "TPAUSEOK" "$T/touch.log" && ok "터치" || ng "터치 — $T/touch.log"

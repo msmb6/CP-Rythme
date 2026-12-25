@@ -82,6 +82,11 @@ call :has "%T%\qfall.log" "FALLOK" "보스 발도 성공 (여왕)"
 mkdir "%T%\sync"
 call :run sync sync "shots=%T%\sync" quit=90
 if exist "%T%\sync\sync_sfx.wav" (echo PASS  효과음 박자 녹음 ^(분석은 python3 tests\sync_analyze.py "%T%\sync" .^)) else (echo FAIL  효과음 박자 녹음 & set /a FAIL+=1)
+call :run calib calib quit=60
+call :hasr "%T%\calib.log" "cal=+3[5-9] cal=+4[0-5]" "박자 맞추기"
+call :run save1 save1 quit=40
+call :run save2 save2 quit=40
+call :has "%T%\save2.log" "game easy=true guide=false shake=false" "저장 유지"
 mkdir "%T%\play"
 call :run play "shots=%T%\play" quit=120
 call :has "%T%\play.log" "" "자동 연주 2분"
@@ -102,6 +107,12 @@ rem :has 로그 찾을글자 이름 — 찾을 글자가 있고 SCRIPT ERROR가 
 findstr /c:"SCRIPT ERROR" "%~1" >nul && (echo FAIL  %~3 - %~1 & set /a FAIL+=1 & exit /b 0)
 if "%~2"=="" (echo PASS  %~3 & exit /b 0)
 findstr /c:"%~2" "%~1" >nul && (echo PASS  %~3) || (echo FAIL  %~3 - %~1 & set /a FAIL+=1)
+exit /b 0
+
+:hasr
+rem :hasr 로그 "정규식 정규식…" 이름 — 정규식 가운데 하나라도 맞고 SCRIPT ERROR가 없으면 PASS
+findstr /c:"SCRIPT ERROR" "%~1" >nul && (echo FAIL  %~3 - %~1 & set /a FAIL+=1 & exit /b 0)
+findstr /r "%~2" "%~1" >nul && (echo PASS  %~3) || (echo FAIL  %~3 - %~1 & set /a FAIL+=1)
 exit /b 0
 
 :count

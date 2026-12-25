@@ -407,7 +407,8 @@
 160. [ ] GDScript 경고를 오류로 올린 사본 검사(72~74 코드) — 완료 기준: 경고 0
 161. [x] 검격 시트(iai_cut.png) 칸 검사 — 근거: MAN 표에 없어 시트 검사가 보지 않는다 — 완료 기준: 8칸 640×360, 쓰는 칸(2~7)이 비어 있지 않음, 빠른 시험에
    — 결과: tests/sprites/iai_cut_check.py: iai_cut.png가 640×360 칸의 배수인지, main.gd space_cut이 쓰는 칸(RIFT_IMG [3, 4, 6])이 시트 안에 있고 비어 있지 않은지, 주인공 시트의 turn 두 칸이 hero·hero_b에서 비어 있지 않은지. 지금 IAICUTOK, 쓰는 칸을 9로 바꾼 사본에서는 '시트 밖'으로 잡힘. 빠른 시험에 넣음(python이라 Windows 묶음에는 없음)
-162. [ ] test_all.sh와 test_all.bat이 같은 시험을 하는지 대조 — 근거: 64·65·72번에서 두 파일을 손으로 맞췄다 — 완료 기준: tests/bat_parity.py 통과, 빠른 시험에
+162. [x] test_all.sh와 test_all.bat이 같은 시험을 하는지 대조 — 근거: 64·65·72번에서 두 파일을 손으로 맞췄다 — 완료 기준: tests/bat_parity.py 통과, 빠른 시험에
+   — 결과: tests/bat_parity.py: test_all.sh(+golden_check.sh 회귀 판)와 test_all.bat이 돌리는 bot 시험을 옵션으로 대조. 처음 돌렸을 때 bat에 박자 맞추기·저장 유지(calib·save1·save2)가 없고 sh에 키 입력(keys)이 없었다 — bat에 셋을 더하고(정규식 판정 :hasr 추가), sh 전체 모드에 keys(KEYSOK)를 더해 33개 = 33개 BATPARITYOK. 빠른 시험에 넣음
 
 ### 3순위 — 웹
 163. [ ] 웹 봇 시험을 명령 하나로(시험 봇을 넣은 웹 내보내기 → Chrome에서 fallcheck) — 근거: 12/25 15시에 index.html을 손으로 고쳐 돌렸다
