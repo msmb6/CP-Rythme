@@ -149,3 +149,4 @@
 | 117 | 192 | **그림**: 거합에서 돌아서는 중간 장(0.16초)을 스프라이트 대화의 v16으로 — 바로 뒤 뒷모습(v15)과 바지·허리띠·칼집이 이어지게. 순서·시간·얼굴 그대로 | `art/hero.png`, `art/hero_b.png`, `tests/golden/d1300.png`(191 몫), TODO.md, CHANGELOG(116 고침) | cbeb7f1 | `git revert cbeb7f1` |
 | 118 | 193 | **그림**: 캐릭터 뒤 가까운 층의 민무늬 기둥·삼각 나무·네모 등롱을 스프라이트 대화의 '무대 소품'(스테이지마다 다른 도트 소품, 등롱, 땅 위 풀·돌)으로. 박자에 맞춰 밝아지는 것·속도는 그대로, 한 화면 준비 시간은 조금 줄어듦 | `art/` 9장(새 파일), `scripts/main.gd`(world), `tests/golden/` 26장, TODO.md | 9fff3a2 | `git revert 9fff3a2` |
 | 119 | 194 | **그림**: 필살기 화면의 민무늬 원을 스프라이트 대화의 도트 달·달무리·억새로. 달의 자리·크기·자라는 속도·물드는 색은 그대로 | `art/ult_moon.png`·`ult_reeds.png`(새 파일), `scripts/ultfx.gd`(back), `tests/golden/` 7장, TODO.md | ffc3d41 | `git revert ffc3d41` |
+| 120 | 195 | **그림**: 강화 카드 오른쪽 위에 스프라이트 대화의 아이콘(비결 14종, 악구 계열 9종). 긴 제목과 겹치지 않게 아이콘 자리를 2px씩 옮김 | `art/ic_boon.png`·`ic_song.png`(새 파일), `scripts/ui.gd`(upgrade), `tests/golden/g_up.png`, TODO.md | 105be75 | `git revert 105be75` |
