@@ -101,3 +101,4 @@
 | 77 | 147 | 시험만: 쉬움·흔들림 끔·추천 음표 끔에서 여왕 발도 성공·실패 6판 모두 FALLOK. 흔들림 끔이면 먹 화면의 어긋남·흔들림이 0인 것을 두 장 비교로 확인. 시험 옵션 `noshake`·`noguide`(처음 화면에서 설정), `finshots`(발도 장면 iai_qte·iai_ink·iai_back·iai_fail을 shots=폴더에) 추가. 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | d9b8814 | `git revert d9b8814` |
 | 78 | 148 | 확인만: 달의 시험 깊이 1·2에서 여왕·음양사 발도 성공 네 판 모두 FALLOK, 오류 0. 바꾼 게임 파일 없음 | TODO.md |  | `git revert ` |
 | 78 | 148 | 확인만: 달의 시험 깊이 1·2에서 여왕·음양사 발도 성공 네 판 모두 FALLOK, 오류 0. 바꾼 게임 파일 없음 | TODO.md | 4049da7 | `git revert 4049da7` |
+| 79 | 149 | 시험만: 시험 옵션 `finresize` — 먹 화면 동안 창 크기 1600×900, 세로 800×1000, F11 두 번, 되돌림. 세 장 모두 먹 화면이 화면을 꽉 채우고 어긋남 없음, 발도 성공 FALLOK, 오류 0. 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | 626e194 | `git revert 626e194` |
