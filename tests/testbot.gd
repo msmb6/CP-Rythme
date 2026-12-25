@@ -111,6 +111,8 @@ var fc_bad: Array = []
 var fc_prev := ""
 var fc_how := ""
 var fc_fin := false # 발도 성공 연출을 봤는지
+var fc_s0 := -1 # QTE가 시작될 때 점수
+var fc_bonus := -1 # 발도 보너스
 ## qtequit: 발도 도중(QTE 한 키 뒤, retry면 발도 연출 중) 쉼표 → Q(retry면 R). 처음 화면·새 판에 qte·fin·falls가 남지 않아야 한다 (QTEQUITOK)
 var qq_state := 0
 var qq_t := 0.0
@@ -182,8 +184,12 @@ func _qtepause() -> bool:
 
 func _fallcheck() -> void:
 	var md: String = m.mode
+	if m.qte.get("go", false) and fc_s0 < 0:
+		fc_s0 = int(m.g.score)
 	if not m.fin.is_empty():
 		fc_fin = true
+		if fc_bonus < 0:
+			fc_bonus = int(m.fin.bonus)
 	if m.falls.size():
 		if fc_seen == 0:
 			fc_how = "필살기" if (m.g != null and m.g.u != null) else "베기"
@@ -197,6 +203,13 @@ func _fallcheck() -> void:
 	if md != fc_prev and (md == "up" or md == "win") and m.falls.size():
 		fc_bad.append("%s 화면인데 쓰러짐이 남음" % md)
 	if md != fc_prev and (md == "up" or md == "win"):
+		if fc_fin:
+			# 발도 보너스가 점수에 들어가고, 엔딩이면 최고 점수에도 들어간다
+			if int(m.g.score) < fc_s0 + fc_bonus:
+				fc_bad.append("점수 %d < QTE 전 %d + 보너스 %d" % [int(m.g.score), fc_s0, fc_bonus])
+			if md == "win" and int(m.sget("best", 0)) < int(m.g.score):
+				fc_bad.append("최고 점수 %d < 점수 %d" % [int(m.sget("best", 0)), int(m.g.score)])
+			report.append("발도 보너스 %d, QTE 전 점수 %d → %s 화면 점수 %d, 최고 점수 %d" % [fc_bonus, fc_s0, md, int(m.g.score), int(m.sget("best", 0))])
 		var want_fin: bool = not (A.has("qtefail") or A.has("qtemiss"))
 		if fc_fin != want_fin:
 			fc_bad.append("발도 성공 %s(기대 %s)" % [fc_fin, want_fin])
