@@ -135,3 +135,4 @@
 | 103 | 163 | 시험만: 웹판에서 보스 발도를 명령 하나로 확인(tests/web_bot.sh — 시험 봇을 넣은 웹 내보내기를 Chrome에서 돌림). 여왕 발도 성공·실패 모두 통과. 전체 시험에 넣음. 게임 코드 변경 없음 | `tests/web_bot.sh`, `tests/web_bot.js`, `tools/test_all.sh`, TODO.md | 3be140b | `git revert 3be140b` |
 | 104 | 165 | 확인만: 웹(Chrome)에서 발도·먹 화면이 처음 나올 때 큰 끊김 없음. 157번(미리 준비)으로 발도 시작 직후 두 프레임이 10~20ms 짧아짐. 바꾼 게임 파일 없음 | TODO.md | c8731ec | `git revert c8731ec` |
 | 105 | 181 | 2차 시작 지점에 git 태그 before-auto2(= 7bc4bc9 '기록 74'), CHANGELOG 머리의 되돌리기 절차가 이 태그를 씀 | CHANGELOG_auto.md, TODO.md(태그는 저장소에) | 8ff9f41 | `git tag -d before-auto2` · `git revert 8ff9f41` |
+| 106 | 180 | 문서만: README '조작' 절에 보스 마무리(발도 QTE) 조작 한 단락 | README.md, TODO.md | d9e3d4d | `git revert d9e3d4d` |
