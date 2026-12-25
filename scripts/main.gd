@@ -521,6 +521,8 @@ var last_key := "" # 시험용: 마지막으로 들어온 키
 
 func key(k: String, ts: int) -> void:
 	last_key = k
+	if dbg.key(self, k): # 디버그 모드(` 키) — 켤 수 있을 때만 키를 가져간다
+		return
 	if k == "F11": # 전체 화면 (어느 화면에서나)
 		var on := DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN
 		set_full(on)
@@ -671,6 +673,7 @@ func _keyname(e: InputEventKey) -> String:
 		KEY_UP: return "ArrowUp"
 		KEY_DOWN: return "ArrowDown"
 		KEY_F11: return "F11"
+		KEY_QUOTELEFT: return "Backquote" # 디버그 모드 켜고 끄기(숫자 1 왼쪽)
 	return ""
 
 func _input(ev: InputEvent) -> void:
@@ -1290,6 +1293,7 @@ func _frame(delta: float) -> void:
 	vt += dt
 	var t := st() if snd.cur != null else 0.0
 	if g != null and mode == "play" and not paused:
+		dbg.before_tick(self)
 		g.tick(t - cal)
 		handle()
 		snd.level(g.level())
@@ -1376,6 +1380,7 @@ func _frame(delta: float) -> void:
 			ff.fallbacks = ff.fallbacks.duplicate()
 	_draw_frame(dt, t)
 
+var dbg := DebugMode.new() # 디버그 모드 (scripts/debug.gd)
 var warmed := 0
 var font_flush := false # 다음 그리기 전에 글꼴 크기 캐시를 비운다(스테이지 시작·처음 화면)
 
@@ -1532,6 +1537,7 @@ func _draw_frame(dt: float, t: float) -> void:
 		box(0, 0, W, H, "rgba(6,4,14,.7)")
 		text("잠깐 쉼표", 240, 120, "#f4ecd8", 2, "center")
 		text("화면을 누르면 계속" if touch else "ESC 계속    R 처음부터    Q 처음 화면", 240, 148, "#d9d2e6", 1, "center")
+	dbg.draw(self, t)
 
 ## 공간 베기: 한지에 먹 한 획 → 화면 전체가 수묵화 → 적이 쓰러져 사라질 때까지 그대로 → 색이 돌아옴
 var INK_MAT: ShaderMaterial

@@ -26,6 +26,7 @@
 ##   touch        터치 연주·강화 (TOUCHOK, touchpause: 쉼표에서 눌러 계속 TPAUSEOK)         tbuttons  터치 단추 8개 (TBOK)
 ##   keys         한글 입력기·Shift·Ctrl·같은 프레임 두 키 (KEYSOK)
 ##   hitshot      주인공이 맞는 네 장을 찍음 (die와 함께, shots=폴더, HITSHOTOK)
+##   debugcheck   디버그 모드(` 키): 켤 수 없으면 무시, 스테이지 이동·U·I·N·B·정보 표시·끄기 (DEBUGOK)
 ##   songs        스테이지마다 곡이 다르고 템포·화음표·층 4개·화음별 효과음이 있는지, 지금 스테이지 곡 (stage=n, SONGSOK)
 ##   dare         달의 시험 (DAREOK)               save1/save2  저장 유지 (두 번 실행)
 ##   full         F11 전체 화면                    resize    창 크기 4가지 터치 좌표
@@ -953,6 +954,93 @@ func _textbox() -> void:
 	m.text_log = []
 
 var songs_done := false
+var dc_state := 0
+var dc_t := 0.0
+var dc_log: Array = []
+var dc_hurts := 0
+var dc_hurt_last := -9.0
+var dc_minhp := 999.0
+var dc_w0 := 0
+
+## 디버그 모드 시험(debugcheck, DEBUGOK): 켤 수 없을 때(내보낸 게임) ` 무시 → 켬 → 처음 화면에서 4 → 4스테이지,
+## U 필살 가득, I 무적(아무것도 치지 않는 12초 동안 맞아도 체력이 쌓여 줄지 않음), N 웨이브 넘김 → 다음 웨이브,
+## 3 → 3스테이지에서 B 보스 체력 1, 정보를 그렸는지, ` 로 끔
+func _debugcheck() -> void:
+	var d = m.dbg
+	if m.mode == "load":
+		if sim > .3:
+			m.boot()
+		return
+	if m.mode == "open":
+		if sim > 1.0:
+			m.key("Enter", now())
+		return
+	match dc_state:
+		0:
+			if m.mode != "title":
+				return
+			d.allowed = false
+			m.key("Backquote", now())
+			dc_log.append(["켤 수 없을 때(내보낸 게임) ` 무시", not d.on])
+			d.allowed = true
+			m.key("Backquote", now())
+			dc_log.append(["` 로 켬", d.on])
+			m.key("4", now())
+			dc_log.append(["처음 화면에서 4 → 4스테이지", m.mode == "play" and m.g != null and m.g.stage == 3])
+			dc_state = 1
+			dc_t = sim
+		1:
+			if sim - dc_t < 2.0:
+				return
+			m.key("U", now())
+			dc_log.append(["U 필살 가득(%d)" % int(m.g.ult), m.g.ult >= 100])
+			m.key("I", now())
+			dc_log.append(["I 무적 켬", d.god])
+			dc_hurt_last = m.hurtT
+			dc_state = 2
+			dc_t = sim
+		2:
+			if m.hurtT != dc_hurt_last:
+				dc_hurt_last = m.hurtT
+				dc_hurts += 1
+			dc_minhp = minf(dc_minhp, m.g.hp)
+			if sim - dc_t < 12.0:
+				return
+			dc_log.append(["무적: 12초 동안 %d번 맞고 가장 낮은 체력 %d/%d" % [dc_hurts, int(dc_minhp), int(m.g.maxhp)], dc_hurts >= 2 and dc_minhp > m.g.maxhp - 35 and m.g.state == "play"])
+			m.key("I", now())
+			dc_w0 = m.g.wave
+			var n0: int = m.g.alive().size()
+			m.key("N", now())
+			dc_log.append(["N 웨이브 넘김: 적 %d → %d" % [n0, m.g.alive().size()], n0 > 0 and m.g.alive().is_empty()])
+			dc_state = 3
+			dc_t = sim
+		3:
+			if sim - dc_t < 5.0:
+				return
+			dc_log.append(["다음 웨이브 %d → %d" % [dc_w0 + 1, m.g.wave + 1], m.g.wave > dc_w0])
+			m.key("3", now())
+			dc_log.append(["3 → 3스테이지", m.g.stage == 2])
+			dc_state = 4
+			dc_t = sim
+		4:
+			var boss: Array = m.g.alive().filter(func(f): return f.d.has("boss"))
+			if boss.is_empty():
+				if sim - dc_t > 20.0:
+					dc_log.append(["보스가 나오지 않음", false])
+					dc_state = 5
+				return
+			m.key("B", now())
+			dc_log.append(["B 보스 체력 %.0f" % boss[0].hp, boss[0].hp <= 1.0])
+			dc_state = 5
+		5:
+			dc_log.append(["정보를 그림 %d프레임" % d.drawn, d.drawn > 60])
+			m.key("Backquote", now())
+			dc_log.append(["` 로 끔(무적도 꺼짐)", not d.on and not d.god])
+			var bad: Array = dc_log.filter(func(x): return not x[1])
+			for x in dc_log:
+				report.append("debug %s %s" % [x[0], "OK" if x[1] else "FAIL"])
+			report.append("디버그 모드 %d가지 중 실패 %d %s" % [dc_log.size(), bad.size(), "DEBUGOK" if bad.is_empty() else "DEBUGBAD"])
+			_finish()
 var hit_shots := 0
 
 ## 주인공이 맞는 네 장을 찍는다(hitshot, die와 함께): 맞은 뒤 .02·.09·.16·.23초 — 그림 시트의 hit 줄 0~3칸
@@ -1017,6 +1105,9 @@ func _cutshot() -> void:
 
 func _step() -> void:
 	var g = m.g
+	if A.has("debugcheck"):
+		_debugcheck() # 디버그 모드 시험은 봇이 따로 치지 않고 정해진 키만 누른다
+		return
 	if A.has("qtequit") and qq_state >= 1:
 		_qtequit() # Q 뒤에는 처음 화면에서 J를 누르지 않고 지켜본다
 		return

@@ -30,6 +30,8 @@ call :run songs2 songs stage=1 quit=40
 call :has "%T%\songs2.log" "SONGSOK" "스테이지마다 다른 곡 (2스테이지 안개 고개)"
 call :run songs5 songs stage=4 quit=40
 call :has "%T%\songs5.log" "SONGSOK" "스테이지마다 다른 곡 (5스테이지 구름 위 신사)"
+call :run debug fixed debugcheck quit=120
+call :has "%T%\debug.log" "DEBUGOK" "디버그 모드 (` 키, 12가지)"
 call :run pause pause quit=120
 call :has "%T%\pause.log" "REPORT pause" "쉼표"
 call :run liveresize pause liveresize quit=150
@@ -77,7 +79,7 @@ rem 화면 회귀 그림: 고정 시계로 여섯 가지(1스테이지·마지�
 mkdir "%T%\gold"
 "%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=g ult > "%T%\gold_g.log" 2>&1
 "%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=b stage=5 > "%T%\gold_b.log" 2>&1
-"%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=d die stage=1 > "%T%\gold_d.log" 2>&1
+"%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=d die easy stage=1 > "%T%\gold_d.log" 2>&1
 "%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=o goldop > "%T%\gold_o.log" 2>&1
 "%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=e goldend glass stage=5 > "%T%\gold_e.log" 2>&1
 "%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=f goldfail qtefail glass stage=2 > "%T%\gold_f.log" 2>&1

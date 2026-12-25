@@ -44,6 +44,7 @@ bot flow flow quit=90 && grep -q "FLOWFAIL=0" "$T/flow.log" && ok "화면 흐름
 bot clock clock && grep -q "bad=0" "$T/clock.log" && ok "곡 시계" || ng "곡 시계 — $T/clock.log"
 bot songs2 songs stage=1 quit=40 && grep -q "SONGSOK" "$T/songs2.log" && ok "스테이지마다 다른 곡 (2스테이지 안개 고개)" || ng "스테이지 곡 — $T/songs2.log"
 bot songs5 songs stage=4 quit=40 && grep -q "SONGSOK" "$T/songs5.log" && ok "스테이지마다 다른 곡 (5스테이지 구름 위 신사)" || ng "스테이지 곡 — $T/songs5.log"
+bot debug fixed debugcheck quit=120 && grep -q "DEBUGOK" "$T/debug.log" && ok "디버그 모드(\` 키, 12가지)" || ng "디버그 모드 — $T/debug.log"
 sh tests/golden_check.sh "$G" > "$T/golden.log" 2>&1 && ok "화면 회귀 그림" || ng "화면 회귀 그림 — $T/golden.log"
 bot qfall fixed fallcheck glass stage=2 quit=280 && grep -q "FALLOK" "$T/qfall.log" && grep -q "발도 성공" "$T/qfall.log" && ok "보스 발도 성공 (여왕)" || ng "보스 발도 — $T/qfall.log"
 if [ $Q = 1 ]; then [ -n "$SAVE" ] && cp "$T/save_backup.cfg" "$SAVE"; echo "빠른 모드 실패 $fail  (기록: $T)"; exit $fail; fi
