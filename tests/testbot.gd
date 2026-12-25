@@ -272,8 +272,9 @@ func _golden() -> void:
 	var md: String = m.mode
 	if A.has("goldend") or A.has("goldfail"):
 		_iai_shots(gp)
-		if A.has("goldfail") and iai_shot.has("f"):
-			_finish()
+		if A.has("goldfail"): # 발도 실패 판은 '단죄' 카드 한 장만 찍고 끝낸다
+			if iai_shot.has("f"):
+				_finish()
 			return
 	if A.has("goldend"):
 		# 처음 화면 1장, 컷인 1장, 엔딩 2장 (glass stage=5와 함께)
