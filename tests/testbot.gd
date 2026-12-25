@@ -77,9 +77,24 @@ func now() -> int:
 
 var pf := {}
 
+var pf_last_us := 0
+var pf_fin := {} # 발도 시작·먹 화면 시작 직후 프레임 간격
 func _perf_sample() -> void:
+	var now_us := Time.get_ticks_usec()
+	var gap: float = (now_us - pf_last_us) / 1000.0 if pf_last_us > 0 else 0.0
+	pf_last_us = now_us
 	var k: String = m.mode
-	if m.falls.size():
+	if not m.qte.is_empty() or not m.fin.is_empty():
+		k = "fin"
+		# 셰이더를 처음 쓰는 프레임의 끊김은 그다음 프레임 간격에 보인다
+		if not m.fin.is_empty():
+			var ink: bool = m.fin.t >= m.FIN_CUT
+			var key := "먹 화면 시작" if ink else "발도 시작"
+			if not pf_fin.has(key):
+				pf_fin[key] = []
+			if pf_fin[key].size() < 4:
+				pf_fin[key].append(snappedf(gap, .1))
+	elif m.falls.size():
 		k = "fall"
 	elif m.g != null and m.g.u != null:
 		k = "ult"
@@ -98,6 +113,7 @@ func _perf_sample() -> void:
 	r.dcmax = maxf(r.dcmax, dc)
 	r.it += it
 	r.itmax = maxi(r.itmax, it)
+	r.gapmax = maxf(r.get("gapmax", 0.0), gap)
 
 var first_t := -1.0
 var first_prep := 0.0
@@ -388,7 +404,9 @@ func _finish() -> void:
 		report.append("효과음 동시 최대 %d / %d, 끊긴 소리 %d" % [poly_max, m.snd.pool.size(), m.snd.steals])
 	for k in pf:
 		var r: Dictionary = pf[k]
-		report.append("perf %-6s 프레임 %4d  준비 평균 %.2fms 최대 %.2fms  그리기 호출 평균 %.0f 최대 %.0f  캔버스 항목 평균 %.1f 최대 %d" % [k, r.n, r.pt / r.n, r.ptmax, r.dc / r.n, r.dcmax, r.it / r.n, r.itmax])
+		report.append("perf %-6s 프레임 %4d  준비 평균 %.2fms 최대 %.2fms  그리기 호출 평균 %.0f 최대 %.0f  캔버스 항목 평균 %.1f 최대 %d  프레임 간격 최대 %.1fms" % [k, r.n, r.pt / r.n, r.ptmax, r.dc / r.n, r.dcmax, r.it / r.n, r.itmax, r.get("gapmax", 0.0)])
+	for k in pf_fin:
+		report.append("perf %s 직후 프레임 간격 %s ms" % [k, str(pf_fin[k])])
 	for r in report:
 		print("REPORT ", r)
 	report = []
