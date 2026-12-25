@@ -10,8 +10,8 @@ const { chromium } = require(process.env.PW || 'playwright');
   const re = new RegExp(until);
   p.on('console', m => {
     const t = m.text();
-    if (/^REPORT|SCRIPT ERROR|USER ERROR/.test(t)) console.log(t);
-    if (/SCRIPT ERROR|USER ERROR/.test(t)) errs++;
+    if (/^REPORT|SCRIPT ERROR|USER ERROR|^ERROR:/.test(t)) console.log(t);
+    if (/SCRIPT ERROR|USER ERROR|^ERROR:/.test(t)) errs++; // 엔진 오류(ERROR: …)도 센다
     if (re.test(t)) done = true;
   });
   p.on('pageerror', e => { console.log('PAGE ERROR ' + e.message); errs++; });

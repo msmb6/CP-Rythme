@@ -1154,7 +1154,12 @@ func _step() -> void:
 			soak_fins += 1
 		soak_fin_on = not m.fin.is_empty()
 	if A.has("soak") and Engine.get_process_frames() % 600 == 0:
-		print("SOAK sim=%.0f mode=%s stage=%s sched=%d parts=%d slashes=%d ghosts=%d items=%d/%d mem=%.1fMB fps=%d fins=%d" % [sim, m.mode, str(m.g.stage) if m.g else "-", m.snd.sched.size(), m.parts.size(), m.slashes.size(), m.ghosts.size(), m.X.pool.size(), m.w.pool.size(), OS.get_static_memory_usage() / 1048576.0, Engine.get_frames_per_second(), soak_fins])
+		var fsz := 0 # 글꼴의 크기별 글자 캐시 수(스테이지가 바뀔 때 비워진다)
+		var ff: FontFile = m.font as FontFile
+		if ff != null:
+			for ci in range(ff.get_cache_count()):
+				fsz += ff.get_size_cache_list(ci).size()
+		print("SOAK sim=%.0f mode=%s stage=%s sched=%d parts=%d slashes=%d ghosts=%d items=%d/%d mem=%.1fMB tex=%.1fMB fps=%d fins=%d fontsizes=%d" % [sim, m.mode, str(m.g.stage) if m.g else "-", m.snd.sched.size(), m.parts.size(), m.slashes.size(), m.ghosts.size(), m.X.pool.size(), m.w.pool.size(), OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Engine.get_frames_per_second(), soak_fins, fsz])
 
 var soak_fins := 0 # 긴 연주 중 발도 성공 연출 횟수
 var soak_fin_on := false

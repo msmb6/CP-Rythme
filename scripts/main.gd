@@ -102,6 +102,7 @@ func new_run() -> void:
 	start_stage(0)
 
 func start_stage(i: int) -> void:
+	font_flush = true
 	var m: String = Core.STAGES[i].music
 	mode = "play"
 	snd.muffle(false)
@@ -627,6 +628,7 @@ func end_cal() -> void:
 	to_title()
 
 func to_title() -> void:
+	font_flush = true
 	qte = {} # 발도 도중 쉼표에서 Q로 나와도 연출·소리가 처음 화면에서 이어지지 않게
 	fin = {}
 	falls = []
@@ -1383,9 +1385,20 @@ func _frame(delta: float) -> void:
 	nums = nums.filter(func(n): n.t += dt; return n.t < .7)
 	X.begin()
 	w.begin()
+	if font_flush:
+		# 판이 바뀔 때 글꼴의 크기별 글자 캐시를 비운다. 글자 크기·외곽선 굵기가 커졌다 작아지는 연출마다
+		# 크기별 글자 텍스처가 새로 생겨, 오래 하면 160가지·약 180MB까지 늘었다(12/25 긴 연주). 그리기 전(X·w를 비운 뒤)이라 옛 글꼴을 가리키는 그림이 없다
+		font_flush = false
+		# clear_cache()만 하면 글꼴이 들고 있는 '모양 잡은 글줄' 캐시가 옛 크기 캐시를 가리켜 외곽선 그리기에서 오류가 난다.
+		# 대체 글꼴 목록을 다시 넣으면 그 캐시도 비워진다. (글꼴을 새로 읽어 바꿔 끼우면 시스템 대체 글꼴 쪽에서 오류가 났다)
+		var ff := font as FontFile
+		if ff != null:
+			ff.clear_cache()
+			ff.fallbacks = ff.fallbacks.duplicate()
 	_draw_frame(dt, t)
 
 var warmed := 0
+var font_flush := false # 다음 그리기 전에 글꼴 크기 캐시를 비운다(스테이지 시작·처음 화면)
 
 ## 셰이더 미리 데우기: 불러오는 동안 네 셰이더를 눈에 안 띄게 한 번씩 그려 처음 쓰는 순간 끊기지 않게 한다
 func _warm() -> void:
