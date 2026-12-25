@@ -132,3 +132,4 @@
 | 100 | 176 | 확인만: 2차 시작 전 백업으로 되살리는 두 방법(zip 풀기, git 기록)을 실제로 해서 실행됨을 확인 — 절차는 CHANGELOG 머리와 백업 폴더의 되살리는_법.txt | TODO.md | c86ff7e | `git revert c86ff7e` |
 | 101 | 160 | 시험만: GDScript 경고 검사 도구(tests/warn_check.sh) — 게임 스크립트 경고 0. 시험 봇의 경고 하나(키 입력 시험의 정수 → Key)를 고침. 전체 시험에 넣음. 게임 코드 변경 없음 | `tests/warn_check.sh`, `tests/testbot.gd`, `tools/test_all.sh`, TODO.md | 4fe8222 | `git revert 4fe8222` |
 | 102 | 167 | 확인만: 발도의 찰칵·베는 소리가 연출 시간표보다 10ms(60fps의 한 프레임 안) 늦게 불림 — 기준(±15ms) 안. 시험 봇이 이 시각을 적게 함. 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | dfc447a | `git revert dfc447a` |
+| 103 | 163 | 시험만: 웹판에서 보스 발도를 명령 하나로 확인(tests/web_bot.sh — 시험 봇을 넣은 웹 내보내기를 Chrome에서 돌림). 여왕 발도 성공·실패 모두 통과. 전체 시험에 넣음. 게임 코드 변경 없음 | `tests/web_bot.sh`, `tests/web_bot.js`, `tools/test_all.sh`, TODO.md | 3be140b | `git revert 3be140b` |
