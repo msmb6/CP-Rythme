@@ -75,6 +75,12 @@ mkdir -p "$T/web"
 if timeout 300 "$G" --headless --path . --export-release "Web" "$T/web/index.html" > "$T/web.log" 2>&1 && ! grep -q "ERROR:" "$T/web.log" && [ -s "$T/web/index.wasm" ] && [ -s "$T/web/index.pck" ] && [ -s "$T/web/index.js" ]; then
   ok "웹 내보내기 (pck $(du -m "$T/web/index.pck" | cut -f1)MB, wasm $(du -m "$T/web/index.wasm" | cut -f1)MB)"
 elif grep -q "No export template found\|template" "$T/web.log"; then echo "SKIP  웹 내보내기 (웹 내보내기 템플릿이 없음)"; else ng "웹 내보내기 — $T/web.log"; fi
+# 웹판에서 보스 발도(시험 봇을 넣은 웹 내보내기 + Chrome): node·playwright(PW)·Chrome(CHROME)이 있을 때만
+if [ -s "$T/web/index.pck" ] && command -v node >/dev/null && [ -n "$PW" ] && [ -n "$CHROME" ]; then
+  timeout 1500 sh tests/web_bot.sh "$G" > "$T/webbot.log" 2>&1 && grep -q "WEBBOTOK" "$T/webbot.log" && ok "웹판 보스 발도 (Chrome)" || ng "웹판 보스 발도 — $T/webbot.log"
+else
+  echo "SKIP  웹판 보스 발도 (node·playwright·Chrome이 없음: PW=playwright 경로, CHROME=Chrome 경로를 주면 돈다)"
+fi
 [ -n "$SAVE" ] && cp "$T/save_backup.cfg" "$SAVE"
 echo "실패 $fail  (기록: $T)"
 exit $fail

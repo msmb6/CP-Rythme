@@ -412,8 +412,9 @@
    — 결과: tests/bat_parity.py: test_all.sh(+golden_check.sh 회귀 판)와 test_all.bat이 돌리는 bot 시험을 옵션으로 대조. 처음 돌렸을 때 bat에 박자 맞추기·저장 유지(calib·save1·save2)가 없고 sh에 키 입력(keys)이 없었다 — bat에 셋을 더하고(정규식 판정 :hasr 추가), sh 전체 모드에 keys(KEYSOK)를 더해 33개 = 33개 BATPARITYOK. 빠른 시험에 넣음
 
 ### 3순위 — 웹
-163. [ ] 웹 봇 시험을 명령 하나로(시험 봇을 넣은 웹 내보내기 → Chrome에서 fallcheck) — 근거: 12/25 15시에 index.html을 손으로 고쳐 돌렸다
+163. [x] 웹 봇 시험을 명령 하나로(시험 봇을 넣은 웹 내보내기 → Chrome에서 fallcheck) — 근거: 12/25 15시에 index.html을 손으로 고쳐 돌렸다
    — 완료 기준: `sh tests/web_bot.sh <godot>`로 여왕 성공·실패 FALLOK, 전체 시험에
+   — 결과: tests/web_bot.sh <godot> [bot 옵션…]: 사본에서 시험 봇까지 묶어 웹 내보내기 → 로컬 서버 → Chrome(WebGL2, playwright)에서 index.html의 실행 인자로 bot을 돌리고 REPORT 줄을 모음(tests/web_bot.js). 기본은 여왕 발도 성공·실패 두 판: FALLOK·발도 성공 / FALLOK·발도 실패, 스크립트 오류 0, WEBBOTOK(3분 30초). 전체 시험에 넣음(node·PW·CHROME이 있을 때만, 없으면 SKIP)
 164. [ ] 웹판 내려받기 크기·첫 화면까지 시간 다시 재기 — 완료 기준: web_perf 값을 기록, 12/24보다 20% 넘게 늘면 원인 찾기
 165. [ ] 웹에서 먹 화면 첫 사용 끊김 — 완료 기준: 웹 봇 시험에서 발도 동안 프레임 간격 최대값 기록(157번 전후 비교)
 166. [x] 웹 내보내기에 .bak·시험 파일이 들어가지 않는지 — 근거: art·scripts 폴더에 *.bak_* 파일이 9개 있다 — 완료 기준: pck 목록에 .bak 0
