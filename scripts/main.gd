@@ -994,7 +994,8 @@ func actors(dt: float, t: float) -> void:
 			var sy := 1 - pow(1 - fposmod(t / b, 1.0), 3) * .05
 			w.use(null)
 			w.begin_path()
-			w.ellipse(x + dx, GY + 2, 24 if f.k == "sorcerer" else 13, 3, 0, 0, 7)
+			# 발밑 그림자: 적 v15는 때릴 때 두 발을 크게 벌려, 그때는 그림자를 넓힌다(여왕 치마는 서 있을 때도 넓다) — 스프라이트 대화 v15 README의 한 줄
+			w.ellipse(x + dx, GY + 2, {"king": 24, "sorcerer": 24}.get(f.k, 13) + (9 if fan.begins_with("atk") and ffr >= hf - 1 else 0), 3, 0, 0, 7)
 			w.fill(Color(0, 0, 0, .35))
 			for q in range(2):
 				spr(w, f.k, fan, ffr, x + dx + (1 if q else -1), y, true, tinted(f.k, KC[f.weak], .7 if boss else .4, sy))
