@@ -2,7 +2,7 @@
 # 시험 묶음. 프로젝트 폴더에서: sh tools/test_all.sh [godot 실행 파일]
 # 화면이 필요한 시험은 xvfb-run 이 있으면 그걸로, 없으면 그냥 창을 띄워 돌린다.
 # 저장 파일(user://save.cfg)을 건드리는 시험은 시작 전에 저장 파일을 복사해 두고 끝나면 되돌린다.
-# 빠른 모드: sh tools/test_all.sh <godot> --quick  → 규칙·회귀 그림·연출·흐름·시계만 (5분 안쪽)
+# 빠른 모드: sh tools/test_all.sh <godot> --quick  → 규칙·회귀 그림·연출·흐름·시계·보스 발도 한 판 (약 13분)
 G=${1:-godot}
 Q=0; [ "$2" = "--quick" ] && Q=1
 P=$(cd "$(dirname "$0")/.." && pwd)
@@ -41,6 +41,7 @@ wait
 bot flow flow quit=90 && grep -q "FLOWFAIL=0" "$T/flow.log" && ok "화면 흐름" || ng "화면 흐름 — $T/flow.log"
 bot clock clock && grep -q "bad=0" "$T/clock.log" && ok "곡 시계" || ng "곡 시계 — $T/clock.log"
 sh tests/golden_check.sh "$G" > "$T/golden.log" 2>&1 && ok "화면 회귀 그림" || ng "화면 회귀 그림 — $T/golden.log"
+bot qfall fixed fallcheck glass stage=2 quit=280 && grep -q "FALLOK" "$T/qfall.log" && grep -q "발도 성공" "$T/qfall.log" && ok "보스 발도 성공 (여왕)" || ng "보스 발도 — $T/qfall.log"
 if [ $Q = 1 ]; then [ -n "$SAVE" ] && cp "$T/save_backup.cfg" "$SAVE"; echo "빠른 모드 실패 $fail  (기록: $T)"; exit $fail; fi
 bot title2 title2 quit=40 && grep -q "title2 FLOWFAIL=0" "$T/title2.log" && ok "처음 화면 N/E/C" || ng "처음 화면 — $T/title2.log"
 bot tbuttons tbuttons quit=40 && grep -q "TBOK" "$T/tbuttons.log" && ok "터치 단추 8개" || ng "터치 단추 — $T/tbuttons.log"

@@ -67,14 +67,18 @@ call :run winflow winflow glass stage=5 fixed quit=280
 call :has "%T%\winflow.log" "WINFLOWOK" "엔딩 → 결과 → 새 판"
 call :run keys keys quit=50
 call :has "%T%\keys.log" "KEYSOK" "키 입력(한글 입력기 등)"
-rem 화면 회귀 그림: 고정 시계로 네 가지를 찍고 Godot로 기준 그림과 비교
+rem 화면 회귀 그림: 고정 시계로 여섯 가지(1스테이지·마지막 보스·결과·오프닝·처음 화면과 발도와 엔딩·발도 실패)를 찍고 Godot로 기준 그림과 비교
 mkdir "%T%\gold"
 "%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=g ult > "%T%\gold_g.log" 2>&1
 "%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=b stage=5 > "%T%\gold_b.log" 2>&1
 "%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=d die stage=1 > "%T%\gold_d.log" 2>&1
 "%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=o goldop > "%T%\gold_o.log" 2>&1
+"%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=e goldend glass stage=5 > "%T%\gold_e.log" 2>&1
+"%G%" --path . --resolution 1280x720 --audio-driver Dummy -- bot fixed golden "shots=%T%\gold" gp=f goldfail qtefail glass stage=2 > "%T%\gold_f.log" 2>&1
 "%G%" --headless --path . --script res://tests/golden_cmp.gd -- "%CD%\tests\golden" "%T%\gold" > "%T%\golden.log" 2>&1
 call :has "%T%\golden.log" "GOLDEN PASS" "화면 회귀 그림 (그래픽 카드가 달라 픽셀이 조금 다를 수 있음)"
+call :run qfall fixed fallcheck glass stage=2 quit=280
+call :has "%T%\qfall.log" "FALLOK" "보스 발도 성공 (여왕)"
 mkdir "%T%\sync"
 call :run sync sync "shots=%T%\sync" quit=90
 if exist "%T%\sync\sync_sfx.wav" (echo PASS  효과음 박자 녹음 ^(분석은 python3 tests\sync_analyze.py "%T%\sync" .^)) else (echo FAIL  효과음 박자 녹음 & set /a FAIL+=1)
