@@ -25,11 +25,30 @@ else:
 cur = TTFont(dst)
 have = set(cur.getBestCmap())
 
+def strip_comment(line):
+    # 따옴표 밖의 # 뒤(줄 끝 주석)를 지운다. 문자열 속 # (색 "#d9d2e6")은 그대로
+    q = None
+    i = 0
+    while i < len(line):
+        c = line[i]
+        if q:
+            if c == '\\':
+                i += 2
+                continue
+            if c == q:
+                q = None
+        elif c in '"\'':
+            q = c
+        elif c == '#':
+            return line[:i]
+        i += 1
+    return line
+
 def game_chars():
     chars = set()
     for f in ['scripts/main.gd', 'scripts/ui.gd', 'scripts/core.gd', 'scripts/opening.gd', 'scripts/ultfx.gd']:
         s = open(os.path.join(root, f), encoding='utf-8').read()
-        s = '\n'.join(l for l in s.split('\n') if not l.lstrip().startswith('#'))
+        s = '\n'.join(strip_comment(l) for l in s.split('\n'))
         for t in re.findall(r'"((?:[^"\\]|\\.)*)"', s):
             if t.startswith('res://') or t.startswith('#') or t.startswith('rgba'):
                 continue
