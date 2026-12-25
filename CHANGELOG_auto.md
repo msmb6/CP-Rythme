@@ -138,3 +138,4 @@
 | 106 | 180 | 문서만: README '조작' 절에 보스 마무리(발도 QTE) 조작 한 단락 | README.md, TODO.md | d9e3d4d | `git revert d9e3d4d` |
 | 107 | 183 | 확인만: 보스 마무리 화면 제목 '발도'가 원래 악구 '발도(K K)'와 이름이 같아 K를 누르기 쉬운데, QTE 키에 K가 없어 실패한다 — 바꿀지는 확인 필요로. 바꾼 게임 파일 없음 | TODO.md | affb672 | `git revert affb672` |
 | 108 | 184 | 문서만: 결정 대기 목록(프로젝트 문서·D드라이브)에 2차에서 나온 확인 필요 항목과 지금 상태를 넣음 | 프로젝트 문서(claude/결정-대기-목록.md), `D:\Cluade\CP-Rythme\고르기\결정_대기_목록.md`, TODO.md | a8fbcc2 | `git revert a8fbcc2` |
+| 109 | 177 | 보스 마무리 QTE 화면에서 줄어드는 고리가 제목·안내 글자와 키 밑으로 지나가게 함 — 전에는 첫 키의 큰 고리가 '박자에 맞춰 차례로' 글자를 가로질렀다. 고리 크기·시각은 그대로 | `scripts/ui.gd`, `tests/golden/e_qte.png`, TODO.md | a1e2a78 | `git revert a1e2a78` |
