@@ -2,7 +2,7 @@
 ## 사용: godot --headless --path . --script res://tests/rules/run_gd.gd -- 입력폴더 출력폴더
 extends SceneTree
 
-const BPM := {"road": 112.0, "king": 126.0, "fire": 124.0, "moon": 140.0}
+const BPM := {"road": 112.0, "king": 126.0, "fire": 124.0, "moon": 140.0, "mist": 112.0, "shrine": 124.0} # mist·shrine: 2·5스테이지 새 곡(원본의 road·fire와 템포 같음)
 const DT := 1.0 / 120.0
 
 var seed_s := 0

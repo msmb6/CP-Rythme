@@ -68,12 +68,13 @@ const FOE := {
 	"sorcerer": {"hp": 20000, "dmg": 12, "weak": "W", "boss": 1, "cyc": "WSAD", "name": "달을 삼킨 자"},
 }
 # pat: 한 마디(8칸) 안에서 적이 치는 자리
+# music: 원본은 안개 고개가 road, 구름 위 신사가 fire를 같이 썼다. 12/26 사용자 요청으로 새 곡 mist·shrine(템포가 같아 박자·규칙은 그대로)
 const STAGES := [
 	{"name": "달빛 대숲", "bg": 0, "music": "road", "waves": [["goblin"], ["goblin", "goblin"], ["eye", "goblin"], ["goblin", "goblin", "eye"], ["skull", "goblin"]], "pats": [[0], [0, 4], [4]], "every": 2, "pow": 1.15},
-	{"name": "안개 고개", "bg": 3, "music": "road", "waves": [["skull", "goblin"], ["eye", "eye", "goblin"], ["skull", "skull"], ["shroom", "eye"], ["goblin", "skull", "eye"]], "pats": [[4], [0, 4], [0, 2]], "every": 2, "pow": 1.7},
+	{"name": "안개 고개", "bg": 3, "music": "mist", "waves": [["skull", "goblin"], ["eye", "eye", "goblin"], ["skull", "skull"], ["shroom", "eye"], ["goblin", "skull", "eye"]], "pats": [[4], [0, 4], [0, 2]], "every": 2, "pow": 1.7},
 	{"name": "망국의 여왕", "bg": 4, "music": "king", "waves": [["king"]], "pats": [[0, 4], [0, 2, 4], [4, 6], [0, 2, 4, 6], [0, 4, 6]], "every": 2},
 	{"name": "불타는 성하", "bg": 1, "music": "fire", "waves": [["goblin", "skull"], ["spear", "goblin"], ["eye", "spear", "eye"], ["skull", "shroom"], ["spear", "spear", "goblin"]], "pats": [[0, 4], [2, 4], [4, 6], [0, 3, 4]], "every": 2, "pow": 3.2},
-	{"name": "구름 위 신사", "bg": 2, "music": "fire", "waves": [["skull", "spear"], ["ronin"], ["eye", "eye", "eye", "eye"], ["shroom", "spear", "skull"], ["ronin", "eye", "goblin"]], "pats": [[0, 2, 4], [0, 3, 4], [4, 5, 6], [2, 6]], "every": 2, "pow": 3.9},
+	{"name": "구름 위 신사", "bg": 2, "music": "shrine", "waves": [["skull", "spear"], ["ronin"], ["eye", "eye", "eye", "eye"], ["shroom", "spear", "skull"], ["ronin", "eye", "goblin"]], "pats": [[0, 2, 4], [0, 3, 4], [4, 5, 6], [2, 6]], "every": 2, "pow": 3.9},
 	{"name": "달을 삼킨 자", "bg": 5, "music": "moon", "waves": [["sorcerer"]], "pats": [[0, 2, 4], [0, 3, 4], [0, 2, 4, 6], [0, 3, 6], [0, 2, 3, 4], [4, 5, 6], [0, 1, 2, 4]], "every": 2},
 ]
 # 필살기: 자유 입력의 특징을 읽어 연출을 고른다. hits: [박, 비율]

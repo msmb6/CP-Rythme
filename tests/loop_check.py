@@ -1,12 +1,12 @@
 # 곡 층 루프 이음매 검사: 길이 비, 끝→처음 이음매의 튐
 import subprocess, json, numpy as np, os, sys
-root = os.path.join(os.path.dirname(__file__), '..')
-meta = {"road": 756000, "king": 672000, "fire": 682839, "moon": 604800}
+root = next((a for a in sys.argv[1:] if a.startswith('/')), os.path.join(os.path.dirname(__file__), '..'))  # 다른 폴더의 audio를 볼 때는 그 폴더를 인자로
+meta = {"road": 756000, "king": 672000, "fire": 682839, "moon": 604800, "mist": 756000, "shrine": 682839}  # mist·shrine은 road·fire와 같은 템포라 길이도 같다
 def dec(p):
     raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', p, '-f', 's16le', '-ac', '2', '-ar', '44100', '-'], capture_output=True).stdout
     return np.frombuffer(raw, dtype=np.int16).astype(np.float32).reshape(-1, 2) / 32768
 bad = 0
-for song in ["road", "king", "fire", "moon"]:
+for song in [a for a in sys.argv[1:] if not a.startswith("/")] or ["road", "king", "fire", "moon", "mist", "shrine"]:
     lens = []
     for s in range(4):
         x = dec(os.path.join(root, 'audio', 'music', f'{song}_{s}.ogg')); lens.append(len(x))

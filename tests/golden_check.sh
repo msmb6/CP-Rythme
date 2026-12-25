@@ -10,7 +10,7 @@ run() { eval "timeout 300 $X \"$G\" --path . --resolution 1280x720 --rendering-d
 run gp=g ult &
 run gp=b stage=5 &
 wait
-run gp=d die stage=1 &
+run gp=d die easy stage=1 & # 쉬움: 2스테이지 새 곡(mist)은 곡 처음에서 시작해 예전보다 일찍 쓰러지므로, 받는 피해를 반으로 해 1300프레임까지 찍히게
 run gp=o goldop &
 wait
 run gp=e goldend glass stage=5 &

@@ -7,13 +7,16 @@ extends Node
 const LEAD := 0.12
 # 측정(tests/sync_analyze.py)으로 찾은 고정 오차: 효과음이 곡보다 약 2.8ms(128샘플) 일찍 들렸다. 그만큼 늦춘다
 const SFX_OFFSET := 0.0028
-const BPM := {"road": 112.0, "king": 126.0, "fire": 124.0, "moon": 140.0}
+# mist(안개 고개)·shrine(구름 위 신사)은 12/26에 더한 곡. 그 스테이지가 쓰던 곡과 템포가 같다
+const BPM := {"road": 112.0, "king": 126.0, "fire": 124.0, "moon": 140.0, "mist": 112.0, "shrine": 124.0}
 # 곡마다 마디별 화음 이름 (원본 SONG.ch)
 const CH := {
 	"road": ["A", "A", "F", "G", "A", "C", "F", "Em"],
 	"king": ["D", "D", "B", "A", "D", "F", "B", "A"],
 	"fire": ["A", "F", "C", "G", "A", "F", "D", "E"],
 	"moon": ["A", "A", "F", "E", "A", "C", "D", "E"],
+	"mist": ["Em", "F", "Em", "D", "Em", "C", "F", "E"],
+	"shrine": ["F", "G", "Em", "A", "F", "G", "C", "E"],
 }
 
 var ready_ok := false
@@ -124,7 +127,7 @@ var init_ms := 0.0
 
 func init(progress: Callable) -> void:
 	var t0 := Time.get_ticks_usec()
-	var names := ["road", "king", "fire", "moon"]
+	var names := ["road", "king", "fire", "moon", "mist", "shrine"]
 	var k := 0
 	for n in names:
 		var a: Array = []
@@ -133,7 +136,7 @@ func init(progress: Callable) -> void:
 			st.loop = true
 			a.append(st)
 			k += 1
-			progress.call(k / 16.0)
+			progress.call(k / (4.0 * names.size()))
 		stems[n] = a
 	# 효과음도 미리 모두 읽는다. 처음 쓰는 순간 디스크에서 읽으면 그 프레임이 늦어진다
 	var names_s := {}

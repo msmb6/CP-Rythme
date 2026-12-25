@@ -8,6 +8,17 @@ const SONG={
  king:{bpm:126,ch:[D,D,B,A,D,F,B,A],kick:[0,4,8,12],snare:[4,12],bass:[0,2,3,6,8,10,11,14],arp:[0,1,2,1,0,1,2,1],wave:'sawtooth',lead:[[0,74,6],[6,77,2],[8,81,8],[32,82,4],[36,81,4],[40,77,8],[64,74,6],[70,77,2],[72,84,8],[96,82,4],[100,81,4],[104,82,4],[108,81,4],[112,76,14]]},
  fire:{bpm:124,ch:[A,F,C,G,A,F,D,E],kick:[0,4,8,12],snare:[4,12,15],bass:[2,3,6,7,10,11,14,15],arp:[2,1,0,1,2,1,0,1],wave:'sawtooth',lead:[[0,81,3],[3,79,3],[6,76,2],[8,72,8],[16,77,3],[19,76,3],[22,72,10],[32,79,3],[35,76,3],[38,72,2],[40,76,8],[48,74,8],[56,71,8],[64,81,3],[67,79,3],[70,81,2],[72,84,8],[80,81,8],[88,77,8],[96,77,4],[100,81,4],[104,86,8],[112,83,8],[120,80,8]]},
  moon:{bpm:140,ch:[A,A,F,E,A,C,D,E],kick:[0,3,6,8,11,14],snare:[4,12],bass:[0,1,3,4,6,7,8,9,11,12,14,15],arp:[0,2,1,2,1,2,0,2],wave:'sawtooth',lead:[[0,81,8],[8,84,4],[12,83,4],[16,81,12],[32,77,8],[40,81,8],[48,80,12],[64,81,4],[68,84,4],[72,88,8],[80,86,4],[84,84,4],[88,79,8],[96,86,8],[104,81,8],[112,83,4],[116,80,4],[120,76,8]]},
+ // 12/26 사용자 요청 "스테이지별로 음악은 달랐으면": 2스테이지·5스테이지가 1·4스테이지 곡을 같이 쓰던 것을 새 곡으로. 템포는 그 스테이지 그대로(규칙·난이도 같음), 화음은 효과음을 녹음한 8가지 안에서만
+ // 안개 고개: E 프리지아(F가 반음 위에서 내려앉음) + 마지막 마디 E장조. 세모파 화음, 피리 같은 사인 선율, 성긴 분산화음, 젖은 울림
+ mist:{bpm:112,ch:[Em,F,Em,D,Em,C,F,E],kick:[0,8,10],snare:[4,12],bass:[0,8,11],arp:[0,1,2,1,2,1,0,1],wave:'sine',
+  opt:{bassLen:3,hat:[.07,.02,.14,.03],padWave:'triangle',padCut:1500,padG:.8,arpOn:[0,2,4,6,8,10,12,14],fill:[12,14],taiko:[0,8],stab:[0,8],leadWave:'sine',vib:5,vibD:14,breath:.06,rev:.45},
+  lead:[[0,71,6],[6,69,2],[8,71,8],[16,72,4],[20,69,4],[24,65,8],[32,64,4],[36,65,2],[38,67,2],[40,71,8],[48,72,4],[52,74,4],[56,69,8],[64,76,6],[70,74,2],[72,71,8],[80,72,4],[84,76,4],[88,79,8],[96,77,4],[100,76,4],[104,72,4],[108,69,4],[112,71,6],[118,68,2],[120,64,8]],
+  lead2:[[128,79,4],[132,76,4],[136,83,8],[144,84,4],[148,81,4],[152,77,8],[160,76,6],[166,77,2],[168,79,8],[176,81,4],[180,77,4],[184,74,8],[192,83,6],[198,81,2],[200,79,4],[204,76,4],[208,79,4],[212,84,4],[216,88,8],[224,84,4],[228,81,4],[232,77,4],[236,76,4],[240,80,6],[246,83,2],[248,76,8]]},
+ // 구름 위 신사: F-G-Em-Am(사-오-삼-육) 진행에 E장조로 매듭, 다시 F로 넘어가며 되풀이. 8분음 베이스, 축제 북, 높은 피리(세모파, 빠른 떨림)
+ shrine:{bpm:124,ch:[F,G,Em,A,F,G,C,E],kick:[0,6,8,14],snare:[4,12,15],bass:[0,2,4,6,8,10,12,14],arp:[0,1,2,1,0,2,1,2],wave:'triangle',
+  opt:{taiko:[0,3,4,7,8,11,12,14],stab:[0,4,8,12],vib:6.5,vibD:12,breath:.05,rev:.32},
+  lead:[[0,81,6],[6,79,2],[8,77,4],[12,79,4],[16,79,4],[20,83,4],[24,86,8],[32,83,6],[38,81,2],[40,79,8],[48,76,4],[52,79,4],[56,81,8],[64,84,6],[70,83,2],[72,81,4],[76,77,4],[80,79,4],[84,81,4],[88,83,8],[96,84,4],[100,88,4],[104,86,4],[108,84,4],[112,83,8],[120,80,8]],
+  lead2:[[128,84,4],[132,81,4],[136,77,4],[140,81,4],[144,83,6],[150,86,2],[152,83,8],[160,88,6],[166,86,2],[168,83,8],[176,84,4],[180,83,4],[184,81,8],[192,77,4],[196,81,4],[200,84,8],[208,86,4],[212,84,4],[216,83,8],[224,84,6],[230,86,2],[232,88,8],[240,86,4],[244,83,4],[248,80,8]]},
 };
 class Sound{
  constructor(){this.buf={};this.vol=.8;this.ready=false;}
@@ -35,7 +46,8 @@ class Sound{
   b.rate=f/(sr/(N+1-a));return this.pl[key]=b;}
  async render(name,stem){
   const S=SONG[name],b=60/S.bpm,s16=b/4,BARS=stem>1?16:8,L=b*4*BARS,tail=2.2,o=new OfflineAudioContext(2,Math.ceil((L+tail)*this.sr),this.sr),out=o.createGain();out.connect(o.destination);
-  const rv=o.createConvolver();rv.buffer=this.ir;const send=o.createGain();send.gain.value=.3;send.connect(rv);rv.connect(out);
+  const O=S.opt||{}; // 곡마다 고를 수 있는 값. 없으면 원래 소리 그대로
+  const rv=o.createConvolver();rv.buffer=this.ir;const send=o.createGain();send.gain.value=O.rev??.3;send.connect(rv);rv.connect(out);
   const duck=o.createGain();duck.connect(out);duck.connect(send);
   const N=(t,dur,g,type,f,q,dst=out)=>{const s=o.createBufferSource();s.buffer=this.noise;s.loop=true;const F=o.createBiquadFilter();F.type=type;F.frequency.value=f;F.Q.value=q;const a=o.createGain();a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(F);F.connect(a);a.connect(dst);s.start(t,Math.random()*.8);s.stop(t+dur);};
   const T=(t,f,dur,g,type='sine',f2,dst=out,at=.002)=>{const s=o.createOscillator();s.type=type;s.frequency.setValueAtTime(f,t);if(f2)s.frequency.exponentialRampToValueAtTime(f2,t+dur*.35);const a=o.createGain();a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+at);a.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(a);a.connect(dst);s.start(t);s.stop(t+dur+.02);};
@@ -46,24 +58,24 @@ class Sound{
    if(stem===0){ // 북 + 베이스: 언제나 들리는 뼈대
     S.kick.forEach(k=>{const t=t0+k*s16,v=k%8===0?1:.72;T(t,150,.34,.68*v,'sine',46);T(t,95,.5,.3*v,'sine',60,send);N(t,.03,.28*v,'lowpass',1800,.7);});
     S.snare.forEach(k=>{const t=t0+k*s16,v=k%4===0?1:.5;N(t,.16,.5*v,'bandpass',2300,.5);N(t,.1,.16*v,'highpass',5200,.5);T(t,230,.1,.2*v,'triangle',150);N(t,.2,.05*v,'highpass',5000,.5,send);});
-    S.bass.forEach((k,i)=>X(t0+k*s16,bs-(bs>43?12:0)+(i%4===3?12:0),s16*1.5,.15,'sawtooth',760));
-    if(bar%4===3)[10,11,13,14].forEach((k,i)=>T(t0+k*s16,180-i*22,.22,.34,'sine',70,out));
+    S.bass.forEach((k,i)=>X(t0+k*s16,bs-(bs>43?12:0)+(i%4===3?12:0),s16*(O.bassLen??1.5),.15,'sawtooth',760));
+    if(bar%4===3)(O.fill??[10,11,13,14]).forEach((k,i)=>T(t0+k*s16,180-i*22,.22,.34,'sine',70,out));
    }
    if(stem===1){ // 하이햇 + 화음 받침
-    for(let k=0;k<16;k++)N(t0+k*s16,k%4===2?.09:.03,[.15,.07,.3,.09][k%4],'highpass',7600,.6);
-    ch.forEach((m,i)=>{X(t0,m,b*3.9,.075,'sawtooth',2100);});
+    for(let k=0;k<16;k++)N(t0+k*s16,k%4===2?.09:.03,(O.hat??[.15,.07,.3,.09])[k%4],'highpass',7600,.6);
+    ch.forEach((m,i)=>{X(t0,m,b*3.9,.075*(O.padG??1),O.padWave??'sawtooth',O.padCut??2100);});
    }
    if(stem===2){ // 고토 분산화음
-    for(let k=0;k<16;k++){if(second&&![0,3,6,8,11,14].includes(k)&&bar%2===0)continue;const i=second?S.arp[(k*3+bar)%8]:S.arp[k%8],m=ch[i]+12+((second?k%3===0:k>=8&&k%4===0)?12:0);P(t0+k*s16,m,k%4===0?.36:.22,.6,k%2?.45:-.45);}
+    for(let k=0;k<16;k++){if(second&&![0,3,6,8,11,14].includes(k)&&bar%2===0)continue;if(!second&&O.arpOn&&!O.arpOn.includes(k))continue;const i=second?S.arp[(k*3+bar)%8]:S.arp[k%8],m=ch[i]+12+((second?k%3===0:k>=8&&k%4===0)?12:0);P(t0+k*s16,m,k%4===0?.36:.22,.6,k%2?.45:-.45);}
     [2,6,10,14].forEach(k=>N(t0+k*s16,.05,.2,'bandpass',3600,2));
    }
    if(stem===3){ // 무아지경: 큰북 + 합주
-    [0,3,6,10,12,14].forEach(k=>{const t=t0+k*s16;T(t,k%4?170:120,.3,.34,'sine',k%4?110:52);});
-    ch.forEach(m=>[0,6,12].forEach(k=>X(t0+k*s16,m+12,s16*2.4,.05,'sawtooth',3800)));
+    (O.taiko??[0,3,6,10,12,14]).forEach(k=>{const t=t0+k*s16;T(t,k%4?170:120,.3,.34,'sine',k%4?110:52);});
+    ch.forEach(m=>(O.stab??[0,6,12]).forEach(k=>X(t0+k*s16,m+12,s16*2.4,.05,'sawtooth',3800)));
    }}
   // 뒤 여덟 마디의 가락은 같은 화음 위에서 셋셋둘 걸음으로 새로 짠다
-  const B2=[];if(stem===3)for(let q=0;q<8;q++){const c=S.ch[q][1].map(m=>m+(m<60?24:12)).sort((x,y)=>x-y),o=128+q*16,up=q%4<2;(q%4===3?[[0,c[1],4],[4,c[2],4],[8,c[0]+12,8]]:[[0,c[up?0:2],6],[6,c[1],6],[12,c[up?2:0],4]]).forEach(([k,m,d])=>B2.push([o+k,m,d]));}
-  if(stem===3)S.lead.concat(B2).forEach(([k,m,d])=>{const t=k*s16,dur=d*s16*.96,s=o.createOscillator(),v=o.createOscillator(),vg=o.createGain(),a=o.createGain();s.type='triangle';s.frequency.value=mid(m);v.frequency.value=5.6;vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(9,t+dur*.7);v.connect(vg);vg.connect(s.detune);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(.15,t+.03);a.gain.setValueAtTime(.13,t+dur*.8);a.gain.linearRampToValueAtTime(0,t+dur);s.connect(a);a.connect(out);a.connect(send);s.start(t);v.start(t);s.stop(t+dur);v.stop(t+dur);N(t,Math.min(.12,dur),.035,'bandpass',mid(m)*2,3);});
+  const B2=S.lead2?S.lead2.slice():[];if(stem===3&&!S.lead2)for(let q=0;q<8;q++){ /* lead2가 있으면 뒤 여덟 마디 가락도 곡에 적힌 대로 */ const c=S.ch[q][1].map(m=>m+(m<60?24:12)).sort((x,y)=>x-y),o=128+q*16,up=q%4<2;(q%4===3?[[0,c[1],4],[4,c[2],4],[8,c[0]+12,8]]:[[0,c[up?0:2],6],[6,c[1],6],[12,c[up?2:0],4]]).forEach(([k,m,d])=>B2.push([o+k,m,d]));}
+  if(stem===3)S.lead.concat(B2).forEach(([k,m,d])=>{const t=k*s16,dur=d*s16*.96,s=o.createOscillator(),v=o.createOscillator(),vg=o.createGain(),a=o.createGain();s.type=O.leadWave??'triangle';s.frequency.value=mid(m);v.frequency.value=O.vib??5.6;vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(O.vibD??9,t+dur*.7);v.connect(vg);vg.connect(s.detune);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(.15,t+.03);a.gain.setValueAtTime(.13,t+dur*.8);a.gain.linearRampToValueAtTime(0,t+dur);s.connect(a);a.connect(out);a.connect(send);s.start(t);v.start(t);s.stop(t+dur);v.stop(t+dur);N(t,Math.min(.12,dur),O.breath??.035,'bandpass',mid(m)*2,3);});
   const r=await o.startRendering(),n=Math.round(L*this.sr),z=this.ctx.createBuffer(2,n,this.sr);
   for(let c=0;c<2;c++){const a=r.getChannelData(c),q=z.getChannelData(c);for(let i=0;i<n;i++)q[i]=a[i]+(i+n<a.length?a[i+n]:0);}
   return z;

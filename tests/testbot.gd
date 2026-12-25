@@ -25,6 +25,7 @@
 ##   focus        포커스 잃으면 쉼표              calib     박자 맞추기 +40ms 입력
 ##   touch        터치 연주·강화 (TOUCHOK, touchpause: 쉼표에서 눌러 계속 TPAUSEOK)         tbuttons  터치 단추 8개 (TBOK)
 ##   keys         한글 입력기·Shift·Ctrl·같은 프레임 두 키 (KEYSOK)
+##   songs        스테이지마다 곡이 다르고 템포·화음표·층 4개·화음별 효과음이 있는지, 지금 스테이지 곡 (stage=n, SONGSOK)
 ##   dare         달의 시험 (DAREOK)               save1/save2  저장 유지 (두 번 실행)
 ##   full         F11 전체 화면                    resize    창 크기 4가지 터치 좌표
 ##   sync         효과음 박자 녹음 — tests/sync_analyze.py 로 분석(실제 오디오 장치 필요, syncafter=초: 곡이 돈 뒤에)
@@ -373,6 +374,9 @@ func _process(delta: float) -> void:
 		_fallcheck()
 	if A.has("golden"):
 		_golden()
+	if A.has("songs") and not songs_done and m.mode == "play" and sim > 1.0:
+		songs_done = true
+		_songs_check()
 	if A.has("first") and m.mode == "play":
 		if first_t < 0:
 			first_t = sim
@@ -944,6 +948,36 @@ func _textbox() -> void:
 					tb_pairs[key] = 1
 					report.append("겹침: " + key + " (%.0fx%.0f) %s %s" % [r.size.x, r.size.y, a, b])
 	m.text_log = []
+
+var songs_done := false
+
+## 스테이지마다 곡(songs, SONGSOK): 여섯 스테이지 곡 이름이 모두 다르고, 곡마다 템포·마디별 화음표(8마디)가 있고,
+## 층 4개가 읽혔고, 화음마다 타격 효과음이 있는지 + 지금 스테이지(stage=n)에서 그 곡이 실제로 도는지
+func _songs_check() -> void:
+	var bad: Array = []
+	var names: Array = []
+	for st in Core.STAGES:
+		var nm: String = st.music
+		names.append(nm)
+		if not Sound.BPM.has(nm) or not Sound.CH.has(nm) or Sound.CH[nm].size() != 8:
+			bad.append(nm + " 템포·화음표 없음")
+			continue
+		if not m.snd.stems.has(nm) or m.snd.stems[nm].size() != 4 or m.snd.stems[nm].any(func(x): return x == null):
+			bad.append(nm + " 층 4개가 안 읽힘")
+		for ch in Sound.CH[nm]:
+			if not ResourceLoader.exists("res://audio/sfx/note_J_%s_perfect.ogg" % ch):
+				bad.append("%s 화음 %s 효과음 없음" % [nm, ch])
+	var uniq := {}
+	for nm in names:
+		uniq[nm] = true
+	if uniq.size() != names.size():
+		bad.append("스테이지 곡이 겹침")
+	var want: String = Core.STAGES[m.g.stage].music
+	var playing: String = m.snd.cur.name if m.snd.cur != null else "-"
+	if playing != want:
+		bad.append("%d스테이지 곡 %s(기대 %s)" % [m.g.stage + 1, playing, want])
+	report.append("스테이지 곡 %s, 지금 %d스테이지 %s(템포 %.0f, 화음 %s), 문제 %s %s" % [str(names), m.g.stage + 1, playing, Sound.BPM.get(playing, 0.0), m.snd.chord(m.st()) if m.snd.cur != null else "-", str(bad), "SONGSOK" if bad.is_empty() else "SONGSBAD"])
+	_finish()
 
 ## 컷인 그림 8장(cut1~4, cut_W·A·S·D)을 차례로 띄우고 찍는다(cutshot, CUTOK)
 var cs_i := -1
