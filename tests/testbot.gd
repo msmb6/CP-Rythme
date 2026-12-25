@@ -184,6 +184,8 @@ func _qtepause() -> bool:
 
 func _fallcheck() -> void:
 	var md: String = m.mode
+	if fc_how == "" and not m.qte.is_empty(): # 보스를 벤 순간(QTE가 생길 때) 필살기 중이었는지
+		fc_how = "필살기" if (m.g != null and m.g.u != null) else "베기"
 	if m.qte.get("go", false) and fc_s0 < 0:
 		fc_s0 = int(m.g.score)
 	if not m.fin.is_empty():
@@ -191,7 +193,7 @@ func _fallcheck() -> void:
 		if fc_bonus < 0:
 			fc_bonus = int(m.fin.bonus)
 	if m.falls.size():
-		if fc_seen == 0:
+		if fc_how == "":
 			fc_how = "필살기" if (m.g != null and m.g.u != null) else "베기"
 		fc_seen = maxi(fc_seen, m.falls.size())
 		for fa in m.falls:
