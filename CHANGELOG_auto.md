@@ -104,3 +104,4 @@
 | 80 | 150 | 확인만: 작은 창(480×270)·세로 창(800×1000)에서 발도 QTE 키 줄·먹 화면·뒷모습이 다 보이고 글자 겹침 0, 발도 성공 FALLOK. 바꾼 게임 파일 없음 | TODO.md | a68803d | `git revert a68803d` |
 | 81 | 151 | 시험만: fallcheck가 발도 보너스가 점수와 최고 점수에 들어가는지도 본다(음양사 2,487 + 6,000 → 8,487 = 최고 점수). 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | a6ce051 | `git revert a6ce051` |
 | 82 | 152 | 시험만: fallcheck가 보스를 벤 순간(QTE가 생길 때)에 필살기 중이었는지 보게 고침 — QTE가 생긴 뒤로 늘 '베기'로 적히던 것. 게임 코드 변경 없음 | `tests/testbot.gd`, TODO.md | 2a41c2b | `git revert 2a41c2b` |
+| 83 | 153 | 시험만: 회귀 그림 34 → 38장 — 발도 QTE 키 줄·먹 화면·뒷모습(음양사 성공 판), 발도 실패 '단죄'(여왕 실패 판, 새로 하나 더 돌림). 두 번 돌려 같음. 게임 코드 변경 없음 | `tests/golden_check.sh`, `tests/testbot.gd`, `tests/golden/e_qte·e_ink·e_back·f_fail.png`, TODO.md | 8efc95a | `git revert 8efc95a` |
