@@ -117,3 +117,4 @@
 | 91 | 172 | 문서만: README의 발도 설명을 지금(거합 v11 + 먹 검격 + 뒷모습 v15)으로 — 전에는 거합 v2 순서(대각선 참격 4장)로 적혀 있었다. 시험 절도 회귀 그림 38장·빠른 시험 발도 한 판으로 | README.md, TODO.md | 0801ccc | `git revert 0801ccc` |
 | 92 | 173 | 문서만: CHANGELOG 머리 '한눈에 보기'에 62~91(문서·도구, 확인만 분류 추가) | CHANGELOG_auto.md, TODO.md | 509561b | `git revert 509561b` |
 | 93 | 161 | 시험만: 발도 검격 시트(iai_cut.png) 칸 검사 — space_cut이 쓰는 칸이 시트 안에 있고 비지 않았는지, 뒷모습 turn 칸이 비지 않았는지(MAN 표 밖이라 시트 검사가 보지 않던 것). 빠른 시험에. 게임 코드 변경 없음 | `tests/sprites/iai_cut_check.py`, `tools/test_all.sh`, TODO.md | 0d14dcd | `git revert 0d14dcd` |
+| 94 | 162 | 시험만: Windows·리눅스 시험 묶음이 같은 시험을 하는지 대조하는 검사(tests/bat_parity.py). 맞추면서 Windows에 박자 맞추기·저장 유지 시험을, 리눅스 전체 모드에 키 입력(한글 입력기 등) 시험을 더함. 게임 코드 변경 없음 | `tests/bat_parity.py`, `tools/test_all.sh`, `tools/test_all.bat`, TODO.md | 8e8e7d0 | `git revert 8e8e7d0` |
