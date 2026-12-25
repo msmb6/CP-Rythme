@@ -61,6 +61,19 @@ var b_music := 0
 var b_sfx := 0
 var b_op := 0
 var lpf: AudioEffectLowPassFilter
+# 사용자 음량(처음 화면·쉼표의 M·F, 0~1). 곡 버스는 몰입도 연출(mus)에 곱하고, 효과음 버스는 기본 2.5배에 곱한다. 오프닝·엔딩 곡(Op)은 곡 음량을 따른다
+var user_mus := 1.0
+var user_sfx := 1.0
+
+func set_volumes(m: float, s: float) -> void:
+	user_mus = clampf(m, 0.0, 1.0)
+	user_sfx = clampf(s, 0.0, 1.0)
+	AudioServer.set_bus_volume_db(1, linear_to_db(maxf(1e-5, mus * user_mus)))
+	AudioServer.set_bus_volume_db(2, linear_to_db(maxf(1e-5, 2.5 * user_sfx)))
+	AudioServer.set_bus_volume_db(3, linear_to_db(maxf(1e-5, user_mus)))
+	AudioServer.set_bus_mute(1, user_mus <= 0.0)
+	AudioServer.set_bus_mute(2, user_sfx <= 0.0)
+	AudioServer.set_bus_mute(3, user_mus <= 0.0)
 
 # 시험용 고정 시계(명령줄 fixed): 곡 시간이 프레임마다 정확히 1/60초씩 간다. 화면 회귀 시험을 위해
 var fixed := false
@@ -233,7 +246,7 @@ func _process(delta: float) -> void:
 		ducks[i] = f.call(ducks[i], duck_t[i], duck_tau[i])
 		players[i].volume_db = linear_to_db(maxf(1e-5, gains[i] * ducks[i]))
 	mus = f.call(mus, mus_t, mus_tau)
-	AudioServer.set_bus_volume_db(1, linear_to_db(maxf(1e-5, mus)))
+	AudioServer.set_bus_volume_db(1, linear_to_db(maxf(1e-5, mus * user_mus)))
 	if lp_sweep >= 0:
 		lp_sweep += delta
 		lp = 700.0 * pow(20000.0 / 700.0, minf(1.0, lp_sweep / .45))

@@ -28,6 +28,8 @@ func _setup() -> void:
 	shakeOn = sget("shake", true)
 	cal = clampf(sget("cal", 0.0), -.2, .2)
 	guide = sget("guide", true)
+	mvol = clampf(sget("mvol", 1.0), 0.0, 1.0)
+	svol = clampf(sget("svol", 1.0), 0.0, 1.0)
 	if sget("full", false) and not OS.get_cmdline_user_args().has("bot"):
 		set_full.call_deferred(true)
 	for f in DirAccess.get_files_at("res://art"):
@@ -58,6 +60,7 @@ func _setup() -> void:
 	X = Gfx.new(get_canvas_item(), font)
 	snd = Sound.new()
 	add_child(snd)
+	snd.set_volumes(mvol, svol)
 	# 내보낸 게임에는 tests/가 없다: 'bot' 인자가 붙어도 그냥 게임으로 실행
 	bot = OS.get_cmdline_user_args().has("bot") and ResourceLoader.exists("res://tests/testbot.gd")
 	if OS.get_cmdline_user_args().has("fixed"):
@@ -558,6 +561,8 @@ func key(k: String, ts: int) -> void:
 		elif k == "V":
 			shakeOn = not shakeOn
 			sset("shake", shakeOn)
+		elif k == "M" or k == "F":
+			vol_step(k)
 		return
 	if mode == "calib":
 		if k == "Escape" or k == "Enter":
@@ -576,7 +581,9 @@ func key(k: String, ts: int) -> void:
 			pause(not paused)
 		return
 	if paused:
-		if k == "R":
+		if k == "M" or k == "F":
+			vol_step(k)
+		elif k == "R":
 			pause(false)
 			new_run()
 		elif k == "Q":
@@ -658,6 +665,27 @@ func choose(i: int) -> void:
 	offers = null
 	start_stage(g.stage + 1)
 
+## 음량 한 단계 내리기(100 → 75 → 50 → 25 → 0 → 100%). M 곡, F 효과음. 저장하고 바로 반영, 효과음은 바뀐 크기로 한 번 들려준다
+func vol_step(k: String) -> void:
+	var v: float = mvol if k == "M" else svol
+	var i := 0
+	for j in range(VOLS.size()):
+		if absf(VOLS[j] - v) < absf(VOLS[i] - v):
+			i = j
+	v = VOLS[(i + 1) % VOLS.size()]
+	if k == "M":
+		mvol = v
+		sset("mvol", v)
+	else:
+		svol = v
+		sset("svol", v)
+	snd.set_volumes(mvol, svol)
+	snd.ui(1)
+
+func vol_ui(x: float, y: float, al: String) -> void:
+	var s := "M 곡 %d%%    F 효과음 %d%%" % [int(roundf(mvol * 100)), int(roundf(svol * 100))]
+	text(s, x, y, "#b8b0c8", .9, al)
+
 func _keyname(e: InputEventKey) -> String:
 	var c := e.physical_keycode
 	if c >= KEY_A and c <= KEY_Z:
@@ -711,6 +739,9 @@ func pointer(p: Vector2, ts: int) -> void:
 	if mode == "title":
 		if y > 218 and y < 234:
 			key("E" if x < 96 else "G" if x < 208 else "C" if x < 336 else "V", ts)
+			return
+		if y > 186 and y < 202 and x < 190: # 음량 줄: 왼쪽 곡, 오른쪽 효과음
+			key("M" if x < 86 else "F", ts)
 			return
 		key("Enter", ts)
 		return
@@ -1450,6 +1481,7 @@ func _draw_frame(dt: float, t: float) -> void:
 				text("O 오프닝 다시 보기", 30, 164, "#b8b0c8", .9)
 			if not touch:
 				text("ESC 쉼표 · F11 전체 화면", 30, 180, "#b8b0c8", .9) # 오른쪽은 새 타이틀 그림의 주인공 자리
+			vol_ui(30, 196, "left")
 			text("화면을 눌러 시작" if touch else "J 를 눌러 시작", 240, 212, "#fff3cf", 1.2 + b * .08, "center")
 			var opts := [["E " + ("쉬움" if easy else "보통"), 58, easy], ["G 추천 음표 " + ("켬" if guide else "끔"), 148, false], ["C 박자 맞추기 %s%dms" % ["+" if cal >= 0 else "", int(jr(cal * 1000))], 272, false], ["V 흔들림·번쩍임 " + ("켬" if shakeOn else "끔"), 406, false]]
 			for o in opts:
@@ -1537,6 +1569,8 @@ func _draw_frame(dt: float, t: float) -> void:
 		box(0, 0, W, H, "rgba(6,4,14,.7)")
 		text("잠깐 쉼표", 240, 120, "#f4ecd8", 2, "center")
 		text("화면을 누르면 계속" if touch else "ESC 계속    R 처음부터    Q 처음 화면", 240, 148, "#d9d2e6", 1, "center")
+		if not touch:
+			vol_ui(240, 168, "center")
 	dbg.draw(self, t)
 
 ## 공간 베기: 한지에 먹 한 획 → 화면 전체가 수묵화 → 적이 쓰러져 사라질 때까지 그대로 → 색이 돌아옴

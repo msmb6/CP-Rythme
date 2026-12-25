@@ -26,6 +26,7 @@
 ##   touch        터치 연주·강화 (TOUCHOK, touchpause: 쉼표에서 눌러 계속 TPAUSEOK)         tbuttons  터치 단추 8개 (TBOK)
 ##   keys         한글 입력기·Shift·Ctrl·같은 프레임 두 키 (KEYSOK)
 ##   hitshot      주인공이 맞는 네 장을 찍음 (die와 함께, shots=폴더, HITSHOTOK)
+##   volume       곡·효과음 음량(M·F, 처음 화면·쉼표·화면 누르기, 저장) (VOLOK)
 ##   debugcheck   디버그 모드(` 키): 켤 수 없으면 무시, 스테이지 이동·U·I·N·B·정보 표시·끄기 (DEBUGOK)
 ##   songs        스테이지마다 곡이 다르고 템포·화음표·층 4개·화음별 효과음이 있는지, 지금 스테이지 곡 (stage=n, SONGSOK)
 ##   dare         달의 시험 (DAREOK)               save1/save2  저장 유지 (두 번 실행)
@@ -954,6 +955,77 @@ func _textbox() -> void:
 	m.text_log = []
 
 var songs_done := false
+var vo_state := 0
+var vo_t := 0.0
+var vo_shot := false
+var vo_log: Array = []
+
+func _db_ok(bus: int, lin: float) -> bool:
+	return absf(AudioServer.get_bus_volume_db(bus) - linear_to_db(maxf(1e-5, lin))) < .6
+
+## 음량 시험(volume, VOLOK): 처음 화면 M·F로 한 단계씩(100→75→50→25→0→100), 버스 음량·소리 끄기·저장, 화면을 눌러서도, 쉼표에서도. 끝나면 100%로 되돌린다
+func _volume() -> void:
+	var sn = m.snd
+	if m.mode == "load":
+		if sim > .3:
+			m.boot()
+		return
+	if m.mode == "open":
+		if sim > 1.0:
+			m.key("Enter", now())
+		return
+	match vo_state:
+		0:
+			if m.mode != "title":
+				return
+			m.mvol = 1.0
+			m.svol = 1.0
+			sn.set_volumes(1.0, 1.0)
+			m.key("M", now())
+			vo_log.append(["M 한 번 → 곡 75%%(버스 %.1fdB)" % AudioServer.get_bus_volume_db(1), is_equal_approx(m.mvol, .75) and _db_ok(1, sn.mus * .75)])
+			for i in range(3):
+				m.key("M", now())
+			vo_log.append(["M 네 번 → 곡 0% 소리 끔", m.mvol == 0.0 and AudioServer.is_bus_mute(1) and AudioServer.is_bus_mute(3)])
+			m.key("M", now())
+			vo_log.append(["M 다섯 번 → 다시 100%", m.mvol == 1.0 and not AudioServer.is_bus_mute(1)])
+			m.key("F", now())
+			m.key("F", now())
+			vo_log.append(["F 두 번 → 효과음 50%%(버스 %.1fdB)" % AudioServer.get_bus_volume_db(2), is_equal_approx(m.svol, .5) and _db_ok(2, 2.5 * .5)])
+			vo_log.append(["저장(곡 %s, 효과음 %s)" % [str(m.sget("mvol", -1.0)), str(m.sget("svol", -1.0))], is_equal_approx(float(m.sget("mvol", -1.0)), 1.0) and is_equal_approx(float(m.sget("svol", -1.0)), .5)])
+			m.pointer(Vector2(40, 194), now())
+			vo_log.append(["처음 화면 음량 줄 왼쪽을 누르면 곡 75%", is_equal_approx(m.mvol, .75) and m.mode == "title"])
+			m.pointer(Vector2(120, 194), now())
+			vo_log.append(["오른쪽을 누르면 효과음 25%", is_equal_approx(m.svol, .25) and m.mode == "title"])
+			m.key("J", now())
+			vo_state = 1
+		1:
+			if m.mode != "play" or sim < 8.0:
+				return
+			m.key("Escape", now())
+			var s0: float = m.svol
+			m.key("F", now())
+			vo_log.append(["쉼표에서 F → 효과음 %d%% → %d%%" % [int(s0 * 100), int(m.svol * 100)], m.paused and is_equal_approx(m.svol, 0.0) and AudioServer.is_bus_mute(2)])
+			vo_state = 2
+			vo_t = sim
+		2:
+			if sim - vo_t < .2:
+				if dir != "" and sim - vo_t > .05 and not vo_shot:
+					vo_shot = true
+					_shot_go("vol_pause") # 쉼표 화면이 그려진 다음 프레임에 찍는다
+				return
+			m.key("Escape", now())
+			vo_log.append(["쉼표 풀림", not m.paused])
+			m.mvol = 1.0
+			m.svol = 1.0
+			m.sset("mvol", 1.0)
+			m.sset("svol", 1.0)
+			sn.set_volumes(1.0, 1.0)
+			var bad: Array = vo_log.filter(func(x): return not x[1])
+			for x in vo_log:
+				report.append("volume %s %s" % [x[0], "OK" if x[1] else "FAIL"])
+			report.append("음량 %d가지 중 실패 %d %s" % [vo_log.size(), bad.size(), "VOLOK" if bad.is_empty() else "VOLBAD"])
+			_finish()
+
 var dc_state := 0
 var dc_t := 0.0
 var dc_log: Array = []
@@ -1107,6 +1179,9 @@ func _step() -> void:
 	var g = m.g
 	if A.has("debugcheck"):
 		_debugcheck() # 디버그 모드 시험은 봇이 따로 치지 않고 정해진 키만 누른다
+		return
+	if A.has("volume"):
+		_volume()
 		return
 	if A.has("qtequit") and qq_state >= 1:
 		_qtequit() # Q 뒤에는 처음 화면에서 J를 누르지 않고 지켜본다

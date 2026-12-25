@@ -46,7 +46,7 @@ def strip_comment(line):
 
 def game_chars():
     chars = set()
-    for f in ['scripts/main.gd', 'scripts/ui.gd', 'scripts/core.gd', 'scripts/opening.gd', 'scripts/ultfx.gd']:
+    for f in sorted('scripts/' + n for n in os.listdir(os.path.join(root, 'scripts')) if n.endswith('.gd')):  # 모든 스크립트(디버그 모드 debug.gd 등 새 파일도)
         s = open(os.path.join(root, f), encoding='utf-8').read()
         s = '\n'.join(strip_comment(l) for l in s.split('\n'))
         for t in re.findall(r'"((?:[^"\\]|\\.)*)"', s):

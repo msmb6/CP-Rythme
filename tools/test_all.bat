@@ -32,6 +32,8 @@ call :run songs5 songs stage=4 quit=40
 call :has "%T%\songs5.log" "SONGSOK" "스테이지마다 다른 곡 (5스테이지 구름 위 신사)"
 call :run debug fixed debugcheck quit=120
 call :has "%T%\debug.log" "DEBUGOK" "디버그 모드 (` 키, 12가지)"
+call :run volume fixed volume quit=60
+call :has "%T%\volume.log" "VOLOK" "곡·효과음 음량 (M·F)"
 call :run pause pause quit=120
 call :has "%T%\pause.log" "REPORT pause" "쉼표"
 call :run liveresize pause liveresize quit=150
