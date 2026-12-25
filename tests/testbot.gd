@@ -10,7 +10,7 @@
 ##   fx           악구 26개 마무리 연출            ultfx     필살기 11종 (ULTOK)
 ##   winflow      엔딩 → 결과 → 새 판 (glass stage=5 와 함께, WINFLOWOK)
 ##   textbox      그린 글자 상자끼리 겹치는지(fixed와 함께, TEXTOK)
-##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름) — 없으면 맞게 친다
+##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름, qtetouch 휴대폰처럼 화면의 터치 단추로 침) — 없으면 맞게 친다
 ##   qtequit      발도 도중 쉼표 → Q(late면 연출 중 Q, retry면 연출 중 R) → qte·fin·falls 정리 (QTEQUITOK)
 ##   qtepause     발도 QTE 중 ESC 쉼표·발도 연출 중 포커스 잃음 → 풀면 이어서 성공 (fallcheck와 함께, QTEPAUSEOK)
 ##   fallcheck    보스 쓰러짐 — 갈라지지 않고 쓰러져 흩어지고, 강화 화면·엔딩 전에 다 사라짐 (glass stage=2/5, FALLOK)
@@ -577,6 +577,7 @@ func _save_test() -> bool:
 
 var tc_state := 0
 var tc_t := 0.0
+var qt_i := -1 # qtetouch: 마지막으로 누른 QTE 키 순번
 
 func _tap(x: float, y: float) -> void:
 	var e := InputEventScreenTouch.new()
@@ -1096,15 +1097,23 @@ func _step() -> void:
 	elif A.has("qtepause") and _qtepause():
 		pass
 	elif m.qte.get("go", false) and (m.mode == "play" or m.mode == "cleared"):
-		# 발도 QTE: 박자에 맞춰 나온 키를 친다(qtefail 틀린 키, qtemiss 안 누름)
+		# 발도 QTE: 박자에 맞춰 나온 키를 친다(qtefail 틀린 키, qtemiss 안 누름, qtetouch 휴대폰처럼 화면의 터치 단추를 누름)
 		var q: Dictionary = m.qte
 		var tq: float = m.st() - m.cal
 		var target: float = (q.b0 + q.i) * m.bt()
-		if not A.has("qtemiss") and tq >= target - .008:
+		if A.has("qtetouch"):
+			m.touch = true
+		if not A.has("qtemiss") and tq >= target - .008 and qt_i != q.i:
 			var k: String = q.keys[q.i]
 			if A.has("qtefail"):
 				k = "K"
-			m.key(k, now())
+			if A.has("qtetouch"):
+				qt_i = q.i # 탭은 다음 프레임에 처리되므로 같은 키를 두 번 누르지 않게
+				for b in m.TB:
+					if b[0] == k:
+						_tap(b[1], b[2])
+			else:
+				m.key(k, now())
 	elif m.mode == "play" and g != null:
 		if A.has("fx"):
 			_fx(g)

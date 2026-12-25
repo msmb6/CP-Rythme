@@ -18,7 +18,7 @@
 ## 조작 (원본과 같음)
 W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 · SPACE 쳐내기 · ESC 쉼표 · F11 전체 화면(Godot 판에만 있음, 설정 저장)
 
-보스 마무리(Godot 판에만 있음): 보스 체력을 다 깎으면 화면에 키 4개(W·A·S·D·J)가 나온다. 두 박 뒤부터 한 박에 하나씩 차례로 박자에 맞춰 누르면 발도로 마무리하고 보너스, 틀리거나 놓치면 그냥 쓰러진다(K는 쓰지 않음). 이때도 ESC로 쉼표
+보스 마무리(Godot 판에만 있음): 보스 체력을 다 깎으면 화면에 키 4개(W·A·S·D·J 가운데 무작위)가 나온다. 터치 화면에서는 아래의 W·A·S·D·J 단추로 누른다. 두 박 뒤부터 한 박에 하나씩 차례로 박자에 맞춰 누르면 발도로 마무리하고 보너스, 틀리거나 놓치면 그냥 쓰러진다(K는 쓰지 않음). 이때도 ESC로 쉼표
 
 ## 구조
 | 파일 | 내용 | 원본에서 해당하는 부분 |
@@ -63,7 +63,7 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 - 성공(스프라이트 대화의 거합 v11 + 먹 검격 + 뒷모습 v15, 12/25): 눈을 뜨며 낮춤 → 발도·납도 → 찰칵 → 정적 → 돌아서는 중간 자세 → 한지에 먹 한 획이 한 번에(`art/iai_cut.png`) → 화면 전체가 수묵화(`shaders/ink.gdshader`, 주인공만 색)로 바뀌고 획을 따라 위아래가 어긋났다 닫힘 → 그동안 이미 돌아선 뒷모습(주인공 시트 11번째 줄 `turn`) → '월하일섬' 카드 → 여운 → 수묵 화면 그대로 보스가 천천히 쓰러져 흩어짐(한 장 `FIN_FALL_F` 0.32초) → 색이 돌아오며 보너스(완벽 1500·좋음 1000·보통 600). 이펙트는 더 얹지 않는다(사용자 방향)
 - 실패: 예전처럼 '단죄' 카드와 함께 그 자리에서 쓰러짐(보너스 없음)
 - 값: 키·개수·카드 이름은 `scripts/ui.gd`의 `QTE_` 상수와 `FIN_NAME`, 연출 시각은 `scripts/main.gd`의 `FIN_CUT`·`FIN_CUT_LEN`·`fin_step`·`space_cut`(스프라이트 대화의 바꾸기 스크립트가 이 부분을 직접 고치므로 손으로 고칠 때 함께 알릴 것)
-- 확인: `bot fixed fallcheck glass stage=2`(여왕 성공)·`stage=5`(음양사) / `qtefail`·`qtemiss`(실패) / `qtepause`(발도 중 쉼표) / `qtequit late`(발도 도중 처음 화면으로). 영상: `sh tools/boss_preview.sh <godot> 음양사 성공 보스.mp4`
+- 확인: `bot fixed fallcheck glass stage=2`(여왕 성공)·`stage=5`(음양사) / `qtefail`·`qtemiss`(실패) / `qtepause`(발도 중 쉼표) / `qtequit late`(발도 도중 처음 화면으로) / `qtetouch`(휴대폰처럼 화면의 터치 단추로). 영상: `sh tools/boss_preview.sh <godot> 음양사 성공 보스.mp4`
 
 보스가 죽을 때(여왕 `king`, 음양사 `sorcerer`): 일반 적처럼 반으로 갈라지지 않고 시트의 `death` 줄을 재생합니다. 한 장 `FALL_F`초(지금 0.13), 끝에서 세 장 앞부터 `shaders/dissolve.gdshader`로 한 점씩 흩어지고 마지막 장 뒤 `FALL_END`초(지금 0.45)에 다 사라집니다. 두 값은 `scripts/ui.gd`, 그리는 곳은 `scripts/main.gd`의 `falls`. 그래서 death 줄의 마지막 두세 장은 다 보이지 않습니다. death 장 수가 바뀌어도 MAN 표의 `an.death`만 맞으면 됩니다. 확인: `bot fixed fallcheck glass stage=2`(여왕)·`stage=5`(음양사) → FALLOK
 
@@ -88,7 +88,7 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 ## 시험
 - 한 번에: `sh tools/test_all.sh <godot 실행 파일>` (전체 약 45분, 2코어 기준) — 아래를 모두 돌리고 PASS/FAIL을 찍습니다. Windows는 `tools\test_all.bat "Godot 실행 파일"`(python·node가 필요한 시험은 빠짐)
 - 빠른 시험: `sh tools/test_all.sh <godot> --quick` (약 11분) — 규칙 대조, 글꼴, 시트 칸·적 체력바 높이, 시험 모드 설명, 곡 층 루프, 악구 26가지·필살기 11가지 연출, 화면 흐름, 곡 시계, 화면 회귀 그림(발도 장면 포함), 보스 발도 한 판
-- 전체 모드에서 더 도는 것: 처음 화면 N/E/C, 터치 단추·터치 연주와 쉼표에서 눌러 계속, 달의 시험, 엔딩 → 결과 → 새 판(`winflow`), 쉼표 전후 판정, 연주 중 창 크기(`liveresize`), 글자 겹침(`textbox`), 스테이지 1~5 끝 강화 화면 글자 겹침(`toup`, 다섯 판 합쳐 약 10분), 보스 쓰러짐·발도(`fallcheck`, 여왕·음양사, 발도 실패, 발도 중 쉼표 `qtepause`, 발도 도중 처음 화면 `qtequit late`), 컷인 8장(`cutshot`), 포커스 잃으면 쉼표, 박자 맞추기, 저장 유지, 효과음 박자(실제 오디오 장치), 자동 연주 2분, 웹·Windows 내보내기와 묶음 내용(`tests/pck_list.py --check`)
+- 전체 모드에서 더 도는 것: 처음 화면 N/E/C, 터치 단추·터치 연주와 쉼표에서 눌러 계속, 달의 시험, 엔딩 → 결과 → 새 판(`winflow`), 쉼표 전후 판정, 연주 중 창 크기(`liveresize`), 글자 겹침(`textbox`), 스테이지 1~5 끝 강화 화면 글자 겹침(`toup`, 다섯 판 합쳐 약 10분), 보스 쓰러짐·발도(`fallcheck`, 여왕·음양사, 발도 실패, 발도 중 쉼표 `qtepause`, 발도 도중 처음 화면 `qtequit late`, 터치 단추로 발도 `qtetouch`), 컷인 8장(`cutshot`), 포커스 잃으면 쉼표, 박자 맞추기, 저장 유지, 효과음 박자(실제 오디오 장치), 자동 연주 2분, 웹·Windows 내보내기와 묶음 내용(`tests/pck_list.py --check`)
 - 규칙 대조만: `sh tests/rules/run_all.sh <godot>` — 원본 HTML의 규칙 코드(`tests/rules/core_src.js`)와 `core.gd`를 같은 난수·같은 입력으로 돌려 이벤트를 비교합니다(11개 시나리오, node·python3 필요).
 - 화면 회귀: `sh tests/golden_check.sh <godot>` — 고정 시계로 찍은 38장(발도 QTE·먹 화면·뒷모습·발도 실패 포함)을 `tests/golden/`의 기준과 픽셀 비교(비교는 Godot만으로). 화면을 일부러 바꿨으면 `update`로 기준을 새로 찍습니다(실행 하나라도 실패하면 아무것도 바꾸지 않음).
 - 따로 돌리는 것: 깊이·쉬움으로 끝까지(`bot deep depth=9 fixed`, `bot deep easy fixed`), 긴 연주(`bot soak ult quit=600`), 성능(`bot perf stage=5 ult`), 시작 시간(`bot startup`), 웹판(README '웹판' 절)

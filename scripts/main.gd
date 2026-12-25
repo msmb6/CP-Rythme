@@ -726,8 +726,12 @@ func pointer(p: Vector2, ts: int) -> void:
 					sel = i
 					snd.ui(0)
 		return
-	if mode == "play" and touch:
+	# 보스 발도 QTE: 보스 판은 벤 순간 "cleared"가 되므로 그때도 터치 단추를 키로 바꾼다(QTE에 나오는 W·A·S·D·J 단추만)
+	var qgo: bool = qte.get("go", false) and (mode == "play" or mode == "cleared")
+	if (mode == "play" or qgo) and touch:
 		for b in TB:
+			if qgo and not QTE_KEYS.contains(b[0]):
+				continue
 			var hit: bool = (absf(x - b[1]) < 50 and absf(y - b[2]) < 15) if b[0] == " " else Vector2(x - b[1], y - b[2]).length() < 19
 			if hit:
 				key(b[0], ts)
@@ -1529,8 +1533,11 @@ func _draw_frame(dt: float, t: float) -> void:
 		if mode == "play" and g.u == null:
 			lane(t - cal)
 			sheet(t)
-		if touch and mode == "play":
+		var qgo: bool = qte.get("go", false)
+		if touch and (mode == "play" or qgo):
 			for tb in TB:
+				if qgo and not QTE_KEYS.contains(tb[0]):
+					continue # 발도 QTE 동안은 나오는 키(W·A·S·D·J) 단추만
 				X.alpha = .75
 				if tb[0] == " ":
 					box(tb[1] - 48, tb[2] - 14, 96, 28, "#ff5a66")
