@@ -664,13 +664,12 @@ func upgrade() -> void:
 			lab += " · " + Core.ELEM[s.keys[0]]
 		text(lab, x + 10, y + 18, c, .86)
 		# 카드 아이콘(sprites_auto/카드아이콘): 비결은 BOON_ORDER 순서, 악구는 연출 계열(fx) 순서
-		# 자리는 x+110·y+3: 가장 긴 제목(「첫 박의 무게」「연쇄뇌격 +3」 등, 99px)이 x+109에서 끝나 아이콘 아래 귀퉁이와 겹치지 않게(처음 넣은 x+108·y+5에서 2px씩 옮김)
-		var ix := (x + 110) * S
-		var iy := (y - lift + 3) * S
+		var ix := (x + 112) * S # 점 하나가 화면 2픽셀(1280 창)·3픽셀(전체 화면)로 고르게 나오는 크기와 자리
+		var iy := snappedf((y - lift + 6.5) * S, 1.5)
 		if o.k == "boon":
-			X.image(I["ic_boon"], Core.BOON_ORDER.find(o.id) * 24, 0, 24, 24, ix, iy, 24 * S, 24 * S)
+			X.image(I["ic_boon"], Core.BOON_ORDER.find(o.id) * 24, 0, 24, 24, ix, iy, 18 * S, 18 * S)
 		else:
-			X.image(I["ic_song"], ["dash", "moon", "ice", "fire", "bolt", "wind", "heal", "ward", "petal"].find(s.fx) * 24, 0, 24, 24, ix, iy, 24 * S, 24 * S)
+			X.image(I["ic_song"], ["dash", "moon", "ice", "fire", "bolt", "wind", "heal", "ward", "petal"].find(s.fx) * 24, 0, 24, 24, ix, iy, 18 * S, 18 * S)
 		text(s.name + ((" +%d" % (g.up.get(o.id, 0) + 1)) if o.k == "up" else ""), x + 10, y + 40, "#fff", 1.45)
 		if o.k != "boon":
 			for q in range(4):
