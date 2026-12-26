@@ -159,3 +159,4 @@
 | 127 | 204 | **그림**: 캐릭터 뒤 가까운 소품을 스프라이트 대화의 comfy판으로 — 스테이지마다 정자·소나무·성 기둥과 화로·성하 집과 망루·신사 석등 같은 도트 소품, 불타는 성하는 지붕 불이 일렁임 | `art/` 소품 9장, `scripts/main.gd`(world), `.gitignore`, TODO.md | 128350c | `git revert 128350c` |
 | 128 | 205 | **그림**: 필살기 11종마다 다른 배경 풍경(눈밭·단풍·불바다·벚꽃 등), 만년설의 얼음 가시·홍염의 불기둥·뇌신의 번개를 도형에서 도트 그림으로(개수·자리·시간은 그대로) | `art/` ult_scene·ult_ice·ult_fire(새 파일)·ult_moon, `scripts/ultfx.gd`, TODO.md | c7c8f48 | `git revert c7c8f48` |
 | 129 | 206 | **그림**: 결과 화면 뒤에 장면 — 이기면 달이 돌아온 억새밭의 뒷모습, 지면 달이 가려진 억새밭에 주저앉은 쿠노이치. 등급 S·A·B·C는 차오르는 달 위의 붓 글씨 | `art/` res_win·res_dead·res_front·res_rank(새 파일), `scripts/ui.gd`(result), TODO.md | 4b775c8 | `git revert 4b775c8` |
+| 130 | 207 | **그림**: 스테이지를 시작할 때 이름 띠 양옆에 그 스테이지 문장(대나무·산·불탄 집·신사) | `art/emblem.png`(새 파일), `scripts/ui.gd`(이름 띠), TODO.md | 5da07f8 | `git revert 5da07f8` |
