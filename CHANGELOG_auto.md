@@ -170,3 +170,4 @@
 | 137 | 214 | **시험·문서**: 새 그림을 넣은 뒤 화면 회귀 그림 33장을 다시 찍어 기준으로 저장(눈으로 확인), README에 지금 들어 있는 스프라이트 꾸러미 목록과 넣고 되돌리는 법, CREDITS에 ComfyUI로 뽑은 그림 | `tests/golden/` 33장, `README.md`, `CREDITS.md`, TODO.md | 4023822 | `git revert 4023822` |
 | 138 | 164 | **확인**: 웹판 측정 — 내려받기 pck 30.4MB(gzip 27.9MB)·wasm 9.6MB(gzip), 소프트웨어 GPU에서 시작 3.3초·프레임 평균 58~59ms, 메모리는 3분 동안 늘지 않음(138MB). 12/24보다 pck가 4.3MB 커짐(새 곡 두 곡과 그림). 모바일 쪽 비교는 보류 | TODO.md | 73cf6da | `git revert 73cf6da` |
 | 139 | 186 | **확인**: 품질 올리기와 스프라이트 후보를 넣은 뒤 전체 시험 — 47개 통과, 실패 0(오디오 장치가 있어야 하는 효과음 박자는 건너뜀). 웹판 보스 발도도 Chrome에서 따로 돌려 통과 | TODO.md | df983a5 | `git revert df983a5` |
+| 140 | 185 | **전달**: D드라이브에 v15(코드그림 zip·새 곡 zip·TODO·CHANGELOG·풀기 순서·보스 마무리 영상)를 보내고 받는 법대로 풀어 실행해 봄. GitHub auto-work 브랜치도 최신으로(웹판·main은 그대로) | TODO.md (게임 파일 바뀜 없음) | dc17d15 | `git revert dc17d15` |
