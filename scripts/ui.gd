@@ -550,6 +550,10 @@ func hud(t: float) -> void:
 		box(0, 112, W, 38, "rgba(6,4,14,.78)")
 		text(banner.a, 240, 137, "#f4ecd8", 1.7, "center")
 		text(banner.b, 240, 122 - 14, "#ffd75e", .86, "center")
+		# 스테이지 문장(sprites_auto/문장): 이름 양옆, 띠 안에
+		var ew: float = font.get_string_size(banner.a, HORIZONTAL_ALIGNMENT_LEFT, -1, int(jr(12 * 1.7 * S))).x / S / 2 + 12
+		for ex in [240 - ew - 32, 240 + ew]:
+			X.image(I["emblem"], g.stage * 32, 0, 32, 32, jr(ex) * S, 113 * S, 32 * S, 32 * S)
 		X.alpha = 1
 	if g.ult >= 100 and g.u == null and sget("ult", {}).is_empty() and g.alive().size() and cut == null:
 		text("L 단추를 누르고, 그다음엔 아무 단추나 마음대로" if touch else "L 을 누르고, 그다음엔 아무 키나 마음대로", 164, 90, "#ffe27a", 1, "center")
