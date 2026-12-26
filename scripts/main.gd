@@ -973,6 +973,8 @@ func actors(dt: float, t: float) -> void:
 			var dx := 0.0
 			var A := "atk2" if f.get("alt", false) else "atk"
 			var an2 := A if man.an.has(A) else "atk"
+			if man.an.has("atkb") and not f.guard: # 방패가 부서진 뒤
+				an2 = "atkb"
 			var n: int = man.an[an2][1]
 			var hf: float = {"spear": 3, "ronin": 2 if an2 == "atk2" else 4, "goblin": 6, "eye": 6, "skull": 6, "shroom": 6, "king": 2, "sorcerer": 4}[f.k]
 			if g.break_until > t and boss:
@@ -993,7 +995,7 @@ func actors(dt: float, t: float) -> void:
 			elif k < 1:
 				fan = "run"
 				ffr = fmod(t / b * 4, man.an.run[1])
-			elif since < .14:
+			elif since < .14 and not (f.guard and man.an.has("guard")): # 막고 있으면 방패를 든 채
 				fan = "hit"
 				ffr = since * 14
 			elif f.guard:

@@ -14,3 +14,5 @@ tools/music_meta.json
 *.bak_props
 *.bak_moon
 *.bak_icon
+*.bak_shield
+*.bak_icon3
