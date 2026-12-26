@@ -162,3 +162,4 @@
 | 130 | 207 | **그림**: 스테이지를 시작할 때 이름 띠 양옆에 그 스테이지 문장(대나무·산·불탄 집·신사) | `art/emblem.png`(새 파일), `scripts/ui.gd`(이름 띠), TODO.md | 5da07f8 | `git revert 5da07f8` |
 | 131 | 208 | **그림·동작**: 스테이지를 시작할 때와 다음 적에게 달려갈 때 쿠노이치가 몸을 숙여 달림(새 자세 여섯 장) — 땅은 빨리 흐르는데 싸울 때 걸음 그대로라 미끄러지는 것처럼 보이던 것. 싸우는 동안은 그대로 | `art/hero.png`·`hero_b.png`(한 줄 더함), `scripts/ui.gd`(MAN hero), `scripts/main.gd`(세 줄), TODO.md | bd1d6dd | `git revert bd1d6dd` |
 | 132 | 209 | **화면**: 처음 하는 사람이 헤매는 곳 네 군데에 작은 도트 표시 — 체력·흥·필살 막대 앞 하트·음표·달, 쳐내기 줄 표시 안에 그 적의 무기, 보스 체력 막대 테두리, 강화 화면 '다음' 줄에 만날 적 얼굴 | `art/` ic_hud·ic_face·ic_atk·ic_boss(새 파일), `scripts/ui.gd`(hud·쳐내기 줄·upgrade), TODO.md | a4b5161 | `git revert a4b5161` |
+| 133 | 210 | **그림**: 비결을 고르는 강화 화면 바탕을 스테이지 사이마다 다른 쉼터로(대숲 찻집·고갯마루 모닥불·무너진 성·구름 계단·신사 마루) — 지금은 어두워진 싸움터 그대로였다 | `art/rest.png`(새 파일), `scripts/ui.gd`(upgrade 첫 줄), TODO.md | b86bd2e | `git revert b86bd2e` |
