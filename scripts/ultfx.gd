@@ -15,28 +15,43 @@ static func R(n: float) -> float:
 	var x := sin(n * 127.1 + 3.7) * 43758.5453
 	return x - floor(x)
 
+# 배경: 필살기마다 다른 풍경(sprites_auto/필살기배경). 풍경 → 달 → 달 앞의 산·나무·불
 static var MOON: Texture2D = load("res://art/ult_moon.png")
-static var REEDS: Texture2D = load("res://art/ult_reeds.png")
+static var SCENE: Texture2D = load("res://art/ult_scene.png")
+static var ICE: Texture2D = load("res://art/ult_ice.png")
+static var FIRE: Texture2D = load("res://art/ult_fire.png")
+const ICE_H := [143, 120, 107, 90, 88, 71, 65] # 얼음 가시 일곱 가지의 키(점)
+const ICE_W := 54
+const FIRE_W := 36
+const SCENES := ["field", "void", "issen", "cross", "season", "W", "A", "S", "D", "crush", "band", "flurry"]
 
-# 배경
+static func ice(h: float) -> int: # 바라는 키(단위)에 가장 가까운 얼음 가시
+	var v := 0
+	for i in range(1, ICE_H.size()):
+		if absf(ICE_H[i] / 2.0 - h * .76) < absf(ICE_H[v] / 2.0 - h * .76):
+			v = i
+	return v
+
 static func back(w: Gfx, u: Dictionary, t: float, b: float, _VX: float, VY: float, GY: float) -> void:
 	var k = u.kind
-	var s: Array = SKY.get(k, ["#0a0714", "#1c1030"]) if k != null else ["#0a0714", "#1c1030"]
+	var row := maxi(0, SCENES.find(k)) if k != null else 0
 	w.save()
 	w.set_transform(2, 0, 0, 2, 0, 0)
 	w.alpha = 1
-	w.grad_rect(0, 0, 320, 180, [[0, s[0]], [1, s[1]]], true)
+	w.image(SCENE, 0, row * 180, 320, 180, 0, 0, 320, 180)
 	var q: float = (t - u.fin) / b if k != null else (t - u.t0) / (u.end - u.t0)
 	var mr: float = (30 + q * 18 if k == "void" else 46.0) if k != null else 26 + q * 18
 	var mc := "#fff" if k == "void" else "#ffb347" if k == "S" else "#fff7b0" if k == "D" else "#ff8a9c" if k == "crush" else "#f4ecd8"
-	var mi := clampi(int(roundf((mr - 26) / 2)), 0, 11) # 도트 달(sprites_auto/소품): 반지름 26~48 을 크기별로 미리 그려 둠
+	var mi := clampi(int(roundf((mr - 26) / 2)), 0, 11) # 도트 달: 반지름 26~48 을 크기별로 미리 그려 둠
 	w.alpha = .75 + .25 * sin(t / b * 6.28)
 	w.image(MOON, mi * 136, 136, 136, 136, 108, -2, 136, 136, Color(mc))
 	w.alpha = .25 if k == "issen" else 1.0
 	w.image(MOON, mi * 136, 0, 136, 136, 108, -2, 136, 136, Color(mc) if k != null and k != "issen" else Color.WHITE)
 	w.alpha = 1
-	w.image(REEDS, 0, 0, 320, 34, 0, GY - VY - 33, 320, 34)
+	w.image(SCENE, 320, row * 180, 320, 180, 0, 0, 320, 180)
+	w.alpha = .8 # 발밑: 풍경의 땅과 물이 어렴풋이 비친다
 	w.fill_rect(0, GY - VY, 320, 180, "#8b8474" if k == "void" else "#05030a")
+	w.alpha = 1
 	var lc = COL[k] if (k != null and COL.has(k)) else "#fff" if k == "void" else "#b3203a"
 	w.fill_rect(0, GY - VY, 320, 1, lc)
 	w.restore()
@@ -155,11 +170,9 @@ static func finale(w: Gfx, u: Dictionary, t: float, b: float, GY: float, xa: flo
 			w.save()
 			w.alpha = 1 - br
 			w.translate(x + (R(i * 3) - .5) * 90 * br, -br * br * 40 * R(i))
-			w.begin_path()
-			w.move_to(x * 0 - 5, GY + 1)
-			w.line_to((R(i * 9) - .5) * 10, GY - H)
-			w.line_to(6, GY + 1)
-			w.fill("#74d8ff" if i % 2 else "#dff6ff")
+			var iv := ice(26 + R(i) * 70) # 도트 얼음 가시: 땅에서 솟는다. 점 하나가 0.5단위
+			var ih: float = ICE_H[iv] * minf(1, H / (26 + R(i) * 70))
+			w.image(ICE, iv * ICE_W, 0, ICE_W, roundf(ih), -ICE_W / 4.0, GY + 1 - roundf(ih) / 2, ICE_W / 2.0, roundf(ih) / 2, Color.WHITE if i % 2 else Color(.72, .8, .92))
 			w.restore()
 		if q > 2:
 			line(w, cx, cy, 0, 220, 9 * (1 - br), "#fff", 1 - br)
@@ -173,14 +186,10 @@ static func finale(w: Gfx, u: Dictionary, t: float, b: float, GY: float, xa: flo
 			if d > 0:
 				var x := cx - 130 + i * 36
 				var H := 110 * ez(d * 2) * cl(3.2 - q)
-				for j in range(3):
-					w.alpha = .8
-					var ww := 15.0 - j * 5
-					w.begin_path()
-					w.move_to(x - ww, GY + 1)
-					w.quad_to(x - ww * .6 + sin(t * 20 + i) * 4, GY - H * .5, x + sin(t * 17 + i * 2) * 8, GY - H * (1 - j * .22))
-					w.quad_to(x + ww * .6, GY - H * .4, x + ww, GY + 1)
-					w.fill(["#b3260e", "#ff8a3d", "#ffe9a0"][j])
+				var fv := posmod(int(floorf(t / b * 6)) + i * 3, 4) # 도트 불기둥 네 장을 돌려 가며
+				var fh := roundf(minf(H, FIRE.get_height()))
+				w.alpha = .92
+				w.image(FIRE, fv * FIRE_W, 0, FIRE_W, fh, roundf(x) - FIRE_W / 2.0, GY + 1 - fh, FIRE_W, fh)
 				w.alpha = 1
 		puff.call(cx + (randf() - .5) * 240, GY - 10, 1, ["#ff8a3d", "#ffe04d"], 30, -160, 1)
 		if q > 2:
@@ -197,15 +206,17 @@ static func finale(w: Gfx, u: Dictionary, t: float, b: float, GY: float, xa: flo
 				for j in range(7 if i == 4 else 3):
 					var x0 := xa - 20 + R(i * 9 + j) * (xb - xa + 50)
 					w.alpha = 1 - d * 2.2
-					w.begin_path()
 					var y := 40.0
-					w.move_to(x0, y)
 					var m := 0
-					while y < GY:
+					var lx := x0
+					var lw := maxf(1, roundf((5.0 if i == 4 else 3.0) * (1 - d * 2.4) + .5))
+					while y < GY: # 점으로 찍은 번개: 꺾이는 자리와 굵기는 그대로
+						var nx := x0 + (R(m + j * 13 + i * 31) - .5) * 26
+						for z in range(8):
+							w.fill_rect(roundf(lerpf(lx, nx, z / 8.0) - lw / 2), y + z * 2, lw + absf(nx - lx) / 8, 2, "#fff" if j % 2 else "#ffe04d")
+						lx = nx
 						y += 16
-						w.line_to(x0 + (R(m + j * 13 + i * 31) - .5) * 26, y)
 						m += 1
-					w.stroke("#fff" if j % 2 else "#ffe04d", (5.0 if i == 4 else 3.0) * (1 - d * 2.4) + .5)
 					w.alpha = 1
 		h = {"x": cx - 60, "y": GY - 44 * sin(cl(q / 2.4) * 3.14), "an": "atk2", "f": 2}
 	elif k == "crush":
