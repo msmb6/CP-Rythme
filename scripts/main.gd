@@ -1046,6 +1046,9 @@ func actors(dt: float, t: float) -> void:
 	elif a < .2 and hero.an.begins_with("atk"):
 		an = hero.an
 		fr = 4 if a < .085 else 5
+	elif mode == "cleared" and vt - endAt < 1.05 and MAN.hero.an.has("sheathe") and not Core.FOE[Core.STAGES[g.stage].waves[0][0]].has("boss"): # 마지막 적을 베고 칼을 넣는다(sprites_auto/쿠노이치_납도마무리)
+		an = "idle" if vt - endAt < .4 else "sheathe"
+		fr = 0.0 if vt - endAt < .5 else 1.0 if vt - endAt < .62 else 2.0
 	elif mode == "up" or (mode == "cleared" and vt - endAt > .8):
 		an = "idle"
 	# 발도: 준비(0.10 · 0.08 · 멈춤) → 발도(0.06 · 0.14) → 납도(0.30 · 찰칵 0.08 · 멈춤) — 장 사이 보간 없음
@@ -1378,7 +1381,7 @@ func _frame(delta: float) -> void:
 			upAt = vt
 	var fight: bool = g != null and mode == "play" and g.here(t).size() > 0
 	var still: bool = mode == "up" or mode == "dead" or mode == "win" or not qte.is_empty() or not fin.is_empty() # 발도 동안은 멈춰 선다
-	speed += ((0.0 if still else .4 if fight else 1.6) - speed) * minf(1, dt * 5)
+	speed += ((0.0 if still or mode == "cleared" else .4 if fight else 1.6) - speed) * minf(1, dt * (12 if mode == "cleared" else 5))
 	scroll += speed * 95 * dt
 	trauma = maxf(0, trauma - dt * 2.2)
 	flash = maxf(0, flash - dt * 4)
