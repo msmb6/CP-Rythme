@@ -29,6 +29,7 @@
 ##   opvol        오프닝이 시작되면 Op 버스 끝에서 12초 녹음(shots=폴더, OPREC → tests/opvol_check.py)
 ##   volume       곡·효과음 음량(M·F, 처음 화면·쉼표·화면 누르기, 저장) (VOLOK)
 ##   debugcheck   디버그 모드(` 키): 켤 수 없으면 무시, 스테이지 이동·U·I·N·B·정보 표시·끄기 (DEBUGOK)
+##   debugallow   디버그 모드를 켤 수 있는지 게임이 정한 값 그대로(DEBUGALLOW1 켤 수 있음 / DEBUGALLOW0 못 켬) — 웹판 ?debug 시험
 ##   songs        스테이지마다 곡이 다르고 템포·화음표·층 4개·화음별 효과음이 있는지, 지금 스테이지 곡 (stage=n, SONGSOK)
 ##   dare         달의 시험 (DAREOK)               save1/save2  저장 유지 (두 번 실행)
 ##   full         F11 전체 화면                    resize    창 크기 4가지 터치 좌표
@@ -1065,6 +1066,25 @@ var dc_w0 := 0
 ## 디버그 모드 시험(debugcheck, DEBUGOK): 켤 수 없을 때(내보낸 게임) ` 무시 → 켬 → 처음 화면에서 4 → 4스테이지,
 ## U 필살 가득, I 무적(아무것도 치지 않는 12초 동안 맞아도 체력이 쌓여 줄지 않음), N 웨이브 넘김 → 다음 웨이브,
 ## 3 → 3스테이지에서 B 보스 체력 1, 정보를 그렸는지, ` 로 끔
+## 디버그 모드를 켤 수 있는지(봇이 바꾸지 않고 게임이 스스로 정한 값) — 웹판에서 주소에 ?debug가 있을 때와 없을 때를 견준다(tests/web_bot.sh)
+func _debugallow() -> void:
+	if m.mode == "load":
+		if sim > .3:
+			m.boot()
+		return
+	if m.mode == "open":
+		if sim > 1.0:
+			m.key("Enter", now())
+		return
+	if m.mode != "title" or sim < 2.0:
+		return
+	var d = m.dbg
+	var al: bool = d.allowed
+	m.key("Backquote", now())
+	var on: bool = d.on
+	report.append("디버그 켤 수 있음 %s, ` 뒤 켜짐 %s %s" % [al, on, "DEBUGALLOW1" if al and on else ("DEBUGALLOW0" if not al and not on else "DEBUGALLOWBAD")])
+	_finish()
+
 func _debugcheck() -> void:
 	var d = m.dbg
 	if m.mode == "load":
@@ -1207,6 +1227,9 @@ func _step() -> void:
 	var g = m.g
 	if A.has("debugcheck"):
 		_debugcheck() # 디버그 모드 시험은 봇이 따로 치지 않고 정해진 키만 누른다
+		return
+	if A.has("debugallow"):
+		_debugallow()
 		return
 	if A.has("volume"):
 		_volume()

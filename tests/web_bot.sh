@@ -1,6 +1,6 @@
 #!/bin/sh
 # 웹판 봇 시험: 시험 봇(tests/testbot.gd)을 넣은 웹 내보내기를 Chrome(WebGL2)에서 돌려 보스 발도를 확인한다
-# 사용: sh tests/web_bot.sh <godot>                 → 여왕 발도 성공 판·실패 판 (WEBBOTOK / WEBBOTBAD)
+# 사용: sh tests/web_bot.sh <godot>                 → 여왕 발도 성공 판·실패 판, 주소 ?debug 있을 때·없을 때 디버그 모드 (WEBBOTOK / WEBBOTBAD)
 #       sh tests/web_bot.sh <godot> perf fallcheck glass stage=2   → 그 옵션으로 한 판(성능 보기 등)
 # 필요: node, playwright(PW=모듈 경로), Chrome(CHROME=실행 파일), Godot 웹 내보내기 템플릿
 G=${1:-godot}; shift
@@ -27,7 +27,7 @@ p = sys.argv[1]; s = open(p, encoding='utf-8').read()
 s = s.replace('"args":[]', '"args":' + json.dumps(['--', 'bot'] + sys.argv[2:]), 1)
 open(p, 'w', encoding='utf-8').write(s)
 E
-  node "$P/tests/web_bot.js" "http://127.0.0.1:$PORT/$n/index.html" "$w" > "$T/$n.log" 2>&1
+  node "$P/tests/web_bot.js" "http://127.0.0.1:$PORT/$n/index.html${Q:-}" "$w" ${U:+"$U"} > "$T/$n.log" 2>&1
   cat "$T/$n.log"
 }
 fail=0
@@ -39,6 +39,11 @@ else
   grep -q "FALLOK" "$T/ok.log" && grep -q "발도 성공" "$T/ok.log" && grep -q "오류 0" "$T/ok.log" || fail=1
   run fail 400 fixed fallcheck qtefail glass stage=2 quit=280
   grep -q "FALLOK" "$T/fail.log" && grep -q "발도 실패" "$T/fail.log" && grep -q "오류 0" "$T/fail.log" || fail=1
+  # 디버그 모드: 주소에 ?debug가 있을 때만 켤 수 있다(내보낸 웹판은 디버그 빌드가 아니다)
+  Q="?debug" U="DEBUGALLOW" run dbg 120 fixed debugallow quit=30
+  grep -q "DEBUGALLOW1" "$T/dbg.log" && grep -q "오류 0" "$T/dbg.log" || fail=1
+  U="DEBUGALLOW" run nodbg 120 fixed debugallow quit=30
+  grep -q "DEBUGALLOW0" "$T/nodbg.log" && grep -q "오류 0" "$T/nodbg.log" || fail=1
 fi
 kill $SRV 2>/dev/null
 echo "웹 봇 시험 $([ $fail = 0 ] && echo WEBBOTOK || echo WEBBOTBAD) (기록: $T)"

@@ -95,6 +95,7 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 - 링크 미리보기(메신저·SNS)는 내보내기 설정 `html/head_include`의 og 태그와 `web/og.jpg`(처음 화면 그림)를 쓴다. 처음 화면이 바뀌면 `web/og.jpg`도 바꾼다
 - 웹에서는 탭을 숨기거나 다른 창을 누르면 쉼표가 된다. 저장은 브라우저 저장소(IndexedDB)에 남는다
 - 로컬에서 웹판 시험: 웹으로 내보낸 폴더를 `python3 -m http.server 8765`로 띄운 뒤 `node tests/web_check.js vis` / `node tests/web_perf.js 3` (playwright와 Chrome 필요)
+- 웹판 봇 시험: `PW=<playwright 모듈> CHROME=<chrome> sh tests/web_bot.sh <godot>` — 시험 봇을 넣어 웹으로 내보낸 뒤 Chrome에서 여왕 발도 성공·실패 판과, 주소에 `?debug`가 있을 때만 디버그 모드를 켤 수 있는지 확인(WEBBOTOK). 전체 시험(`test_all.sh`)은 PW·CHROME가 있으면 이것도 돈다
 
 ## 시험
 - 한 번에: `sh tools/test_all.sh <godot 실행 파일>` (전체 약 45분, 2코어 기준) — 아래를 모두 돌리고 PASS/FAIL을 찍습니다. Windows는 `tools\test_all.bat "Godot 실행 파일"`(python·node가 필요한 시험은 빠짐)
