@@ -644,7 +644,11 @@ static func wrapw(s: String, n: int) -> Array:
 	return r
 
 func upgrade() -> void:
-	box(0, 0, W, H, "rgba(6,4,14,.72)")
+	var ra := ez((vt - upAt) * 2.5) # 쉼터 풍경(sprites_auto/쉼터): 스테이지 사이마다 다른 곳. 서서히 나타난다
+	X.alpha = ra
+	X.image(I["rest"], 0, clampi(g.stage, 0, 4) * 270, 480, 270, 0, 0, W * S, H * S)
+	X.alpha = 1
+	box(0, 0, W, H, Color(.024, .016, .055, .72 - .3 * ra))
 	text("비결을 고르세요", 120, 30, "#f4ecd8", 1.3, "center")
 	if learned.size():
 		text("새로 익힌 악구", 254, 17, "#6fe3ff", .9)
