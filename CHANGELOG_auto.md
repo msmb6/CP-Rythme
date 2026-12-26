@@ -165,3 +165,4 @@
 | 133 | 210 | **그림**: 비결을 고르는 강화 화면 바탕을 스테이지 사이마다 다른 쉼터로(대숲 찻집·고갯마루 모닥불·무너진 성·구름 계단·신사 마루) — 지금은 어두워진 싸움터 그대로였다 | `art/rest.png`(새 파일), `scripts/ui.gd`(upgrade 첫 줄), TODO.md | b86bd2e | `git revert b86bd2e` |
 | 134 | 211 | **그림**: 배경 속 불(불타는 성하의 집들·성의 벽난로·마지막 스테이지의 보랏빛 불)이 박자에 맞춰 일렁이고, 구름 위 신사의 극광이 천천히 움직임 — 배경 그림은 그대로 | `art/` bga1·bga2·bga4·bga5(새 파일), `scripts/main.gd`(world 네 줄), TODO.md | eb9f543 | `git revert eb9f543` |
 | 135 | 212 | **동작**: 보통 스테이지의 마지막 적을 베면 땅이 멈추고 쿠노이치가 칼을 넣고 일어섬(거합 납도 장면을 씀) — 지금은 선 채로 땅만 빠르게 흘렀다. 강화 화면이 뜨는 시각과 보스 판은 그대로 | `scripts/main.gd`(두 곳), TODO.md | 27abfd2 | `git revert 27abfd2` |
+| 136 | 213 | **아이콘**: 앱 아이콘을 붉게 베인 달로 — 작업 표시줄·파일 목록의 16·32픽셀에서 일러스트가 뭉개지던 것. Windows에서 게임 창 아이콘도 이것을 쓰게 함 | `icon.ico`, `project.godot`(windows_native_icon), TODO.md | be1ede8 | `git revert be1ede8` |
