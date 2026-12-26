@@ -728,6 +728,17 @@ func result(win: bool) -> void:
 	var a := cl((vt - endAt - .4) * 2)
 	box(0, 0, W, H, Color(6 / 255.0, 4 / 255.0, 14 / 255.0, a * .8))
 	X.alpha = a
+	# 결과 장면(sprites_auto/결과화면): 배경 → 달 쪽 테 → 쿠노이치(이김: 뒷모습, 짐: 칼을 짚고 주저앉음) → 앞쪽 풀
+	X.image(I["res_win" if win else "res_dead"], 0, 0, 480, 270, 0, 0, W * S, H * S)
+	for q in range(2):
+		X.save()
+		X.translate((58 if win else 66) * S + (0.0 if q else 1.5), (270 if win else 264) * S - (0.0 if q else 1.5))
+		X.scale(3, 3)
+		spr(X, "hero", "turn" if win else "death", 0 if win else 2, 0, 0, false, {} if q else tinted("hero", "#96e2ec" if win else "#5c5c8c"))
+		X.restore()
+	X.use(null)
+	X.alpha = a
+	X.image(I["res_front"], 0, 0 if win else 40, 200, 40, 0, 230 * S, 200 * S, 40 * S)
 	var s: Dictionary = g.st
 	var n: int = s.perfect + s.great + s.good + s.off
 	if n == 0:
@@ -738,7 +749,8 @@ func result(win: bool) -> void:
 		text("더 깊은 밤이 열렸다 (깊이 %d)" % deepMax, 240, 88, "#c9b6ff", .95, "center")
 	text("달이 돌아왔다" if win else "가락이 끊겼다", 240, 54, "#ffe27a" if win else "#ff6b7c", 2.1, "center")
 	text("%d / 6  %s" % [g.stage + 1, Core.STAGES[g.stage].name], 240, 74, "#d9d2e6", 1, "center")
-	text(rk, 92, 158, "#ffe27a", 5, "center")
+	# 등급: 달이 찬 만큼(S 보름달 → C 초승달) 위에 붓글씨
+	X.image(I["res_rank"], ["S", "A", "B", "C"].find(rk) * 64, 0, 64, 64, 68 * S, 111 * S, 48 * S, 48 * S)
 	text("정확도 %.1f%%" % (ac * 100), 92, 178, "#f4ecd8", .95, "center")
 	var rows := [["PERFECT", s.perfect], ["GREAT", s.great], ["GOOD", s.good], ["엇나감", s.off], ["쳐내기", s.parry], ["최고 연속", s.best]]
 	for i in range(rows.size()):
