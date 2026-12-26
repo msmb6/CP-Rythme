@@ -1485,7 +1485,7 @@ func _draw_frame(dt: float, t: float) -> void:
 				text("ESC 쉼표 · F11 전체 화면", 30, 180, "#b8b0c8", .9) # 오른쪽은 새 타이틀 그림의 주인공 자리
 			vol_ui(30, 196, "left")
 			text("화면을 눌러 시작" if touch else "J 를 눌러 시작", 240, 212, "#fff3cf", 1.2 + b * .08, "center")
-			var opts := [["E " + ("쉬움" if easy else "보통"), 58, easy], ["G 추천 음표 " + ("켬" if guide else "끔"), 148, false], ["C 박자 맞추기 %s%dms" % ["+" if cal >= 0 else "", int(jr(cal * 1000))], 272, false], ["V 흔들림·번쩍임 " + ("켬" if shakeOn else "끔"), 406, false]]
+			var opts := [["E 난이도 " + ("쉬움" if easy else "보통"), 58, easy], ["G 추천 음표 " + ("켬" if guide else "끔"), 148, false], ["C 박자 맞추기 %s%dms" % ["+" if cal >= 0 else "", int(jr(cal * 1000))], 272, false], ["V 흔들림·번쩍임 " + ("켬" if shakeOn else "끔"), 406, false]]
 			for o in opts:
 				text(o[0], o[1], 230, "#9dffb0" if o[2] else "#d9d2e6", .92, "center")
 			var ks := [["W", "바람"], ["A", "얼음"], ["S", "불"], ["D", "번개"], ["J", "약공"], ["K", "강공"], ["L", "필살"]]
