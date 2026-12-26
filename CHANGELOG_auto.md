@@ -174,3 +174,4 @@
 | 141 | 199 | **확인**: 처음 하는 사람의 길 점검 마무리 — 고친 것은 처음 화면 'E 난이도'(203), 헤매던 곳 넷은 화면 표시(209)로 채워짐, 발도 QTE 이름·안내는 결정 대기 목록으로 | TODO.md | d0c7d60 | `git revert d0c7d60` |
 | 142 | 159 | **확인**: 새 곡·그림을 모두 넣은 판으로 30분 긴 연주(발도 18번) — 오류 0, 메모리는 같은 장면에서 115~151MB 사이를 오르내리고 계속 늘지 않음(앞뒤 15분 평균 차이 7MB) | TODO.md | dab5337 | `git revert dab5337` |
 | 143 | 215 | **시험**: 화면 회귀 그림에 엔딩 뒤 이긴 결과 화면(e_win)과 1스테이지를 깬 뒤 칼을 넣는 자세(g_clear)를 더함(기준 43장) — 새로 넣은 결과 장면·납도 마무리가 바뀌면 걸리게 | `tests/testbot.gd`, `tests/golden/` e_win·g_clear(새 파일), `tests/golden_check.sh`, `README.md`, TODO.md | b223013 | `git revert b223013` |
+| 144 | 216 | **시험**: 웹판에서 주소 끝에 ?debug가 있을 때만 디버그 모드를 켤 수 있고 없으면 ` 키가 아무 일도 안 하는지 Chrome에서 확인하는 시험을 웹 봇에 더함(통과) | `tests/testbot.gd`, `tests/web_bot.sh`, `README.md`, TODO.md | 28e062c | `git revert 28e062c` |
