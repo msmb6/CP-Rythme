@@ -1,6 +1,6 @@
 #!/bin/sh
 # 화면 회귀 시험: 고정 시계·고정 난수로 같은 장면을 찍어 tests/golden 의 기준 그림과 픽셀 비교한다(Godot만으로 비교).
-#   1스테이지+필살기(g*), 마지막 보스(b*), 죽은 뒤 결과 화면(d_dead), 오프닝(o_open*), 강화 화면(g_up), 처음 화면·컷인·발도(e_qte·e_ink·e_back)·엔딩(e_*), 발도 실패(f_fail)
+#   1스테이지+필살기(g*), 1스테이지를 깬 자세(g_clear), 마지막 보스(b*), 죽은 뒤 결과 화면(d_dead), 오프닝(o_open*), 강화 화면(g_up), 처음 화면·컷인·발도(e_qte·e_ink·e_back)·엔딩(e_*)·이긴 결과 화면(e_win), 발도 실패(f_fail)
 # 사용: sh tests/golden_check.sh <godot>        기준을 새로 찍으려면: sh tests/golden_check.sh <godot> update
 #   update는 한 실행이라도 실패·시간 초과면, 또는 장수가 줄면 아무것도 바꾸지 않는다(일부러 줄일 때 update force)
 G=${1:-godot}; P=$(cd "$(dirname "$0")/.." && pwd); T=${TMPDIR:-/tmp}/cp_golden_$$

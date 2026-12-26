@@ -16,7 +16,7 @@
 ##   fallcheck    보스 쓰러짐 — 갈라지지 않고 쓰러져 흩어지고, 강화 화면·엔딩 전에 다 사라짐 (glass stage=2/5, FALLOK)
 ##   cutshot      컷인 그림 8장을 차례로 띄워 찍음(shots=폴더, CUTOK)
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
-##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만, goldend 처음 화면·컷인·발도·엔딩, goldfail 발도 실패 '단죄'까지, toup 스테이지 끝 강화 화면까지 가서 g_up 찍고 끝냄) — tests/golden_check.sh
+##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만, goldend 처음 화면·컷인·발도·엔딩·이긴 결과 화면, goldfail 발도 실패 '단죄'까지, toup 스테이지 끝 강화 화면까지 가서 g_up 찍고 끝냄) — tests/golden_check.sh
 ##   fallshot     보스를 벤 뒤 QTE·발도·쓰러짐 동안 매 프레임 찍기(fallshot=n 이면 n프레임마다, shots=폴더) — tools/boss_preview.sh
 ##   finresize    먹 화면 동안 창 크기·세로 창·F11 (shots=폴더에 fr_big·fr_tall·fr_back)
 ##   finshots     발도 장면 넷(iai_qte·iai_ink·iai_back·iai_fail)을 shots=폴더에    noshake 흔들림 끔    noguide 추천 음표 끔
@@ -332,7 +332,9 @@ func _golden() -> void:
 			_shot_go(gp + "_cut")
 		if em == "ending" and k in [300, 1200]:
 			_shot_go("%s_ending%04d" % [gp, k])
-		if em == "ending" and k > 1205:
+		if em == "win" and k == 90:
+			_shot_go(gp + "_win") # 엔딩 뒤 이긴 결과 화면(결과 장면 그림)
+		if em == "win" and k > 95:
 			_finish()
 		return
 	mode_frames[md] = mode_frames.get(md, 0) + 1
@@ -347,6 +349,8 @@ func _golden() -> void:
 		_shot_go(gp + "_up")
 	elif md == "up" and n == 64 and A.has("toup"):
 		_finish()
+	elif md == "cleared" and n == 36 and m.g.stage == 0:
+		_shot_go(gp + "_clear") # 1스테이지를 깬 뒤 칼을 넣는 자세
 	elif md == "dead" and n == 110:
 		_shot_go(gp + "_dead")
 	elif md == "dead" and n == 120:
