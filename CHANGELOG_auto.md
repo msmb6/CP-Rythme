@@ -166,3 +166,4 @@
 | 134 | 211 | **그림**: 배경 속 불(불타는 성하의 집들·성의 벽난로·마지막 스테이지의 보랏빛 불)이 박자에 맞춰 일렁이고, 구름 위 신사의 극광이 천천히 움직임 — 배경 그림은 그대로 | `art/` bga1·bga2·bga4·bga5(새 파일), `scripts/main.gd`(world 네 줄), TODO.md | eb9f543 | `git revert eb9f543` |
 | 135 | 212 | **동작**: 보통 스테이지의 마지막 적을 베면 땅이 멈추고 쿠노이치가 칼을 넣고 일어섬(거합 납도 장면을 씀) — 지금은 선 채로 땅만 빠르게 흘렀다. 강화 화면이 뜨는 시각과 보스 판은 그대로 | `scripts/main.gd`(두 곳), TODO.md | 27abfd2 | `git revert 27abfd2` |
 | 136 | 213 | **아이콘**: 앱 아이콘을 붉게 베인 달로 — 작업 표시줄·파일 목록의 16·32픽셀에서 일러스트가 뭉개지던 것. Windows에서 게임 창 아이콘도 이것을 쓰게 함 | `icon.ico`, `project.godot`(windows_native_icon), TODO.md | be1ede8 | `git revert be1ede8` |
+| 137 | 214 | **시험·문서**: 새 그림을 넣은 뒤 화면 회귀 그림 33장을 다시 찍어 기준으로 저장(눈으로 확인), README에 지금 들어 있는 스프라이트 꾸러미 목록과 넣고 되돌리는 법, CREDITS에 ComfyUI로 뽑은 그림 | `tests/golden/` 33장, `README.md`, `CREDITS.md`, TODO.md | 4023822 | `git revert 4023822` |
