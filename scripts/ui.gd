@@ -396,7 +396,10 @@ func lane(t: float) -> void:
 		box(x - g.wg() / b * PB, D - 10, g.wg() / b * PB * 2, 20, "rgba(255,50,74,.22)")
 		box(x - r - 1, D - 6.5, r * 2 + 2, 13, "#0b0a14")
 		box(x - r, D - 5.5, r * 2, 11, "#fff" if near > .85 else "#ff4058")
-		box(x - 1, D - 3.5, 2, 7, "#ff4058" if near > .85 else "#fff")
+		# 누구의 공격인지: 그 적의 무기(sprites_auto/화면표시). 박자를 재는 가운데 눈금은 위아래 끝에 남긴다
+		X.image(I["ic_atk"], ["spear", "ronin", "goblin", "eye", "skull", "shroom", "king", "sorcerer"].find(s.foe.k) * 13, 0, 13, 13, x * S - 9.75, D * S - 9.75, 19.5, 19.5, Gfx.C("#ff4058") if near > .85 else Color.WHITE)
+		box(x - .5, D - 9, 1, 2.5, "#fff")
+		box(x - .5, D + 6.5, 1, 2.5, "#fff")
 	box(LX - 15, D - 9, 30, 18, Color(1, 1, 1, .85) if ok else Gfx.rgba(255, 90, 110, .12 + pl * .22))
 	frame(LX - 15, D - 9, 30, 18, "#ffd0d6", 1.5)
 	var P = g.phrase
@@ -475,6 +478,10 @@ func hud(t: float) -> void:
 	box(8, 31, 112, 8, "#0b0a14")
 	box(9, 32, 110 * g.ult / 100, 6, ("#fff" if p > .5 else "#ffe27a") if full else "#b8872e")
 	text("L 필살!" if full else "필살", 124, 40, ("#fff" if p > .5 else "#ffe27a") if full else "#b8872e", 1.0 if full else .86)
+	# 막대마다 무엇인지 알려 주는 표시(sprites_auto/화면표시): 체력 하트 · 흥 음표(단계 색) · 필살 달
+	X.image(I["ic_hud"], 0, 0, 10, 10, .5 * S, 8.75 * S, 7.5 * S, 7.5 * S)
+	X.image(I["ic_hud"], 10, 0, 10, 10, .5 * S, 19.25 * S, 7.5 * S, 7.5 * S, Gfx.C(gc) if nm != "" else Color.WHITE)
+	X.image(I["ic_hud"], 20, 0, 10, 10, .5 * S, 31.25 * S, 7.5 * S, 7.5 * S, Color(1.3, 1.3, 1.3) if p > .5 else Color.WHITE)
 	if g.combo > 4:
 		var pp := cl(1 - (vt - judge.t) * 6) if judge != null else 0.0
 		text(g.combo, 8, 62 + pp, "#fff", 1.4 + pp * .25)
@@ -502,6 +509,8 @@ func hud(t: float) -> void:
 		box(159 + bx, y - 31, 150 * cl(bs.hp / bs.max), 2, "rgba(255,255,255,.35)")
 		box(158 + bx, y - 22, 152, 4, "#0b0a14")
 		box(159 + bx, y - 21.4, 150 * (cl((g.break_until - t) / g.bar / 2) if g.break_until > t else g.posture / 100), 2.6, "#ffd75e")
+		# 보스 막대 테두리: 여왕은 금과 부러진 왕관, 음양사는 보랏빛과 삼켜진 달. 막대의 자리와 길이는 그대로
+		X.image(I["ic_boss"], 0, 0 if bs.k == "king" else 32, 212, 32, (155 + bx) * S, (y - 39.5) * S, 159 * S, 24 * S)
 		text(bs.d.name, 166 + bx, y - 7, "#f4ecd8", .86)
 		var q := cl(1 - (vt - bs.get("sh", -9.0)) * 2)
 		text("약점", 270 + bx, y - 7, KC[bs.weak], .86, "right")
@@ -703,7 +712,11 @@ func upgrade() -> void:
 				ty.append(f)
 	text("다음  " + nx.name, 24, 256, "#f4ecd8", .95)
 	if Core.FOE[ty[0]].has("boss"):
+		X.image(I["ic_face"], (6 if ty[0] == "king" else 7) * 18, 0, 18, 18, 132 * S, 245 * S, 13.5 * S, 13.5 * S)
 		text("보스. 약점이 계속 바뀝니다", 150, 256, "#ff8fa3", .9)
+		var em = I.get("emblem") # 스테이지 문장을 넣었으면 그 보스의 문장도
+		if em != null:
+			X.image(em, (2 if ty[0] == "king" else 5) * 32, 0, 32, 32, 420 * S, 240 * S, 24 * S, 24 * S)
 	else:
 		var names := {"spear": "창잡이", "ronin": "무사", "goblin": "도깨비", "eye": "도깨비불 무녀", "skull": "도깨비가면의 무사", "shroom": "구미호"}
 		# 이름 길이가 제각각이라(도깨비가면의 무사 등) 실제 글자 폭으로 이어 놓는다. 한 줄에 안 들어가면 두 줄, 그래도 넘치면 글자를 조금 줄인다
@@ -712,7 +725,7 @@ func upgrade() -> void:
 			var rows: Array = [[]]
 			var x := 132.0
 			for f in ty:
-				var wd: float = font.get_string_size(names[f], HORIZONTAL_ALIGNMENT_LEFT, -1, int(jr(12 * sz * S))).x / S + 20
+				var wd: float = font.get_string_size(names[f], HORIZONTAL_ALIGNMENT_LEFT, -1, int(jr(12 * sz * S))).x / S + 36
 				if x + wd > xmax and rows[-1].size():
 					rows.append([])
 					x = 132.0
@@ -722,7 +735,8 @@ func upgrade() -> void:
 				for ri in range(rows.size()):
 					var yy: float = 256.0 if rows.size() == 1 else (249.0 + ri * 14)
 					for it in rows[ri]:
-						text(names[it[0]], it[1], yy, "#b8b0c8", sz)
+						X.image(I["ic_face"], ["spear", "ronin", "goblin", "eye", "skull", "shroom", "king", "sorcerer"].find(it[0]) * 18, 0, 18, 18, jr(it[1]) * S, (yy - 11) * S, 13.5 * S, 13.5 * S)
+						text(names[it[0]], it[1] + 16, yy, "#b8b0c8", sz)
 						keycap(Core.FOE[it[0]].weak, it[1] + it[2] - 8, yy - 4, .85 * sz / .9)
 				break
 	if not g.dare:
