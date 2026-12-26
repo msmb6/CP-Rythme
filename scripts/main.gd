@@ -867,18 +867,23 @@ func world(_dt: float, t: float) -> void:
 	if not ult_on:
 		var pt: Texture2D = I["prop%d" % bi]
 		var pw := pt.get_width() / 5.0
-		var pth := float(pt.get_height())
+		var pn := 3 if bi == 1 else 1 # 불타는 성하만 지붕 불 세 장(반 박마다 한 장)
+		var pth := pt.get_height() / float(pn)
+		var pf := posmod(int(floorf(t / b * 2)), pn)
 		for i in range(9):
 			var x := roundf(fposmod(i * 74.0 - scroll * .35, 666.0) - 60)
-			w.image(pt, ((i * 37) % 5) * pw, 0, pw, pth, x + 3 - pw / 2, GY - pth, pw, pth)
-	var lk := 2 if bi == 4 else (1 if bi % 3 == 2 else 0) # 등롱 종류: 따뜻한 빛, 보랏빛, 성의 화로
+			w.image(pt, ((i * 37) % 5) * pw, pf * pth, pw, pth, x + 3 - pw / 2, GY - pth, pw, pth)
+	var lk := 2 if bi == 4 else (1 if bi % 3 == 2 else 0) # 등롱 종류: 처마 등롱, 보랏빛 석등, 성의 화로
 	var gk := (3 if lk == 1 else 0) + (2 if beat > .55 else (1 if beat > .2 else 0))
+	var lt: Texture2D = I["lantern"]
+	var lw := lt.get_width() / 3.0
+	var lh := float(lt.get_height())
 	for i in range(5):
 		var x := roundf((fposmod(i * 140 - scroll * .7, 700) - 60) * 2) / 2
 		w.alpha = minf(1, .5 + beat * .5 + lv * .04)
-		w.image(I["glow"], gk * 44, 0, 44, 44, x - 21, GY - (60 if lk == 2 else 54), 44, 44)
+		w.image(I["glow"], gk * 44, 0, 44, 44, x - 21, GY - [55, 58, 60][lk], 44, 44)
 		w.alpha = 1
-		w.image(I["lantern"], lk * 48, 0, 48, 96, x - 11, GY - 48, 24, 48)
+		w.image(lt, lk * lw, 0, lw, lh, x + 1 - lw / 4, GY - lh / 2, lw / 2, lh / 2)
 	w.fill_rect(0, GY, W, H - GY, pal[1])
 	w.fill_rect(0, GY, W, 2, ["#2f6a6a", "#8a3b2c", "#6a55b8", "#4b8580", "#a85a2c", "#b04dff"][bi])
 	for i in range(40):
