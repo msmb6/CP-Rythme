@@ -17,7 +17,7 @@ const VY := 61.0
 const KI := "SADJKW"
 const KC := {"W": "#7dea8c", "A": "#74d8ff", "S": "#ff8a3d", "D": "#ffe04d", "J": "#f1e9f5", "K": "#ff4f7b", "L": "#ffe27a", "*": "#e9b3ff"}
 const MAN := {
-	"hero": {"w": 153, "h": 102, "ax": 44, "ay": 100, "top": 55, "an": {"idle": [0, 8], "run": [1, 8], "atk1": [2, 6], "atk2": [3, 6], "jump": [4, 2], "hit": [5, 4], "death": [6, 6], "iai_ready": [7, 3], "iai": [8, 2], "sheathe": [9, 4], "turn": [10, 2]}, "sw": 306, "sh": 204},
+	"hero": {"w": 153, "h": 102, "ax": 44, "ay": 100, "top": 55, "an": {"idle": [0, 8], "run": [1, 8], "atk1": [2, 6], "atk2": [3, 6], "jump": [4, 2], "hit": [5, 4], "death": [6, 6], "iai_ready": [7, 3], "iai": [8, 2], "sheathe": [9, 4], "turn": [10, 2], "dash": [11, 6]}, "sw": 306, "sh": 204},
 	"goblin": {"w": 107, "h": 75, "ax": 47, "ay": 73, "top": 56, "an": {"idle": [0, 4], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}, "sw": 214, "sh": 150},
 	"eye": {"w": 104, "h": 61, "ax": 33, "ay": 59, "top": 47, "an": {"idle": [0, 8], "run": [1, 8], "atk": [2, 8], "hit": [3, 4], "death": [4, 4]}, "sw": 208, "sh": 122},
 	"skull": {"w": 121, "h": 73, "ax": 59, "ay": 71, "top": 56, "an": {"idle": [0, 4], "run": [1, 4], "atk": [2, 8], "hit": [3, 4], "death": [4, 4], "guard": [5, 4], "atkb": [6, 8]}, "sw": 242, "sh": 146},

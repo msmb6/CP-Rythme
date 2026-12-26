@@ -1030,6 +1030,9 @@ func actors(dt: float, t: float) -> void:
 	w.use(null)
 	var an := "run"
 	var fr := fposmod(t / b * 4, 8)
+	if speed > .9 and MAN.hero.an.has("dash"): # 다음 적에게 달려가는 동안(sprites_auto/쿠노이치_달리기)
+		an = "dash"
+		fr = fposmod(t / b * 6, 6)
 	var a: float = vt - hero.t
 	if mode == "dead" or (mode == "play" and g != null and g.state == "dead"):
 		an = "death"
