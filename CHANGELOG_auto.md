@@ -167,3 +167,4 @@
 | 135 | 212 | **동작**: 보통 스테이지의 마지막 적을 베면 땅이 멈추고 쿠노이치가 칼을 넣고 일어섬(거합 납도 장면을 씀) — 지금은 선 채로 땅만 빠르게 흘렀다. 강화 화면이 뜨는 시각과 보스 판은 그대로 | `scripts/main.gd`(두 곳), TODO.md | 27abfd2 | `git revert 27abfd2` |
 | 136 | 213 | **아이콘**: 앱 아이콘을 붉게 베인 달로 — 작업 표시줄·파일 목록의 16·32픽셀에서 일러스트가 뭉개지던 것. Windows에서 게임 창 아이콘도 이것을 쓰게 함 | `icon.ico`, `project.godot`(windows_native_icon), TODO.md | be1ede8 | `git revert be1ede8` |
 | 137 | 214 | **시험·문서**: 새 그림을 넣은 뒤 화면 회귀 그림 33장을 다시 찍어 기준으로 저장(눈으로 확인), README에 지금 들어 있는 스프라이트 꾸러미 목록과 넣고 되돌리는 법, CREDITS에 ComfyUI로 뽑은 그림 | `tests/golden/` 33장, `README.md`, `CREDITS.md`, TODO.md | 4023822 | `git revert 4023822` |
+| 138 | 164 | **확인**: 웹판 측정 — 내려받기 pck 30.4MB(gzip 27.9MB)·wasm 9.6MB(gzip), 소프트웨어 GPU에서 시작 3.3초·프레임 평균 58~59ms, 메모리는 3분 동안 늘지 않음(138MB). 12/24보다 pck가 4.3MB 커짐(새 곡 두 곡과 그림). 모바일 쪽 비교는 보류 | TODO.md | 73cf6da | `git revert 73cf6da` |
