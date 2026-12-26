@@ -46,6 +46,8 @@ bot songs2 songs stage=1 quit=40 && grep -q "SONGSOK" "$T/songs2.log" && ok "스
 bot songs5 songs stage=4 quit=40 && grep -q "SONGSOK" "$T/songs5.log" && ok "스테이지마다 다른 곡 (5스테이지 구름 위 신사)" || ng "스테이지 곡 — $T/songs5.log"
 bot debug fixed debugcheck quit=120 && grep -q "DEBUGOK" "$T/debug.log" && ok "디버그 모드(\` 키, 12가지)" || ng "디버그 모드 — $T/debug.log"
 bot volume fixed volume quit=60 && grep -q "VOLOK" "$T/volume.log" && ok "곡·효과음 음량(M·F)" || ng "음량 — $T/volume.log"
+mkdir -p "$T/opvol"
+bot opvol opvol quit=40 shots="$T/opvol" && grep -q "OPREC" "$T/opvol.log" && { if command -v ffmpeg > /dev/null; then python3 tests/opvol_check.py "$T/opvol" > "$T/opvol_check.log" 2>&1 && ok "오프닝 음량 ($(grep -o '[+-][0-9.]*dB OPVOLOK' "$T/opvol_check.log"))" || ng "오프닝 음량 — $T/opvol_check.log"; else ok "오프닝 녹음 (ffmpeg가 없어 크기는 안 잼)"; fi; } || ng "오프닝 녹음 — $T/opvol.log"
 sh tests/golden_check.sh "$G" > "$T/golden.log" 2>&1 && ok "화면 회귀 그림" || ng "화면 회귀 그림 — $T/golden.log"
 bot qfall fixed fallcheck glass stage=2 quit=280 && grep -q "FALLOK" "$T/qfall.log" && grep -q "발도 성공" "$T/qfall.log" && ok "보스 발도 성공 (여왕)" || ng "보스 발도 — $T/qfall.log"
 if [ $Q = 1 ]; then [ -n "$SAVE" ] && cp "$T/save_backup.cfg" "$SAVE"; echo "빠른 모드 실패 $fail  (기록: $T)"; exit $fail; fi

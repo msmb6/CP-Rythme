@@ -26,6 +26,7 @@
 ##   touch        터치 연주·강화 (TOUCHOK, touchpause: 쉼표에서 눌러 계속 TPAUSEOK)         tbuttons  터치 단추 8개 (TBOK)
 ##   keys         한글 입력기·Shift·Ctrl·같은 프레임 두 키 (KEYSOK)
 ##   hitshot      주인공이 맞는 네 장을 찍음 (die와 함께, shots=폴더, HITSHOTOK)
+##   opvol        오프닝이 시작되면 Op 버스 끝에서 12초 녹음(shots=폴더, OPREC → tests/opvol_check.py)
 ##   volume       곡·효과음 음량(M·F, 처음 화면·쉼표·화면 누르기, 저장) (VOLOK)
 ##   debugcheck   디버그 모드(` 키): 켤 수 없으면 무시, 스테이지 이동·U·I·N·B·정보 표시·끄기 (DEBUGOK)
 ##   songs        스테이지마다 곡이 다르고 템포·화음표·층 4개·화음별 효과음이 있는지, 지금 스테이지 곡 (stage=n, SONGSOK)
@@ -955,6 +956,29 @@ func _textbox() -> void:
 	m.text_log = []
 
 var songs_done := false
+var ov_rec: AudioEffectRecord
+var ov_t := -1.0
+
+## 오프닝 음량 녹음(opvol, shots=폴더): 오프닝이 시작되면 Op 버스 끝(한계기 뒤)에서 12초를 녹음해 op_rec.wav로 저장 → tests/opvol_check.py 가 원본보다 4dB 크고 봉우리가 -1dBFS 아래인지 본다
+func _opvol() -> void:
+	if m.mode == "load":
+		if sim > .3:
+			m.boot()
+		return
+	if ov_t < 0:
+		if m.mode == "open" and m.snd.op_player.playing:
+			ov_rec = AudioEffectRecord.new()
+			AudioServer.add_bus_effect(3, ov_rec)
+			ov_rec.set_recording_active(true)
+			ov_t = sim
+		return
+	if sim - ov_t < 12.0:
+		return
+	ov_rec.set_recording_active(false)
+	ov_rec.get_recording().save_to_wav(dir + "/op_rec.wav")
+	report.append("오프닝 녹음 %s (재생 볼륨 %+.1fdB) OPREC" % [dir + "/op_rec.wav", m.snd.op_player.volume_db])
+	_finish()
+
 var vo_state := 0
 var vo_t := 0.0
 var vo_shot := false
@@ -1182,6 +1206,9 @@ func _step() -> void:
 		return
 	if A.has("volume"):
 		_volume()
+		return
+	if A.has("opvol"):
+		_opvol()
 		return
 	if A.has("qtequit") and qq_state >= 1:
 		_qtequit() # Q 뒤에는 처음 화면에서 J를 누르지 않고 지켜본다

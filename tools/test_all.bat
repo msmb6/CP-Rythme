@@ -34,6 +34,9 @@ call :run debug fixed debugcheck quit=120
 call :has "%T%\debug.log" "DEBUGOK" "디버그 모드 (` 키, 12가지)"
 call :run volume fixed volume quit=60
 call :has "%T%\volume.log" "VOLOK" "곡·효과음 음량 (M·F)"
+if not exist "%T%\opvol" mkdir "%T%\opvol"
+call :run opvol opvol quit=40 "shots=%T%\opvol"
+call :has "%T%\opvol.log" "OPREC" "오프닝 녹음 (크기는 sh에서 ffmpeg로 잼)"
 call :run pause pause quit=120
 call :has "%T%\pause.log" "REPORT pause" "쉼표"
 call :run liveresize pause liveresize quit=150

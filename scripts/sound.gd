@@ -133,6 +133,9 @@ func _buses() -> void:
 	AudioServer.add_bus_effect(1, lpf)
 	AudioServer.set_bus_volume_db(1, linear_to_db(.78))
 	AudioServer.set_bus_volume_db(2, linear_to_db(2.5)) # 효과음 파일은 0.4배로 저장했다
+	var lim := AudioEffectHardLimiter.new() # 오프닝을 올린 만큼 생기는 짧은 봉우리를 -1dBFS에서 잡는다
+	lim.ceiling_db = -1.0
+	AudioServer.add_bus_effect(3, lim)
 	b_music = 1
 
 ## 곡 층 읽기 (원본의 합성 대신). progress(0~1)를 알려준다
@@ -257,7 +260,7 @@ func _process(delta: float) -> void:
 	lpf.cutoff_hz = clampf(lp, 20, 20500)
 	if op_fade >= 0:
 		op_fade += delta
-		op_player.volume_db = linear_to_db(maxf(1e-5, exp(-op_fade / .08)))
+		op_player.volume_db = op_gain + linear_to_db(maxf(1e-5, exp(-op_fade / .08)))
 		if op_fade > .6:
 			op_player.stop()
 			op_fade = -1
@@ -315,6 +318,8 @@ func _near(nm: String, song: float, vol := 1.0) -> void:
 
 # ---------- 곡
 func play(nm: String) -> void:
+	if closed or not stems.has(nm):
+		return # 끝내는 중(stop_all 뒤)에는 곡을 다시 틀지 않는다 — 오프닝 중에 창을 닫으면 다음 프레임에 처음 화면으로 넘어가며 여기서 오류가 났다
 	for i in range(4):
 		var p := players[i]
 		p.stop()
@@ -460,13 +465,18 @@ func ui(i := 0) -> void:
 
 # ---------- 오프닝·엔딩 곡
 var op_frames := 0 # 고정 시계(fixed)에서 오프닝 시간을 프레임으로 잰다
+# 오프닝 곡이 다른 곡보다 작게 들렸다(오프닝 -20.5 LUFS, 1스테이지 기본 층 -16.6, 엔딩 -13.4). 오프닝만 4dB 올린다(→ -16.5).
+# 봉우리는 원래 -0.2dBFS라 올리면 넘치는 샘플이 0.009% 생긴다 → Op 버스의 한계기(-1dBFS)가 잡는다
+const OP_GAIN_DB := 4.0
+var op_gain := 0.0
 
 func one(nm: String) -> void:
 	op_frames = 0
 	op_on = true
 	op_fade = -1
 	op_player.stream = load("res://audio/music/%s.ogg" % nm)
-	op_player.volume_db = 0
+	op_gain = OP_GAIN_DB if nm == "opening" else 0.0
+	op_player.volume_db = op_gain
 	op_player.play()
 
 func one_stop() -> void:
