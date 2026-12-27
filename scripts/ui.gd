@@ -113,6 +113,7 @@ var learned: Array = []
 var cal := 0.0
 var picks := 1
 var guide := true
+var tipT := -9.0 # 처음 화면 G 설명을 띄운 때(TODO 251)
 var keyAll := false # 약점 글쇠를 모든 스테이지에서 적 머리 위에(색만으로 가리기 어려운 사람을 위해, 처음 화면 X. TODO 246)
 var newDeep := 0
 var booting := false

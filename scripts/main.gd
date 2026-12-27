@@ -626,6 +626,7 @@ func key(k: String, ts: int) -> void:
 			guide = not guide
 			sset("guide", guide)
 			snd.ui(1)
+			tipT = vt # 무엇인지 한 줄로 잠깐 보여 준다(TODO 251)
 		elif k == "V":
 			shakeOn = not shakeOn
 			sset("shake", shakeOn)
@@ -1637,7 +1638,12 @@ func _draw_frame(dt: float, t: float) -> void:
 			vol_ui(30, 196, "left")
 			if not touch: # 약점을 색만으로 가리기 어려우면 켠다(기본은 첫 스테이지에만 글쇠)
 				text("X 약점 글쇠 늘 보이기 " + ("켬" if keyAll else "끔"), 30, 212, "#9dffb0" if keyAll else "#b8b0c8", .9)
-			text("화면을 눌러 시작" if touch else "J 를 눌러 시작", 240, 212, "#fff3cf", 1.2 + b * .08, "center")
+			if vt - tipT < 2.5: # G를 누른 뒤 2.5초: 시작 글 자리에 추천 음표 설명
+				X.alpha = cl((2.5 - (vt - tipT)) * 4)
+				text("추천 음표: 칠 만한 악구를 악보에 흐리게 보여 줘요", 302, 210, "#9dffb0" if guide else "#d9d2e6", .9, "center") # 왼쪽 X 줄과 겹치지 않게 오른쪽으로
+				X.alpha = 1
+			else:
+				text("화면을 눌러 시작" if touch else "J 를 눌러 시작", 240, 212, "#fff3cf", 1.2 + b * .08, "center")
 			var opts := [["E 난이도 " + ("쉬움" if easy else "보통"), 58, easy], ["G 추천 음표 " + ("켬" if guide else "끔"), 148, false], ["C 박자 맞추기 %s%dms" % ["+" if cal >= 0 else "", int(jr(cal * 1000))], 272, false], ["V 흔들림·번쩍임 " + ("켬" if shakeOn else "끔"), 406, false]]
 			for o in opts:
 				text(o[0], o[1], 230, "#9dffb0" if o[2] else "#d9d2e6", .92, "center")

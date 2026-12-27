@@ -13,6 +13,7 @@
 ##   hintlog      화면 위 안내 글이 무엇이 얼마나 떴는지(HINT 줄·HINTSUM), noparry 쳐내기를 하지 않음(TODO 242)
 ##   pausephrase  악구 직후 쉼표 화면을 찍고(pause_pre·pause_phrase) 다시 이어 치는지(PAUSEPHRASE, TODO 244)
 ##   pausev       pausephrase와 함께: 쉼표에서 V로 흔들림·번쩍임을 바꾸는지(PAUSEVOK, TODO 249)
+##   gtip         처음 화면에서 G를 누르면 설명 한 줄이 잠깐 뜨고 시작 글이 돌아오는지(GTIPOK, TODO 251)
 ##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름, qtetouch 휴대폰처럼 화면의 터치 단추로 침) — 없으면 맞게 친다
 ##   qtequit      발도 도중 쉼표 → Q(late면 연출 중 Q, retry면 연출 중 R) → qte·fin·falls 정리 (QTEQUITOK)
 ##   qtepause     발도 QTE 중 ESC 쉼표·발도 연출 중 포커스 잃음 → 풀면 이어서 성공 (fallcheck와 함께, QTEPAUSEOK)
@@ -1292,6 +1293,23 @@ func _step() -> void:
 		report.append("글꼴 대체: '가' 폭 %.0f, Galmuri에 없는 '뷁' 폭 %.0f, '漢' 폭 %.0f" % [f.get_string_size("가", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, f.get_string_size("뷁", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, f.get_string_size("漢", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x])
 		_finish()
 		return
+	if A.has("gtip") and m.mode == "title": # 처음 화면 G 설명(TODO 251): G → 0.5초 뒤 찍기 → 3초 뒤 시작 글이 돌아왔는지
+		if gt_state == 0 and sim > 1.0:
+			gt_g0 = m.guide
+			m.key("G", now())
+			gt_state = 1
+			gt_t = sim
+		elif gt_state == 1 and sim > gt_t + .5:
+			_shot_go("title_g")
+			gt_state = 2
+		elif gt_state == 2 and sim > gt_t + 3.2:
+			report.append("GTIP G → 추천 음표 %s → %s, 설명 뜬 때 %.1f초 전, 지금 시작 글 %s %s" % [gt_g0, m.guide, sim - gt_t, "보임" if m.vt - m.tipT >= 2.5 else "안 보임", "GTIPOK" if gt_g0 != m.guide and m.vt - m.tipT >= 2.5 else "GTIPBAD"])
+			_shot_go("title_back")
+			gt_state = 3
+			gt_t = sim
+		elif gt_state == 3 and sim > gt_t + .3:
+			_finish()
+		return
 	if A.has("title2") and m.mode == "title" and fl_i == 0:
 		fl_i = 1
 		var d0: int = m.depth
@@ -1623,6 +1641,9 @@ func _numlog(g) -> void:
 	nl_vis_max = maxi(nl_vis_max, vis)
 	nl_vis_sum += vis
 
+var gt_state := 0
+var gt_t := 0.0
+var gt_g0 := true
 ## pausephrase: 악구 직후 쉼표 화면을 찍고(pause_phrase.png) 다시 이어 치는지 본다(TODO 244)
 var pp_state := 0
 var pp_t := 0.0
