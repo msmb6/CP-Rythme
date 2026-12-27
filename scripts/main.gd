@@ -900,10 +900,14 @@ func world(_dt: float, t: float) -> void:
 		w.image(lt, lk * lw, 0, lw, lh, x + 1 - lw / 4, GY - lh / 2, lw / 2, lh / 2)
 	w.fill_rect(0, GY, W, H - GY, pal[1])
 	w.fill_rect(0, GY, W, 2, ["#2f6a6a", "#8a3b2c", "#6a55b8", "#4b8580", "#a85a2c", "#b04dff"][bi])
+	var gnd: bool = fin.is_empty() or fin.t < FIN_CUT or fin.has("out") # 먹 화면에서는 종이의 여백을 그대로 둔다
+	for i in range(3 if gnd else 0): # 앞쪽 땅(sprites_auto/앞쪽땅): 240점 폭의 그림을 이어 붙여 걷는 만큼 흐른다
+		w.image(I["ground"], 0, bi * 40 + 2, 240, 38, roundf(i * 240 - fposmod(scroll, 240.0) - 60), GY + 2, 240, 38)
 	for i in range(40):
 		var x := fposmod(i * 29 - scroll, 1160) - 60
 		var c = pal[0] if i % 3 else pal[2]
-		w.fill_rect(x, GY + 3 + (i * 7) % 9, 12 + (i % 4) * 5, 1, c)
+		if not gnd:
+			w.fill_rect(x, GY + 3 + (i * 7) % 9, 12 + (i % 4) * 5, 1, c)
 	for i in range(5): # 땅 위의 풀·돌
 		w.image(I["fringe"], 0, bi * 10, 120, 10, roundf((fposmod(i * 120 - scroll, 600) - 90) * 2) / 2, GY - 10, 120, 10)
 	if tone > .02 and not ult_on:
