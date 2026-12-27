@@ -21,6 +21,9 @@ static var SCENE: Texture2D = load("res://art/ult_scene.png")
 static var FIELD: Texture2D = load("res://art/ult_field.png")
 static var ICE: Texture2D = load("res://art/ult_ice.png")
 static var FIRE: Texture2D = load("res://art/ult_fire.png")
+static var ROCK: Texture2D = load("res://art/ult_rock.png")
+static var CRACK: Texture2D = load("res://art/ult_crack.png")
+static var LAMP: Texture2D = load("res://art/ult_lamp.png")
 const ICE_H := [143, 120, 107, 90, 88, 71, 65] # 얼음 가시 일곱 가지의 키(점)
 const ICE_W := 54
 const FIRE_W := 36
@@ -66,23 +69,34 @@ static func line(w: Gfx, x: float, y: float, a: float, L: float, th: float, c, a
 	w.alpha = al
 	w.translate(x, y)
 	w.rotate(a)
-	w.begin_path()
-	w.move_to(-L, 0)
-	w.line_to(0, -th)
-	w.line_to(L, 0)
-	w.line_to(0, th)
-	w.fill(c)
+	for q in tones(c, th): # 짙은 테 → 제 색 → 흰 심(sprites_auto/필살기참격)
+		w.begin_path()
+		w.move_to(-L * q[0], 0)
+		w.line_to(0, -th * q[1])
+		w.line_to(L * q[0], 0)
+		w.line_to(0, th * q[1])
+		w.fill(q[2])
 	w.restore()
+
+## 참격 한 줄을 칠할 켜: [길이, 굵기, 색]. 흰 참격과 가는 줄, 먹빛은 한 켜
+static func tones(c, th: float) -> Array:
+	var k: Color = c if c is Color else Color(c)
+	if th < 2.2 or k.s < .1 or k.v < .5:
+		return [[1.0, 1.0, k]]
+	return [[1.0, 1.0, k.darkened(.35)], [.97, .74, k], [.9, .36, Color.WHITE]]
 
 static func moon(w: Gfx, x: float, y: float, r: float, a: float, th: float, c, al := 1.0) -> void:
 	w.save()
 	w.alpha = al
 	w.translate(x, y)
 	w.rotate(a)
-	w.begin_path()
-	w.arc(0, 0, r, -1.5, 1.5)
-	w.arc(-th, 0, r * .98, 1.35, -1.35, true)
-	w.fill(c)
+	var n := 0.0 # 바깥 날 쪽으로 점 하나씩 들여 가며 겹친다
+	for q in tones(c, th):
+		w.begin_path()
+		w.arc(0, 0, r - n, -1.5, 1.5)
+		w.arc(-th * q[1], 0, (r - n) * .98, 1.35, -1.35, true)
+		w.fill(q[2])
+		n += .8
 	w.restore()
 
 # 자유 입력 중: 누를 때마다 키 색의 칼자국이 남는다
@@ -233,15 +247,13 @@ static func finale(w: Gfx, u: Dictionary, t: float, b: float, GY: float, xa: flo
 			h = {"x": cx - 30, "y": GY, "an": "atk1", "f": 5}
 			moon(w, cx, GY - 50 + minf(0, d) * 200, 92, 1.57, 34, "#ff4f7b", cl(1.2 - d))
 			if d > 0:
-				for i in range(12):
-					var s := 1 if i % 2 else -1
-					var x := cx + s * (12 + i * 13) * ez(d * 4)
-					w.fill_rect(x, GY - ((i * 7) % 22) * (1 - cl(d)), 3, 24 * (1 - cl(d)), "#ffd9df")
-				w.begin_path()
-				w.move_to(cx - 170 * ez(d * 4), GY + 3)
-				for i in range(-6, 7):
-					w.line_to(cx + i * 27 * ez(d * 4), GY + 3 + (R(i + 9) - .5) * 12)
-				w.stroke("#ff4f7b", 2)
+				for i in range(12): # 땅에서 솟는 바위(sprites_auto/필살기참격): 가까운 것부터 솟았다가 가라앉는다
+					var rv := floori(i / 2.0)
+					var rh := roundf([84, 74, 64, 54, 46, 38][rv] * ez((d - i * .02) * 7) * (1 - cl(d * 2 - 1)))
+					if rh > 0:
+						w.image(ROCK, rv * 48, 0 if i % 2 else 88, 48, rh, roundf(cx + (12 + i * 13) * (1 if i % 2 else -1)) - 12, GY + 1 - rh / 2, 24, rh / 2)
+				var cw := roundf(342 * ez(d * 4)) * 2 # 갈라진 땅: 한가운데에서 좌우로 벌어진다
+				w.image(CRACK, 342 - cw / 2, 0, cw, 30, roundf(cx) - cw / 4, GY - 4, cw / 2, 15)
 	elif k == "band":
 		var n: int = u.keys.size()
 		for i in range(n):
@@ -255,8 +267,7 @@ static func finale(w: Gfx, u: Dictionary, t: float, b: float, GY: float, xa: flo
 			var x := ox + (cx - ox) * p if d > 0 else ox
 			var y := oy + (cy - oy) * p if d > 0 else oy
 			if d < .35:
-				w.fill_rect(x - 5, y - 5, 10, 10, COL[z.k])
-				w.fill_rect(x - 2, y - 2, 4, 4, "#14101f")
+				w.image(LAMP, 0, 0, 18, 25, roundf(x * 2) / 2 - 4.5, roundf(y * 2) / 2 - 5.5, 9, 12.5, Color(COL[z.k])) # 키의 색을 입은 초롱
 		var ss := [0, .5, 1, 1.5, 2, 2.5]
 		for i in range(ss.size()):
 			var d: float = q - ss[i]
