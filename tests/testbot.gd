@@ -15,7 +15,7 @@
 ##   pausev       pausephrase와 함께: 쉼표에서 V로 흔들림·번쩍임을 바꾸는지(PAUSEVOK, TODO 249)
 ##   hints        방패 안내·보스 자세 안내가 처음에만 나오는지(HINTSOK, TODO 263·264)
 ##   novice=n     처음 하는 사람을 흉내 내 n판: 늦고 고르지 않게 치고(±70ms) 가끔 빼먹거나 틀린 키, 쳐내기는 두 번 맞은 뒤부터 가끔 — 판마다 언제 어디서 왜 쓰러졌는지(NOVICE 줄). nseed=난수, nskill=1 조금 익숙한 사람, --headless --fixed-fps 60 으로 빨리
-##   mouse        처음 화면·쉼표 화면의 글을 마우스로 눌러 보는지(MOUSEOK, TODO 259·260)
+##   mouse        처음 화면·쉼표·결과 화면의 글을 마우스로 눌러 보고, 손 모양과 연주 중 화살표 숨김을 봄(MOUSEOK, TODO 259·260·276·277)
 ##   deadtip      쓰러진 화면의 도움말 한 줄이 그 판의 기록에 맞고 바로 앞 것과 다른지 아홉 가지(DEADTIPOK, TODO 252·275)
 ##   book         처음 화면 B 도감: 적·컷인·필살기·악구·읽는 법 모든 칸을 하나씩 튼 뒤 처음 화면 → 새 판(BOOKOK, TODO 255). booktab=N N번째 종류부터, bookfull 적마다 모든 동작, bookbg 종류마다 배경도 바꿈
 ##   gtip         처음 화면에서 G를 누르면 설명 한 줄이 잠깐 뜨고 시작 글이 돌아오는지(GTIPOK, TODO 251)
@@ -1775,7 +1775,10 @@ func _click_text(line: String, part: String) -> bool:
 			var w0: float = m.font.get_string_size(str(e[0]).substr(0, str(e[0]).find(part)), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 			var w1: float = m.font.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 			var r: Rect2 = e[1]
-			m.pointer(Vector2(r.position.x + 2 + w0 + w1 / 2, r.get_center().y) / m.S, now())
+			var q: Vector2 = Vector2(r.position.x + 2 + w0 + w1 / 2, r.get_center().y) / m.S
+			if not m.hot(q.x, q.y): # 누를 수 있는 글이면 손 모양이 되어야 한다(TODO 277)
+				_expect(false, "손 모양이 아님: %s %s" % [line, part])
+			m.pointer(q, now())
 			return true
 	_expect(false, "글을 못 찾음: " + line)
 	return false
@@ -1848,6 +1851,29 @@ func _mouse() -> bool:
 		19:
 			_click_text(L, "처음 화면")
 			_expect(m.mode == "title" and not m.paused, "쉼표 Q → 처음 화면")
+			_expect(not m.hot(300, 100), "빈 곳은 화살표")
+		20, 23, 26: # 결과 화면(TODO 276)
+			if ms_i == 23:
+				_expect(m.mode == "title", "결과 화면 Q → 처음 화면")
+			if ms_i == 26:
+				_expect(m.mode == "play", "결과 화면 J → 다시 달리기")
+				ms_t = sim + 2.4
+			else:
+				m.key("J", now())
+				ms_t = sim + 1.0
+		21, 24:
+			m.g.state = "dead"
+			m.g.emit("dead", {"t": m.st()})
+			ms_t = sim + 1.8
+		22: _click_text("J 다시 달리기", "처음 화면")
+		25: _click_text("J 다시 달리기", "다시")
+		27:
+			_expect(m.mhide and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN, "연주 중 2초 뒤 화살표 숨김")
+			var ev := InputEventMouseMotion.new()
+			ev.position = Vector2(200, 200)
+			m._input(ev)
+		28:
+			_expect(not m.mhide and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "움직이면 다시 보임")
 			report.append("마우스 %s" % ("MOUSEOK" if fl_ok == 0 else "MOUSEBAD"))
 			_finish()
 	m.text_log = []

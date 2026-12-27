@@ -879,13 +879,17 @@ func title_click(x: float, y: float) -> String:
 
 ## 쉼표 화면에서 누른 글의 키. 빈 곳은 계속(TODO 260)
 func pause_click(x: float, y: float) -> String:
+	var k := pause_hit(x, y)
+	return k if k != "" else "Escape"
+
+func pause_hit(x: float, y: float) -> String:
 	if y > 137 and y <= 153:
-		return ["Escape", "R", "Q", "Escape"][seg_at(["ESC 계속    ", "R 처음부터    ", "Q 처음 화면   "], x, 240, 1)]
+		return ["Escape", "R", "Q", ""][seg_at(["ESC 계속    ", "R 처음부터    ", "Q 처음 화면   "], x, 240, 1)]
 	if y > 157 and y <= 173 and absf(x - 240) < 90:
 		return "M" if x < 240 else "F"
 	if y > 175 and y <= 191:
-		return ["V", "ArrowLeft", "ArrowRight", "ArrowRight", "Escape"][seg_at(["V 흔들림·번쩍임 %s   " % ("켬" if shakeOn else "끔"), " ← ", "→ ", "박자 %s%dms" % ["+" if cal >= 0 else "", int(jr(cal * 1000))]], x, 240, .92)]
-	return "Escape"
+		return ["V", "ArrowLeft", "ArrowRight", "ArrowRight", ""][seg_at(["V 흔들림·번쩍임 %s   " % ("켬" if shakeOn else "끔"), " ← ", "→ ", "박자 %s%dms" % ["+" if cal >= 0 else "", int(jr(cal * 1000))]], x, 240, .92)]
+	return ""
 
 func vol_ui(x: float, y: float, al: String) -> void:
 	var s := "M 곡 %d%%    F 효과음 %d%%" % [int(roundf(mvol * 100)), int(roundf(svol * 100))]
@@ -921,6 +925,9 @@ func _input(ev: InputEvent) -> void:
 		boot()
 		if mode != "load" and k != "":
 			key(k, ts)
+	elif ev is InputEventMouseMotion:
+		mpos = make_input_local(ev).position / S
+		mmove = Time.get_ticks_msec() / 1000.0
 	elif (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT) or (ev is InputEventScreenTouch and ev.pressed):
 		if ev is InputEventScreenTouch:
 			touch = true
@@ -985,7 +992,51 @@ func pointer(p: Vector2, ts: int) -> void:
 				return
 		return
 	if mode == "dead" or mode == "win":
-		key("R", ts)
+		key("Q" if not touch and result_click(x, y) == "Q" else "R", ts)
+
+## 결과 화면에서 누른 글의 키. 'Q 처음 화면'만 다르고 나머지는 다시 달리기(TODO 276)
+func result_click(x: float, y: float) -> String:
+	var ty := 242.0 if mode == "win" else 248.0
+	if y < ty - 11 or y > ty + 5 or vt < endAt + 1.1:
+		return ""
+	return ["J", "Q", ""][seg_at(["J 다시 달리기    ", "Q 처음 화면"], x, 240, .95)]
+
+# ---------- 마우스 화살표(TODO 277): 누를 수 있는 글 위에서는 손 모양, 연주 중 2초 동안 가만두면 숨긴다
+var mpos := Vector2(-9, -9)   # 마지막 마우스 자리(480×270)
+var mmove := -9.0             # 마지막으로 움직인 때(초)
+var mhand := false
+var mhide := false
+var mwas := ""                # 마지막으로 살핀 화면과 자리
+
+func hot(x: float, y: float) -> bool:
+	if paused:
+		return pause_hit(x, y) != ""
+	match mode:
+		"title":
+			return title_click(x, y) != "" or (y > 218 and y < 234) or (y > 186 and y < 202 and x > 26 and x < 190)
+		"book":
+			return book.hot(x, y)
+		"up":
+			return (x > 380 and y > 242) or (y > 62 and y < 214 and range(3).any(func(i): return x > 24 + i * 146 and x < 164 + i * 146))
+		"dead", "win":
+			return result_click(x, y) != ""
+	return false
+
+func cursor_step() -> void:
+	if touch:
+		return
+	var h: bool = not paused and (mode == "play" or mode == "cleared" or mode == "open") and Time.get_ticks_msec() / 1000.0 - mmove > 2.0
+	if h != mhide:
+		mhide = h
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if h else Input.MOUSE_MODE_VISIBLE
+	var here := "%s%s%s%s" % [mode, paused, mpos, vt > endAt + 1.1]
+	if here == mwas:
+		return
+	mwas = here
+	var on := hot(mpos.x, mpos.y)
+	if on != mhand:
+		mhand = on
+		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if on else Input.CURSOR_ARROW)
 
 ## 깨끗하게 끝내기: 소리를 먼저 멈추고 오디오 스레드가 정리할 두 프레임을 기다린 뒤 끝낸다
 func quit_clean() -> void:
@@ -1616,6 +1667,7 @@ func _process(delta: float) -> void:
 func _frame(delta: float) -> void:
 	if snd.fixed:
 		delta = 1.0 / 60.0
+	cursor_step()
 	now_ms += delta * 1000
 	var dt := minf(.05, delta)
 	if paused:

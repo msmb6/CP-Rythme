@@ -195,6 +195,12 @@ func click(m, x: float, y: float) -> void:
 	else:
 		key(m, "J")
 
+## 누르면 바뀌는 자리(위 줄의 종류, 오른쪽 목록)인가 — 마우스 모양(TODO 277)
+func hot(x: float, y: float) -> bool:
+	if y < 24:
+		return x < 60 + 58 * TABS.size()
+	return x > 366 and y > 30 and y < 30 + 8 + ROWS * 16 and top() + int((y - 34) / 16) < count(tab)
+
 func top() -> int:
 	return clampi(sel[tab] - (ROWS >> 1), 0, maxi(0, count(tab) - ROWS))
 
