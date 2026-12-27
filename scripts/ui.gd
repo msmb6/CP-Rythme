@@ -428,7 +428,7 @@ func sheet_starts(x0: float, ww: float) -> void:
 	var rh := 19.0
 	var kb := 5.5
 	var y := 8.0
-	var NM := {"W": "바람", "A": "얼음", "S": "불", "D": "번개", "J": "약공", "K": "강공"}
+	var EN := {"W": "바람", "A": "얼음", "S": "불", "D": "번개", "J": "약공", "K": "강공"} # 상수 NM(이름 붓글씨 자리)과 이름이 겹쳐 바꿈(TODO 253)
 	for id in g.songs:
 		if rowA.has(id):
 			var r: Dictionary = rowA[id]
@@ -448,7 +448,7 @@ func sheet_starts(x0: float, ww: float) -> void:
 		box(kx - kb, ky - kb, kb * 2, kb * 2, KC[k])
 		text(k, kx, ky + kb * .66, "#14101f", kb * .146, "center", null)
 		X.image(I["ic_elem"], ["W", "A", "S", "D", "J", "K"].find(k) * 16, 0, 16, 16, x0 * S + 24.5 * S, roundf((y + 2.7) / .75) * .75 * S, 12 * S, 12 * S) # 속성 그림(sprites_auto/표와막대)
-		text(NM[k], x0 + 40, y + rh / 2 + 3.4, KC[k] if wk else "#d9d2e6", .86, "left", null)
+		text(EN[k], x0 + 40, y + rh / 2 + 3.4, KC[k] if wk else "#d9d2e6", .86, "left", null)
 		text("악구 %d개" % ids.size(), x0 + ww - 6, y + rh / 2 + 3, "#8b8398", .66, "right", null)
 		y += rh
 
@@ -695,7 +695,7 @@ func hud(t: float) -> void:
 		X.alpha = cl(3 - q * 3)
 		var big = fmsg.get("big")
 		var z := 2 + maxf(0, 1 - q * 8) * .8 if big else 1.15
-		if not ink_name(fmsg.s, 118, 101.5 if big else 116, fmsg.c, "center", "#0b0a14", snappedf(minf(z / 2, 1.25), .25) if big else 1.0, 2.0 if big else 1.15):
+		if not ink_name(fmsg.s, 118, 101.5 if big else 116.0, fmsg.c, "center", "#0b0a14", snappedf(minf(z / 2, 1.25), .25) if big else 1.0, 2.0 if big else 1.15):
 			text(fmsg.s, 118, 96 if big else 112, fmsg.c, z, "center") # 알림 글도 쿠노이치 머리 위에(sprites_auto/글자자리)
 		if big and fmsg.get("fl"):
 			text("완벽한 악구", 118, 110, "#ffe27a", .9, "center") # 쿠노이치 머리 위(sprites_auto/이름붓글씨 나)
