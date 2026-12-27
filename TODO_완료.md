@@ -566,3 +566,6 @@
    — 결과: 스프라이트 대화의 악구연출_v2를 README대로 넣음(python3 -I phrase_to_godot.py <게임>, 화룡·뇌룡·불새는 빼고): art/fx_wind·fx_fire·fx_frost·fx_ice·fx_bolt.png를 더하고 scripts/main.gd에서 바람 고리 → 잎이 감기는 회오리, 불 초승달 → 땅에서 솟는 불꽃, 얼음 → 연꽃·창·기둥·벽, 번개 → 가지 치는 벼락, 진혼곡 → 보랏빛 회오리, 분신은 몸만, 참격 첫 장은 가는 줄로. 시험: 가져오기 오류 0, 스크립트 검사 통과, 악구 26개 REPORT fx·SCRIPT ERROR 0, 서리꽃·불씨·돌개바람·낙뢰·업화·진혼곡 여섯 장을 눈으로 봄. 바꾸기 전 main.gd는 main.gd.bak_phrase
 
 ## 3차 자동 작업 — 인계 (사용자 12/27 13:26, 12/29 05:00 마무리)
+237. [x] 인계: 클라우드 작업 공간에만 있는 파일을 PC로 — 원본 JS판 저장소(`/home/claude/cp-rythme`, git 기록 포함), godot_port 의 원본 그림·메모, 실험 그림·영상(hq, kuno_old, gen*.png, mp4), 소리 합성 작업 폴더(audiorender, node_modules 제외), 참고로 받은 남의 저장소(dl), 출력물 가운데 PC에 없는 것
+   — 완료 기준: PC `D:\Cluade\CP-Rythme\인계_달베는가락_20261229\클라우드_사본\`에 `목록.md`(무엇이 어디서 왔는지, 옮기지 않은 것과 이유)와 함께 있고, 보낸 파일을 다시 받아 해시가 같다
+   — 결과: 클라우드 작업 공간에만 있던 것을 22MB 이하의 독립된 zip·bundle 조각 28개(448MB)로 묶어 PC D:\Cluade\CP-Rythme\인계_달베는가락_20261229\클라우드_사본\에 보냄: 원본 HTML/JS판 git 기록(bundle 6조각, 커밋 38개·브랜치 3개, 합친 sha256 29e0ac76…), JS판 작업 폴더(커밋 안 한 바뀜 포함)·시험 화면, godot_port의 원본 그림·메모, 처음 소리 녹음 작업 폴더(node_modules 뺌), 실험 그림·영상, gsrc, 참고 저장소(dl), 출력물 가운데 PC에 따로 안 보낸 것. 목록.md에 출처·내용·옮기지 않은 것(게임 저장소·스프라이트 사본·백업 사본·desert-in-dessert 클론·node_modules 등)과 이유·되살리는 법·sha256. 확인: zip 23개 testzip 통과, PC 폴더 목록의 28개 크기가 모두 같음, 네 개(bundle part0·작업공간_01·출력물_나머지_07·목록.md)를 다시 받아 바이트까지 같음
