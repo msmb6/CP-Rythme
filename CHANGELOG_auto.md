@@ -204,3 +204,4 @@
 | 163 | 232 | **그림**: 쳐내기 신호·보스 발도·박자 맞추기의 줄어드는 고리를 매끈한 원에서 눈금 달린 도트 고리로 | `art/ring.png`(새 파일), `scripts/ui.gd`, `scripts/main.gd`, `HANDOFF.md`, TODO.md | 2e4354e | `git revert 2e4354e` |
 | 164 | 233 | **그림**: 필살기의 한 가지 색 도형을 도트로(참격은 테·제 색·흰 심, 산 무너뜨리기는 갈라진 땅과 바위, 달맞이 합주는 초롱) | `art/ult_rock.png`·`art/ult_crack.png`·`art/ult_lamp.png`(새 파일), `scripts/ultfx.gd`, `HANDOFF.md`, TODO.md | 7fbf32e | `git revert 7fbf32e` |
 | 165 | 234 | **그림**: 벨 때·필살기에 튀는 굵은 단색 네모를 그림과 같은 점 크기의 작은 조각 스무 가지로(개수·색·움직임 그대로) | `art/fx_chip.png`(새 파일), `scripts/main.gd`, `HANDOFF.md`, TODO.md | c033cb5 | `git revert c033cb5` |
+| 166 | 240 | **고침**: 이미 든 장면의 잘못 여덟(적 휘두르는 장 빠짐, 필살기 뒤 순간이동, 한두 장 번쩍이던 베기, 뒤바뀌던 공격 자세, 깼을 때 납도, 먹 화면 얼룩, 박마다 뭉개지던 적 얼굴, 뜯긴 달) | `scripts/main.gd`, `scripts/ui.gd`, `art/ult_scene.png`, `HANDOFF.md`, TODO.md | 3385996 | `git revert 3385996` |
