@@ -222,3 +222,4 @@
 | 181 | 236 | 파일 전달만(코드 바꾼 것 없음) | - | 4d3821f | `git revert 4d3821f` |
 | 182 | 257 | main.gd hit_juice(): 적 떨림 0.16초·윗몸 눌림·세기별 밀림(6~18, 보스 0.4배, 불 붙은 피해는 0), 화면 밀림 kick·다가감 kzoom(V로 끔). ui.gd: 숫자 1.5배에서 제 크기로, 깎인 체력 자국 hp_lag(). sound.gd dip(): 마지막 한 방에 곡 0.45 낮췄다 0.12초로 돌아옴. 되돌리기: hit_juice(e) 호출 한 줄을 빼면 대부분 꺼짐. testbot 사용법에 keyall 줄 | scripts/main.gd, scripts/ui.gd, scripts/sound.gd, tests/testbot.gd, tests/golden(18장), DECISIONS.md | 5153b8b | `git revert 5153b8b` |
 | 183 | 256 | 코드·소리는 374565a에서 이미 넣음(되돌리기: git revert 374565a). 이 줄은 시험을 마친 기록 | audio/music 24개, tools/sound_src.js, scripts/sound.gd, docs/음악_참고분석.md | 0db2b85 | `git revert 0db2b85` |
+| 184 | 258 | 꾸러미의 바꾸기 스크립트를 그대로 돌림(sprites_auto 고침_v4·v5·v7·v8·링크그림_v1). 되돌리기: 이 커밋을 git revert. golden_check.sh 제한 시간을 CP_TIMEOUT으로(255 커밋) | scripts/main.gd, scripts/ui.gd, art/ic_face.png, web/og.jpg | 72b3925 | `git revert 72b3925` |
