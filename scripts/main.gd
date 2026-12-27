@@ -595,7 +595,8 @@ func qte_press(k: String, t: float) -> void:
 		for r in qte.res:
 			bonus += {"perfect": 1500, "great": 1000, "good": 600}[r]
 		g.score += bonus
-		fin = {"k": qte.k, "x": qte.x, "y": qte.y, "t": 0.0, "bonus": bonus, "click": false, "cut": false, "fell": false}
+		FIN_CUT = bt() * 5 # 넷째 박에 찰칵, 다섯째 박에 참격
+		fin = {"k": qte.k, "x": qte.x, "y": qte.y, "t": clampf(d, -.12, .12), "bonus": bonus, "click": false, "cut": false, "fell": false}
 		qte = {}
 		hero.an = "iai"
 		hero.t = vt
@@ -618,13 +619,13 @@ func _qte_done() -> void:
 		snd.muffle(true)
 		endAt = vt
 
-const FIN_CUT := 1.74 # 베는 순간(발도·납도 0.48 + 정적 1.10 + 돌아서는 중간 자세 0.16)
+var FIN_CUT := 1.74 # 발도가 시작될 때 다섯 박으로 정한다(sprites_auto/쿠노이치_12원칙). 예전 값: 베는 순간(발도·납도 0.48 + 정적 1.10 + 돌아서는 중간 자세 0.16)
 const FIN_CUT_LEN := .90 # 공간 베기 길이
 
 func fin_step(dt: float) -> void:
 	fin.t += dt
 	var ft: float = fin.t
-	if ft >= .39 and not fin.click:
+	if ft >= bt() * 4 and not fin.click: # 칼이 다 들어가는 박(예전 .39초)
 		fin.click = true
 		snd.parry(st()) # 찰칵 — 납도
 	if ft >= FIN_CUT and not fin.cut:
@@ -635,7 +636,7 @@ func fin_step(dt: float) -> void:
 	if ft >= FIN_CUT + FIN_CUT_LEN and not fin.get("card", false): # 이름 카드는 틈이 닫힌 뒤(하양과 검격을 가리지 않게)
 		fin.card = true
 		cut = {"im": "cut1", "t": vt, "T": bt() * 3, "c": "#fff3cf", "name": FIN_NAME}
-	if ft >= FIN_CUT + FIN_CUT_LEN + .90 and not fin.fell:
+	if ft >= FIN_CUT + bt() * 4 and not fin.fell: # 참격 네 박 뒤에 쓰러지기 시작(예전 1.80초)
 		fin.fell = true
 		falls.append({"k": fin.k, "x": fin.x, "y": fin.y, "t": 0.0, "dust": 0.0, "F": FIN_FALL_F, "E": FIN_FALL_END})
 	if fin.fell and falls.is_empty(): # 적이 사라진 뒤 수묵 화면이 풀린다
@@ -1288,9 +1289,9 @@ func actors(dt: float, t: float) -> void:
 	elif hero.an == "hit" and a < .26:
 		an = "hit"
 		fr = a * 14
-	elif a < .2 and hero.an.begins_with("atk"):
+	elif hero.an.begins_with("atk") and H12.cutting(self, t, b): # 벤 자세는 1/3박까지, 궤적은 1/6박에 가는 것으로(예전 .2초와 .085초. sprites_auto/쿠노이치_12원칙)
 		an = hero.an
-		fr = 4 if a < .085 else 5
+		fr = 4 if a < b / 6 else 5
 	elif mode == "cleared" and vt - endAt < 1.05 and MAN.hero.an.has("sheathe") and not Core.FOE[Core.STAGES[g.stage].waves[0][0]].has("boss"): # 마지막 적을 베고 칼을 넣는다(sprites_auto/쿠노이치_납도마무리)
 		var us: bool = hero.has("ub") and hero.ub[3] == "sheathe" and endAt - hero.ub[2] < .3 # 필살기가 이미 칼을 넣었으면 넣은 채 선다(sprites_auto/고침)
 		an = "idle" if vt - endAt < .4 and not us else "sheathe"
@@ -1442,8 +1443,9 @@ func actors(dt: float, t: float) -> void:
 		if not q.has("par") and q.t > 0:
 			spr(w, "hero", q.an, 5, q.x, GY, false, {"img": hero_img(q.el), "a": .55 if q.t > q.T * .66 else .32 if q.t > q.T * .33 else .16, "row0": 2})
 	trails = trails.filter(func(q): return q.t > 0)
+	H12.pick(self, an, fr, t, b, vt, U != null or (g != null and g.u != null)) # 시간에 맞는 새 그림을 고른다(sprites_auto/쿠노이치_12원칙)
 	w.begin_path()
-	w.ellipse(hx, GY + 2, 14, 3, 0, 0, 7)
+	w.ellipse(hx + (0.0 if H12.cur.is_empty() else H12.cur[6] * (-.5 if fl else .5)), GY + 2, 14.0 if H12.cur.is_empty() else maxf(12, H12.cur[7] * .5 + 1), 3, 0, 0, 7)
 	w.fill(Color(0, 0, 0, .4))
 	if g != null and g.shield:
 		w.alpha = .6 + .3 * sin(vt * 6)
@@ -1474,6 +1476,7 @@ func actors(dt: float, t: float) -> void:
 			spr(w, "hero", an, fr, hx, hy, fl, {"img": I.hero})
 		if vt - hurtT < .1:
 			spr(w, "hero", an, fr, hx, hy, fl, tinted("hero", "#ff4058", .8))
+	H12.done()
 	for q in trails: # 완벽한 쳐내기: 가는 칼빛과 칼이 부딪힌 자리의 별 세 장
 		if q.has("par"):
 			w.alpha = 1
@@ -1661,7 +1664,7 @@ func _frame(delta: float) -> void:
 	var fight: bool = g != null and mode == "play" and g.here(t).size() > 0
 	var still: bool = mode == "book" or mode == "up" or mode == "dead" or mode == "win" or not qte.is_empty() or not fin.is_empty() # 발도 동안은 멈춰 선다
 	speed += ((0.0 if still or mode == "cleared" else .4 if fight else 1.6) - speed) * minf(1, dt * (12 if mode == "cleared" else 5))
-	scroll += speed * 95 * dt
+	scroll += speed * 95 * dt * (.5357 / bt() if snd.cur != null else 1.0) # 땅도 박에 맞춰 흐른다: 디딘 발이 어느 빠르기에서나 땅에 붙어 있게(112에서 예전과 같음)
 	trauma = maxf(0, trauma - dt * 2.2)
 	flash = maxf(0, flash - dt * 4)
 	dim = maxf(.7 if (g != null and g.queue.size()) else 0.0, dim - dt * 1.6)
@@ -1939,7 +1942,11 @@ func space_cut(wt: Texture2D, ra: float) -> void:
 		X.use(null)
 		if al > 0:                                                  # 주인공만 원래 색으로
 			var hp := Vector2(jr(hero.x) - 44 - VX, jr(GY + hero.y) - 100 - VY) * 2 * u - slip
-			X.image(I.hero, 0, int(MAN.hero.an.turn[0]) * 204, 306, 204, hp.x, hp.y, 306 * u, 204 * u)
+			var q12: Array = H12.last # 지금 그리고 있는 장을 그대로(sprites_auto/쿠노이치_12원칙)
+			if q12.is_empty():
+				X.image(I.hero, 0, int(MAN.hero.an.turn[0]) * 204, 306, 204, hp.x, hp.y, 306 * u, 204 * u)
+			else:
+				X.image(H12.tex, q12[0], q12[1], q12[2], q12[3], hp.x + (88 + q12[4]) * u, hp.y + (200 + q12[5]) * u, q12[2] * u, q12[3] * u)
 	if ri >= 0:
 		X.image(I.iai_cut, RIFT_IMG[ri] * 640, 0, 640, 360, 0, 0, W * S, H * S)
 

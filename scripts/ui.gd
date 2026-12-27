@@ -208,7 +208,12 @@ func frame(x: float, y: float, ww: float, h: float, c, t := 1.0) -> void:
 	box(x + ww - t, y, t, h, c)
 
 ## 원본 spr(). o: {img(텍스처), mat, col, a, sy}
+const H12 := preload("res://scripts/hero12.gd") # 쿠노이치 12원칙 동작(sprites_auto/쿠노이치_12원칙)
+
 func spr(ctx: Gfx, c: String, an: String, f: float, x: float, y: float, flip: bool, o := {}) -> void:
+	if c == "hero" and not o.has("row0") and not H12.cur.is_empty():
+		H12.spr(ctx, H12.cur, x, y, flip, o)
+		return
 	var m: Dictionary = MAN[c]
 	var a: Array = m.an.get(an, m.an.idle)
 	var n: int = a[1]

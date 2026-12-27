@@ -256,7 +256,8 @@ func _fallcheck() -> void:
 			report.append("발도 보너스 %d, QTE 전 점수 %d → %s 화면 점수 %d, 최고 점수 %d" % [fc_bonus, fc_s0, md, int(m.g.score), int(m.sget("best", 0))])
 			if fc_snd.size() == 2:
 				# fin_step은 프레임마다 문턱을 넘었는지 보므로 소리는 문턱보다 한 프레임 안에서 늦게 불린다
-				report.append("발도 소리 부른 시각: 찰칵 %.3f초(문턱 0.39), 베는 소리 %.3f초(문턱 %.2f) — 늦음 %.1f·%.1fms" % [fc_snd.click, fc_snd.cut, m.FIN_CUT, (fc_snd.click - .39) * 1000, (fc_snd.cut - m.FIN_CUT) * 1000])
+				var ck: float = m.FIN_CUT * .8 # 찰칵은 넷째 박, 베는 소리는 다섯째 박(TODO 270)
+				report.append("발도 소리 부른 시각: 찰칵 %.3f초(넷째 박 %.3f), 베는 소리 %.3f초(다섯째 박 %.3f) — 늦음 %.1f·%.1fms" % [fc_snd.click, ck, fc_snd.cut, m.FIN_CUT, (fc_snd.click - ck) * 1000, (fc_snd.cut - m.FIN_CUT) * 1000])
 		var want_fin: bool = not (A.has("qtefail") or A.has("qtemiss"))
 		if fc_fin != want_fin:
 			fc_bad.append("발도 성공 %s(기대 %s)" % [fc_fin, want_fin])
@@ -304,7 +305,7 @@ func _finresize() -> void:
 			_shot_go("fr_" + st.substr(5))
 	report.append("먹 화면 %.2f초에 %s (창 %s)" % [ft, st, get_window().size])
 
-## 발도 장면을 정해진 순간에 찍는다: <접두어>_qte(첫 키를 친 뒤), _ink(먹 화면이 어긋난 채), _back(돌아선 뒷모습, 보스는 서 있음), _fail(실패 '단죄' 카드)
+## 발도 장면을 정해진 순간에 찍는다: <접두어>_qte(첫 키를 친 뒤), _ink(먹 화면이 어긋난 채), _back(칼을 넣고 선 모습, 보스는 아직 서 있음), _fail(실패 '단죄' 카드)
 var iai_shot := {}
 func _iai_shots(pre: String) -> void:
 	if m.qte.get("go", false) and m.qte.i == 1 and not iai_shot.has("q"):

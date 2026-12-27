@@ -67,6 +67,7 @@
 | `scripts/core.gd` | 규칙(악구·판정·적·스테이지·강화·필살기 판정). 원본 JS `CORE`와 같게 유지 — 바꾸면 `tests/rules` 대조가 깨진다 |
 | `scripts/main.gd` | 흐름·세계·입력·발도 QTE(qte/fin/space_cut). `ui.gd`를 이어받음. 스프라이트 바꾸기 스크립트가 직접 고치는 파일 |
 | `scripts/ui.gd` | MAN 표(시트 칸), 저장, 그리기 도구, 악보, HUD, 컷인, 강화·결과·QTE 화면 |
+| `scripts/hero12.gd` · `foe12.gd` | 쿠노이치·적의 사이 장(12/28 사용자가 스프라이트 대화에서 시킨 것). main.gd가 정한 동작 이름을 받아 **박에 맞는 장**을 고르기만 한다. 그림 `art/hero12.png`·`art/foe12_*.png`, 다시 만들기는 `sprites_auto\쿠노이치_12원칙_v1\rebuild`·`적_12원칙_v1\rebuild` |
 | `scripts/sound.gd` · `ultfx.gd` · `opening.gd` · `gfx.gd` · `debug.gd` | 소리·곡 시계·음량 / 필살기 연출 / 오프닝·엔딩 / 캔버스 2D 흉내 층 / 디버그 모드 |
 | `art/` | 그림(시트·배경·컷인·효과). `*.bak_*`는 스프라이트 스크립트가 남긴 이전 그림(git에는 안 올림) |
 | `audio/music`, `audio/sfx` | 미리 녹음한 곡(층 4개씩)과 효과음 |
@@ -188,7 +189,7 @@ Windows에서 같은 버전으로 돌려 본 적은 없다(미확인). 버전이
 - 항목 하나: `CHANGELOG_auto.md`의 그 줄 끝 명령(`git revert <커밋>`). TODO.md가 충돌하면 기록 문서는 두고 코드·그림만: `git diff --binary <커밋>^ <커밋> -- . ':!TODO.md' ':!TODO_완료.md' ':!CHANGELOG_auto.md' | git apply -R --3way --index` 뒤 커밋
 - 스프라이트 꾸러미 하나: 그 꾸러미 스크립트 뒤에 `되돌리기`(넣은 부분만, `*.bak_*` 필요) 또는 위의 git 방법
 - 사용자가 "N번만 되돌려"라고 하면: 지금 상태를 먼저 백업(git 태그 + PC `backup_되돌리기전_날짜시각\`)한 뒤 되돌린다
-- 단계 통째로: git 태그 `before-sprites3`(스프라이트 후보 넣기 전 = 02b7a6d), `before-sprites2`, `before-quality`, `before-auto2`(2차 자동 작업 전 = 7bc4bc9), `backup_인계전_20261227_1334`(인계 직전 = 8500ba6). 또는 PC의 backup 폴더(3절)
+- 단계 통째로: git 태그 `before-12principles`(사이 장 넣기 전 = f9c4bd1), `before-sprites3`(스프라이트 후보 넣기 전 = 02b7a6d), `before-sprites2`, `before-quality`, `before-auto2`(2차 자동 작업 전 = 7bc4bc9), `backup_인계전_20261227_1334`(인계 직전 = 8500ba6). 또는 PC의 backup 폴더(3절)
 
 ## 갱신 기록
 - 12/28 02:5x: 전체 시험(fd73435) 48 통과·1 실패(도감이 다른 시험과 겹쳐 제한 시간, 혼자 돌려 통과)·1 건너뜀. 처음 하는 유저 점검 두 번째 열 가지(259~268) 가운데 259~267 끝: 처음 화면·쉼표 마우스, 도감 읽는 법·약점 색, 완주 못 해도 최고 기록, 보스 자세·방패 안내, E·N 설명, 시험 제한 시간
