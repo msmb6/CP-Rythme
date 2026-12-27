@@ -12,7 +12,7 @@
 3. `D:\Cluade\CP-Rythme\TODO.md` — 남은 일(위에서부터 차례로)과 '확인 필요'(내 판단이 필요한 것)
 4. 필요할 때: `CHANGELOG_auto.md`(지금까지 바꾼 것과 되돌리는 명령), `TODO_완료.md`(끝난 일과 결과), 게임 폴더의 `README.md`(자세한 설명)
 
-최신 게임은 `D:\Cluade\CP-Rythme\인계자료_게임\game\`이다(git 기록은 `인계자료_게임\git\`의 bundle, GitHub `msmb6/cp-rythme`의 `auto-work` 브랜치). 둘이 다르면 git이 기준이다.
+최신 게임은 `D:\Cluade\CP-Rythme\인계_달베는가락_20261229\game\`이다(git 기록은 `인계_달베는가락_20261229\git\`의 bundle, GitHub `msmb6/CP-Rythme`의 `auto-work` 브랜치). 둘이 다르면 git이 기준이다.
 
 처음 할 일:
 1. 위 문서를 읽고, 게임을 Godot 4.8로 열어 실행해 본 뒤, 시험 묶음을 한 번 돌려(Windows: `tools\test_all.bat "<Godot exe 경로>"`, 리눅스·mac: `sh tools/test_all.sh <godot> --quick`) 결과를 알려 줘
