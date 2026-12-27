@@ -176,3 +176,4 @@
 | 143 | 215 | **시험**: 화면 회귀 그림에 엔딩 뒤 이긴 결과 화면(e_win)과 1스테이지를 깬 뒤 칼을 넣는 자세(g_clear)를 더함(기준 43장) — 새로 넣은 결과 장면·납도 마무리가 바뀌면 걸리게 | `tests/testbot.gd`, `tests/golden/` e_win·g_clear(새 파일), `tests/golden_check.sh`, `README.md`, TODO.md | b223013 | `git revert b223013` |
 | 144 | 216 | **시험**: 웹판에서 주소 끝에 ?debug가 있을 때만 디버그 모드를 켤 수 있고 없으면 ` 키가 아무 일도 안 하는지 Chrome에서 확인하는 시험을 웹 봇에 더함(통과) | `tests/testbot.gd`, `tests/web_bot.sh`, `README.md`, TODO.md | 28e062c | `git revert 28e062c` |
 | 145 | 217 | **그림(고침)**: 이미 넣은 필살기 배경에서 무념의 구름 조각이 달을 가로로 자르던 것 등 네 줄과, 보스 막대 테두리가 '무아지경' 글자와 닿던 것을 스프라이트 대화가 고친 그림으로 | `art/ult_scene.png`, `art/ic_boss.png`, `tests/golden/` 13장, TODO.md | 0c914f9 | `git revert 0c914f9` |
+| 146 | 218 | **그림**: 악구 효과를 도형에서 같은 자리·같은 수의 도트 그림으로(회오리·불꽃·얼음 연꽃/창/기둥/벽·벼락·보랏빛 회오리), 화룡·뇌룡·불새는 뺌 | `scripts/main.gd`, `art/fx_wind.png`·`fx_fire.png`·`fx_frost.png`·`fx_ice.png`·`fx_bolt.png`(새 파일), TODO.md | 644d720 | `git revert 644d720` |
