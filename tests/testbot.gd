@@ -13,6 +13,7 @@
 ##   hintlog      화면 위 안내 글이 무엇이 얼마나 떴는지(HINT 줄·HINTSUM), noparry 쳐내기를 하지 않음(TODO 242)
 ##   pausephrase  악구 직후 쉼표 화면을 찍고(pause_pre·pause_phrase) 다시 이어 치는지(PAUSEPHRASE, TODO 244)
 ##   pausev       pausephrase와 함께: 쉼표에서 V로 흔들림·번쩍임을 바꾸는지(PAUSEVOK, TODO 249)
+##   deadtip      쓰러진 화면의 도움말 한 줄이 그 판의 기록에 맞는지 여섯 가지(DEADTIPOK, TODO 252)
 ##   book         처음 화면 B 도감: 적·컷인·필살기·악구 모든 칸을 하나씩 튼 뒤 처음 화면 → 새 판(BOOKOK, TODO 255). bookfull 적마다 모든 동작, bookbg 종류마다 배경도 바꿈
 ##   gtip         처음 화면에서 G를 누르면 설명 한 줄이 잠깐 뜨고 시작 글이 돌아오는지(GTIPOK, TODO 251)
 ##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름, qtetouch 휴대폰처럼 화면의 터치 단추로 침) — 없으면 맞게 친다
@@ -1295,6 +1296,9 @@ func _step() -> void:
 		report.append("글꼴 대체: '가' 폭 %.0f, Galmuri에 없는 '뷁' 폭 %.0f, '漢' 폭 %.0f" % [f.get_string_size("가", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, f.get_string_size("뷁", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, f.get_string_size("漢", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x])
 		_finish()
 		return
+	if A.has("deadtip") and m.mode != "load" and m.mode != "open":
+		_deadtip()
+		return
 	if A.has("book") and _book(): # 도감(TODO 255)
 		return
 	if A.has("gtip") and m.mode == "title": # 처음 화면 G 설명(TODO 251): G → 0.5초 뒤 찍기 → 3초 뒤 시작 글이 돌아왔는지
@@ -1648,6 +1652,42 @@ func _numlog(g) -> void:
 var gt_state := 0
 var gt_t := 0.0
 var gt_g0 := true
+## deadtip: 쓰러진 화면의 도움말이 그 판의 기록에 맞게 나오는지(TODO 252). 기록을 넣고 쓰러뜨려 본다
+var dt_i := -1
+var dt_t := 0.0
+var dt_shot := true
+func _deadtip() -> void:
+	# [이름, 넣을 기록, 게이지, 쉬움, 나와야 하는 말]
+	var L := [["쳐내기없음", {"perfect": 20, "parry": 0, "hurt": 6, "songs": 8, "weak": 6}, 40, false, "SPACE"],
+		["엇나감", {"perfect": 6, "off": 14, "parry": 3, "hurt": 6, "songs": 5, "weak": 4}, 40, false, "C 박자"],
+		["필살안씀", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 6}, 100, false, "L을"],
+		["약점모름", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 1}, 40, false, "1.6배"],
+		["보통난이도", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 6}, 40, false, "쉬움"],
+		["쉬움", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 6}, 40, true, ""]]
+	if dt_i >= 0 and not dt_shot and sim > dt_t + 1.6:
+		dt_shot = true
+		var tip: String = m.result_tip()
+		_expect(m.mode == "dead" and (tip.contains(L[dt_i][4]) if L[dt_i][4] != "" else tip == ""), "%s → \"%s\"" % [L[dt_i][0], tip])
+		if dir != "":
+			_shot_go("dead_%s" % L[dt_i][0])
+		dt_t = sim
+		return
+	if m.mode == "load" or m.mode == "open" or sim < 1.0 or not dt_shot or sim < dt_t + .3:
+		return
+	dt_i += 1
+	if dt_i >= L.size():
+		report.append("쓰러진 화면 도움말 %s" % ("DEADTIPOK" if fl_ok == 0 else "DEADTIPBAD"))
+		_finish()
+		return
+	m.easy = L[dt_i][3]
+	m.new_run()
+	m.g.st.merge(L[dt_i][1], true)
+	m.g.ult = L[dt_i][2]
+	m.g.state = "dead"
+	m.g.emit("dead", {"t": m.st()})
+	dt_shot = false
+	dt_t = sim
+
 ## book: 처음 화면 B로 도감에 들어가 네 종류의 모든 칸을 하나씩 튼다. 끝나면 처음 화면 → 새 판이 멀쩡한지(BOOKOK)
 var bk_state := 0
 var bk_t := 0.0

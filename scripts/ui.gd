@@ -964,6 +964,22 @@ func upgrade() -> void:
 	if not g.dare:
 		text("카드를 두 번 누르면 결정" if touch else "A · D 이동    J 결정    또는 1 2 3", 240, 232, "#b8b0c8", .92, "center")
 
+## 쓰러졌을 때, 그 판의 기록으로 고른 도움말 한 줄(TODO 252). 도울 말이 없으면 빈 글
+func result_tip() -> String:
+	var s: Dictionary = g.st
+	var n: int = s.perfect + s.great + s.good + s.off
+	if s.parry == 0 and s.hurt > 0:
+		return "붉은 표시가 칸에 들어올 때 %s 누르면 막아요" % ("쳐내기를" if touch else "SPACE를")
+	if n >= 12 and s.off > n * .3:
+		return "자꾸 엇나가면 처음 화면에서 C 박자 맞추기를 해 보세요"
+	if s.get("ults", 0) == 0 and g.ult >= 100:
+		return "필살 게이지가 다 차면 L을 누르고 마음대로 쳐 보세요"
+	if s.songs >= 4 and s.get("weak", 0) < s.songs * .4:
+		return "적의 색과 같은 속성으로 치면 피해가 1.6배예요"
+	if not easy:
+		return "처음 화면에서 E로 난이도를 쉬움으로 바꿀 수 있어요"
+	return ""
+
 func result(win: bool) -> void:
 	var a := cl((vt - endAt - .4) * 2)
 	box(0, 0, W, H, Color(6 / 255.0, 4 / 255.0, 14 / 255.0, a * .8))
@@ -1011,6 +1027,8 @@ func result(win: bool) -> void:
 	for i in range(mini(4, wl.size())):
 		text(wl[i], 300, 156 + i * 14, "#fff", .92)
 	text("점수 " + num(g.score), 240, 214, "#ffe27a", 1.3, "center")
+	if not win:
+		text(result_tip(), 248, 230, "#9fe8ff", .85, "center")
 	if vt - endAt > 1.1:
-		text("눌러서 다시 달리기" if touch else "J 다시 달리기    Q 처음 화면", 240, 242, "#d9d2e6", .95, "center")
+		text("눌러서 다시 달리기" if touch else "J 다시 달리기    Q 처음 화면", 240, 242 if win else 248, "#d9d2e6", .95, "center")
 	X.alpha = 1

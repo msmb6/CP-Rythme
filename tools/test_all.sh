@@ -53,6 +53,7 @@ bot qfall fixed fallcheck glass stage=2 quit=280 && grep -q "FALLOK" "$T/qfall.l
 if [ $Q = 1 ]; then [ -n "$SAVE" ] && cp "$T/save_backup.cfg" "$SAVE"; echo "빠른 모드 실패 $fail  (기록: $T)"; exit $fail; fi
 bot title2 title2 quit=40 && grep -q "title2 FLOWFAIL=0" "$T/title2.log" && ok "처음 화면 N/E/C" || ng "처음 화면 — $T/title2.log"
 bot book fixed book textbox quit=290 && grep -q "BOOKOK" "$T/book.log" && grep -q "TEXTOK" "$T/book.log" && ok "도감 (모든 칸)" || ng "도감 — $T/book.log"
+bot deadtip fixed deadtip textbox quit=60 && grep -q "DEADTIPOK" "$T/deadtip.log" && grep -q "TEXTOK" "$T/deadtip.log" && ok "쓰러진 화면 도움말" || ng "쓰러진 화면 도움말 — $T/deadtip.log"
 bot tbuttons tbuttons quit=40 && grep -q "TBOK" "$T/tbuttons.log" && ok "터치 단추 8개" || ng "터치 단추 — $T/tbuttons.log"
 bot dare dare quit=110 && grep -q "DAREOK" "$T/dare.log" && ok "달의 시험" || ng "달의 시험 — $T/dare.log"
 bot winflow winflow glass stage=5 fixed quit=280 && grep -q "WINFLOWOK" "$T/winflow.log" && ok "엔딩 → 결과 → 새 판" || ng "엔딩 흐름 — $T/winflow.log"
