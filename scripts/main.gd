@@ -875,6 +875,8 @@ func world(_dt: float, t: float) -> void:
 		if [1, 2, 4, 5].has(bi): # 배경 속 불과 극광(sprites_auto/배경불): 바뀌는 점만 담은 덧그림을 박에 맞춰 뚝뚝
 			var bga: Texture2D = I["bga%d" % bi]
 			w.image(bga, 0, posmod(int(floorf(t / b * (.5 if bi == 2 else 2.0))), 4) * 216, 384, 216, -jr(32 - 32 * cos(scroll * .0011)), -26, 384, 216)
+	if not ult_on and g != null and g.dare and mode != "up" and [1, 2, 3].has(bi): # 달의 시험을 켠 판은 하늘에 붉은 달(sprites_auto/붉은달)
+		w.image(I["dare_moon"], (bi - 1) * 64, 0, 64, 64, [161, 162, 175][bi - 1] - jr(32 - 32 * cos(scroll * .0011)), [18, 22, 15][bi - 1] - 26, 64, 64)
 	w.set_transform(2, 0, 0, 2, -VX * 2, -VY * 2)
 	var pal: Array = [["#0c2a3a", "#071722", "#04101a"], ["#3a1220", "#22091a", "#12060f"], ["#2a1a52", "#170f38", "#0c0822"], ["#1b3f42", "#0d2226", "#071517"], ["#14262c", "#0a1418", "#050b0e"], ["#22123f", "#120926", "#080414"]][bi]
 	# 가까운 층(소품 도트 — sprites_auto/소품): 뒤 소품은 스테이지마다 5가지, 등롱은 박자에 맞춰 밝아진다
