@@ -1495,7 +1495,10 @@ func _draw_frame(dt: float, t: float) -> void:
 		var ws := get_window().size
 		if ws.y > ws.x:
 			text("세로 화면이에요. 가로로 돌리거나 창을 키우면 크게 보여요", 240, 16, "#ffcf8a", .8, "center")
-		text("달 베는 가락", 30, 74, "#f4ecd8", 3.1)
+		if I.get("logo") != null: # 붓글씨 제목(sprites_auto/제목로고)
+			X.image(I["logo"], 0, 0, 256, 84, 14 * S, 6 * S, 256 * S, 84 * S)
+		else:
+			text("달 베는 가락", 30, 74, "#f4ecd8", 3.1)
 		text("박자로 달리고, 악보로 벤다", 32, 96, "#ffcf8a", 1.05)
 		if mode == "title" and flash > 0:
 			X.rect_px(0, 0, W * S, H * S, Color(1, 1, 1, flash))
@@ -1597,6 +1600,8 @@ func _draw_frame(dt: float, t: float) -> void:
 		result(true)
 	if paused:
 		box(0, 0, W, H, "rgba(6,4,14,.7)")
+		if I.get("ic_pause") != null: # 달 위의 4분쉼표(sprites_auto/제목로고)
+			X.image(I["ic_pause"], 0, 0, 64, 64, 216 * S, 48 * S, 48 * S, 48 * S)
 		text("잠깐 쉼표", 240, 120, "#f4ecd8", 2, "center")
 		text("화면을 누르면 계속" if touch else "ESC 계속    R 처음부터    Q 처음 화면", 240, 148, "#d9d2e6", 1, "center")
 		if not touch:
