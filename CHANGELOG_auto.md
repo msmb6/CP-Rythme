@@ -236,3 +236,4 @@
 | 195 | 266 | tools/test_all.sh 제한 시간(259 커밋), testbot.gd book의 머무는 시간(261 커밋) | tools/test_all.sh, tests/testbot.gd | 2c22ea6 | `git revert 2c22ea6` |
 | 196 | 268 | 게임 코드 변경 없음. HANDOFF 웹 시험 칸에 잰 값과 묶음 안 크기 | HANDOFF.md | 1022a9d | `git revert 1022a9d` |
 | 197 | 269 | 꾸러미의 바꾸기 스크립트를 그대로 돌림. main.gd 한 곳(베인 반쪽 그리기), ui.gd 두 곳(lane()의 마디 선) | scripts/main.gd, scripts/ui.gd | 11d1032 | `git revert 11d1032` |
+| 198 | 270 | 꾸러미의 바꾸기 스크립트를 돌린 뒤 hero12.gd에서 달리기 시작·멈춤의 흙먼지 두 줄(m.puff)만 뺌(이펙트 더 얹지 않기). 땅이 흐르는 빠르기는 박에 맞춤(112박에서 예전과 같음). testbot의 찰칵 기준을 넷째 박으로. DECISIONS·README·HANDOFF에 새 결정 | scripts/hero12.gd, art/hero12.png, scripts/main.gd, scripts/ui.gd, tests/testbot.gd, DECISIONS.md, README.md, HANDOFF.md | 2e6b611 | `git revert 2e6b611` |
