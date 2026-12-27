@@ -241,3 +241,4 @@
 | 200 | 272 | 꾸러미의 바꾸기 스크립트를 그대로 돌림. ui.gd 네 곳(keycap·알림 자리·hint_pick의 ult·hud) | scripts/ui.gd | 715ec44 | `git revert 715ec44` |
 | 201 | 273 | 게임 코드 변경 없음 | HANDOFF.md, DECISIONS.md, TODO.md | 7edaf8e | `git revert 7edaf8e` |
 | 202 | 275 | ui.gd: tip_list()·pick_tip()·deadTip(result_tip() 대신). main.gd: 헛손질·자세 붕괴 횟수를 g.st에, 쓰러질 때 pick_tip(). testbot.gd: deadtip 아홉 경우, novice=n·nseed·nskill | scripts/ui.gd, scripts/main.gd, tests/testbot.gd | 498d0fb | `git revert 498d0fb` |
+| 203 | 274 | sound.gd play()의 네 층과 _fire_at()의 음원·음량 바꾸기를 AudioServer.lock() 안에서, 네 층 음량은 0.01dB 넘게 달라질 때만 씀. testbot.gd layers, test_all.sh·bat에 더함 | scripts/sound.gd, tests/testbot.gd, tools/test_all.sh, tools/test_all.bat, HANDOFF.md | 9184f50 | `git revert 9184f50` |
