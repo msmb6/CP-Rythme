@@ -1655,7 +1655,8 @@ func _draw_frame(dt: float, t: float) -> void:
 		X.rect_px(0, 0, W * S, H * S, Color(200 / 255.0, 10 / 255.0, 40 / 255.0, .35 - (vt - hurtT)))
 	if mode == "play" or mode == "cleared":
 		if fin.is_empty() or fin.t < FIN_CUT or fin.t >= FIN_CUT + FIN_CUT_LEN: # 공간 베기 동안은 숨긴다
-			cutin()
+			if not paused: # 쉼표 동안 멈춘 컷인은 쉼표 제목과 겹치므로 그리지 않는다(TODO 244)
+				cutin()
 			if fin.is_empty() or fin.t < FIN_CUT or fin.has("out"): # 수묵 화면 동안 체력 표시는 숨긴다
 				hud(t)
 		qte_ui(t)

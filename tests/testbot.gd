@@ -10,6 +10,8 @@
 ##   fx           악구 26개 마무리 연출            ultfx     필살기 11종 (ULTOK)
 ##   winflow      엔딩 → 결과 → 새 판 (glass stage=5 와 함께, WINFLOWOK)
 ##   textbox      그린 글자 상자끼리 겹치는지(fixed와 함께, TEXTOK)
+##   hintlog      화면 위 안내 글이 무엇이 얼마나 떴는지(HINT 줄·HINTSUM), noparry 쳐내기를 하지 않음(TODO 242)
+##   pausephrase  악구 직후 쉼표 화면을 찍고(pause_pre·pause_phrase) 다시 이어 치는지(PAUSEPHRASE, TODO 244)
 ##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름, qtetouch 휴대폰처럼 화면의 터치 단추로 침) — 없으면 맞게 친다
 ##   qtequit      발도 도중 쉼표 → Q(late면 연출 중 Q, retry면 연출 중 R) → qte·fin·falls 정리 (QTEQUITOK)
 ##   qtepause     발도 QTE 중 ESC 쉼표·발도 연출 중 포커스 잃음 → 풀면 이어서 성공 (fallcheck와 함께, QTEPAUSEOK)
@@ -1418,6 +1420,19 @@ func _step() -> void:
 			_pause_test(g)
 			if m.paused:
 				return
+		if A.has("pausephrase"):
+			_keep_alive(g)
+			if pp_state == -1:
+				m.key("Escape", now()) # 악구를 끝낸 바로 뒤에 쉼표(큰 악구 이름이 떠 있을 때)
+				pp_state = 1
+				pp_t = sim
+			elif pp_state == 0 and m.fmsg != null and m.fmsg.get("big") and m.vt - m.fmsg.t < .15:
+				_shot_go("pause_pre") # 쉼표 바로 앞 장면(견주어 보려고)
+				pp_state = -1
+			if pp_state >= 1:
+				_pausephrase()
+				if m.paused or finished:
+					return
 		if A.has("ult") and g.u == null and g.ult < 100 and g.alive().size():
 			g.ult = 100
 		if A.has("glass"):
@@ -1569,6 +1584,23 @@ func _pause_test(g) -> void:
 		for r in pz_after:
 			b += r[1]
 		report.append("pause before mean|dt|=%.1fms after=%.1fms" % [a / pz_before.size() * 1000, b / pz_after.size() * 1000])
+		_finish()
+
+## pausephrase: 악구 직후 쉼표 화면을 찍고(pause_phrase.png) 다시 이어 치는지 본다(TODO 244)
+var pp_state := 0
+var pp_t := 0.0
+func _pausephrase() -> void:
+	if pp_state == 1 and sim > pp_t + .6:
+		_shot_go("pause_phrase")
+		report.append("PAUSEPHRASE 쉼표 %s, 악구 이름 %s" % [m.paused, m.fmsg.s if m.fmsg != null else "-"])
+		pp_state = 2
+		pp_t = sim
+	elif pp_state == 2 and sim > pp_t + .4:
+		m.key("Escape", now())
+		pp_state = 3
+		pp_t = sim
+	elif pp_state == 3 and sim > pp_t + 1.0:
+		report.append("PAUSEPHRASE 다시 연주 %s" % [m.mode == "play" and not m.paused])
 		_finish()
 
 func _keep_alive(g) -> void:

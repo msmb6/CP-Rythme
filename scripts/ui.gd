@@ -664,13 +664,14 @@ func hud(t: float) -> void:
 		var x := ux(s.foe.px)
 		var y := uy(s.foe.py - MAN[s.foe.k].top * .55)
 		ring(x, y, 10 + q * 34, Gfx.rgba(255, 60, 80, 1 - q * .6))
-	for n in nums:
+	for n in ([] if paused else nums): # 쉼표 동안 멈춘 피해 숫자도 쉼표 제목과 겹쳐 그리지 않는다(TODO 244)
 		X.alpha = cl(2 - n.t * 3)
 		digits(str(n.s), ux(n.x), uy(n.y) - ez(n.t * 2) * 14, n.c, 2 if n.wk else 1 if n.big else 0, true)
 		if n.wk:
 			text("약점", ux(n.x), uy(n.y) - ez(n.t * 2) * 14 - 15, n.c, .8, "center")
 		X.alpha = 1
-	if g.u != null and g.u.kind == null:
+	# 쉼표 동안에는 멈춘 연출 글자(마음대로 쳐라·필살기 이름·악구 이름·스테이지 띠·안내 글)를 그리지 않는다 — 쉼표 제목과 겹쳤다(TODO 244)
+	if g.u != null and g.u.kind == null and not paused:
 		var q := cl((g.u.end - t) / (g.u.end - g.u.t0))
 		var by := 8.0 if bs != null else 0.0 # 보스 이름·약점 줄 아래로
 		if not ink_name("마음대로 쳐라", 240, 53.5 + by, "#ffe27a"):
@@ -680,7 +681,7 @@ func hud(t: float) -> void:
 		var ks: Array = g.u.keys.slice(-16)
 		for i in range(ks.size()):
 			keycap(ks[i].k, 240 + (i - (ks.size() - 1) / 2.0) * 15, 72 + by, 1)
-	if ultN != null and g.u != null and g.u.kind != null:
+	if ultN != null and g.u != null and g.u.kind != null and not paused:
 		var q: float = vt - ultN.t
 		var z := 2.6 + maxf(0, 1 - q * 7) * 1.6
 		var by := 10.0 if bs != null else 0.0
@@ -688,7 +689,7 @@ func hud(t: float) -> void:
 		if not ink_name(ultN.s, 240, 64 + by + (nz - 1) * 17, ultN.c, "center", "#f4ecd8" if ultN.dark else "#0b0a14", nz):
 			text(ultN.s, 240, 58 + by, ultN.c, z, "center", "#f4ecd8" if ultN.dark else "#0b0a14")
 		text(("새 필살기!  " if ultN.nw else "") + ultN.how + "   %d / 11" % ultN.n, 240, 76 + by, "#15101c" if ultN.dark else "#ffe27a" if ultN.nw else "#d9d2e6", .95, "center", "#f4ecd8" if ultN.dark else "#0b0a14")
-	if fmsg != null and g.u == null and vt - fmsg.t < .9 and not (cut != null and fmsg.get("big")) and not qte.get("go", false):
+	if fmsg != null and g.u == null and vt - fmsg.t < .9 and not (cut != null and fmsg.get("big")) and not qte.get("go", false) and not paused:
 		var q: float = (vt - fmsg.t) / .9
 		X.alpha = cl(3 - q * 3)
 		var big = fmsg.get("big")
@@ -698,7 +699,7 @@ func hud(t: float) -> void:
 		if big and fmsg.get("fl"):
 			text("완벽한 악구", 118, 110, "#ffe27a", .9, "center") # 쿠노이치 머리 위(sprites_auto/이름붓글씨 나)
 		X.alpha = 1
-	if banner != null and vt - banner.t < banner.T:
+	if banner != null and vt - banner.t < banner.T and not paused:
 		var q: float = (vt - banner.t) / banner.T
 		X.alpha = cl(minf(q * 6, (1 - q) * 5))
 		box(0, 112, W, 38, "rgba(6,4,14,.78)")
@@ -710,7 +711,7 @@ func hud(t: float) -> void:
 		for ex in [240 - ew - 32, 240 + ew]:
 			X.image(I["emblem"], g.stage * 32, 0, 32, 32, jr(ex) * S, 113 * S, 32 * S, 32 * S)
 		X.alpha = 1
-	if g.ult >= 100 and g.u == null and sget("ult", {}).is_empty() and g.alive().size() and cut == null:
+	if g.ult >= 100 and g.u == null and sget("ult", {}).is_empty() and g.alive().size() and cut == null and not paused:
 		text("L 단추를 누르고, 그다음엔 아무 단추나 마음대로" if touch else "L 을 누르고, 그다음엔 아무 키나 마음대로", 164, 90, "#ffe27a", 1, "center")
 	match hint_pick(t):
 		"mash":
@@ -729,7 +730,7 @@ func hud(t: float) -> void:
 ## 쳐내기 안내는 공격이 곧 올 때(3박 안)만, 쳐내기를 아직 두 번 해 본 적 없을 때만 앞에 나온다(TODO 242 —
 ## 예전에는 기본·약점 색 안내 뒤에 있어서, 처음 하는 사람이 첫 스테이지에서 맞는 동안 한 번도 못 보고 지나갔다)
 func hint_pick(t: float) -> String:
-	if g == null or g.u != null:
+	if g == null or g.u != null or paused:
 		return ""
 	if vt - mashT < 2:
 		return "mash"
