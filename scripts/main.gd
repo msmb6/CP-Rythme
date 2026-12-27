@@ -1348,7 +1348,7 @@ func actors(dt: float, t: float) -> void:
 		w.alpha = 1
 	for p in parts:
 		w.alpha = cl(p.t / p.T * 2)
-		w.fill_rect(jr(p.x), jr(p.y), ceil(p.s), ceil(p.s), p.c)
+		w.image(I["fx_chip"], int(absf(p.vx) * 7) % 4 * 8, clampi(roundi(p.s * 2) - 2, 0, 4) * 8, 8, 8, roundf(p.x * 2) / 2 - 2, roundf(p.y * 2) / 2 - 2, 4, 4, Gfx.C(p.c)) # 조각 그림(sprites_auto/튀는조각). 점 하나가 0.5단위
 	w.alpha = 1
 
 # ---------- 매 프레임
