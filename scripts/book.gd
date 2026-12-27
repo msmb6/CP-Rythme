@@ -1,0 +1,348 @@
+## 도감 (12/27 사용자 요청: "게임내에서 어떤게 나오는지 볼수있는 공간이있으면좋겠음 / 적이나 컷인이나 기술같은거?")
+## 처음 화면 B. 적·컷인·필살기·악구를 하나씩 골라 게임에서 쓰는 그림과 연출을 그대로 틀어 본다(새 그림 없음).
+## 실제 판이 아니라 연습판(Core.Game)을 하나 만들어 쓴다: 적은 쓰러지지 않고, 적의 공격 예고와 웨이브는 흐르지 않는다.
+## 저장값(본 필살기 수, 쳐내기 안내 등)은 바꾸지 않는다. 아직 못 본 것도 모두 보인다.
+class_name BookMode
+extends RefCounted
+
+const TABS := ["적", "컷인", "필살기", "악구"]
+const FOES := ["goblin", "eye", "skull", "shroom", "spear", "ronin", "king", "sorcerer"]
+## 규칙(core.gd)에 있는 특징만 적는다
+const TRAIT := {
+	"goblin": "가장 먼저 만나는 적. 박자에 맞춰 때린다",
+	"eye": "떠다니는 적. 체력이 낮다",
+	"skull": "방패로 막으면 피해가 4분의 1. 강공이나 악구로 깬다",
+	"shroom": "체력이 높고 한 방이 아프다",
+	"spear": "박자 사이를 노려 엇박으로 찌른다",
+	"ronin": "세 번 연달아 벤다",
+	"king": "보스. 약점이 번개와 얼음을 오간다",
+	"sorcerer": "마지막 보스. 약점이 네 속성을 돈다",
+}
+## [그림, 색, 이름, 언제 나오는지, 더 붙일 값]
+const CUTS := [
+	["cut1", "#ff5b6b", "일섬", "약공·강공으로 시작한 악구를 끝냈을 때", {}],
+	["cut2", "#ff5b6b", "삼연섬", "약공·강공으로 시작한 악구를 끝냈을 때", {}],
+	["cut3", "#ff5b6b", "발도", "약공·강공으로 시작한 악구를 끝냈을 때", {}],
+	["cut4", "#ff5b6b", "난무", "약공·강공으로 시작한 악구를 끝냈을 때", {}],
+	["cut_W", "W", "초승달", "바람 악구를 끝냈을 때", {}],
+	["cut_A", "A", "서리꽃", "얼음 악구를 끝냈을 때", {}],
+	["cut_S", "S", "불씨", "불 악구를 끝냈을 때", {}],
+	["cut_D", "D", "뇌격", "번개 악구를 끝냈을 때", {}],
+	["cut2", "#ffe27a", "필살", "필살기를 켰을 때 (넷 가운데 하나)", {"low": 1}],
+	["p_king", "#6fb7ff", "망국의 여왕", "3스테이지 보스가 나올 때", {"boss": 1}],
+	["p_sorcerer", "#c77dff", "달을 삼킨 자", "6스테이지 보스가 나올 때", {"boss": 1}],
+]
+const CUT_NAME := ["눈매 하나", "눈매 둘", "눈매 셋", "눈매 넷", "바람", "얼음", "불", "번개", "필살기", "망국의 여왕", "달을 삼킨 자"]
+const ELN := {"W": "바람", "A": "얼음", "S": "불", "D": "번개"}
+const ROWS := 11
+
+var tab := 0
+var sel := [0, 0, 0, 0]
+var bg := 0
+var at := -1.0      # 이 시각(vt)이 되면 고른 것을 튼다
+var plan: Array = [] # 적: [이름, 할 일, 몇 박]
+var step_i := -1
+var step_t := 0.0
+var hit_n := 0
+var ids := 1000
+var shown := 0      # 시험용: 튼 횟수
+
+func ults() -> Array:
+	return Core.ULT.keys()
+
+func count(i: int) -> int:
+	return [FOES.size(), CUTS.size(), Core.ULT.size(), Core.SONG_ORDER.size()][i]
+
+func open(m) -> void:
+	m.reset_run()
+	m.g = Core.Game.new({"bpmOf": func(n): return Sound.BPM[n]})
+	m.hero.x = m.HX
+	m.mode = "book"
+	if m.snd.cur == null or m.snd.cur.name != Core.STAGES[0].music:
+		m.snd.play(Core.STAGES[0].music)
+	m.g.start_stage(0, m.st())
+	m.g.next_bar = 1 << 40 # 적의 공격 예고가 나오지 않게
+	m.g.drain()
+	pick(m)
+
+func close(m) -> void:
+	clear(m)
+	m.g = null
+	m.to_title()
+
+func clear(m) -> void:
+	var g = m.g
+	if g.u != null:
+		g.u = null
+		m.snd.ult_out()
+	g.queue = []
+	g.strikes = []
+	g.phrase = null
+	g.shield = 0
+	g.foes = []
+	m.wipe_fx()
+	m.hero.fx = null
+	m.hero.an = "run"
+	m.hero.t = -9.0
+	m.hero.erase("ub")
+
+## 고른 것을 처음부터
+func pick(m) -> void:
+	clear(m)
+	m.g.stage = bg
+	at = m.vt + .3 # 빠르게 넘길 때는 틀지 않는다
+	step_i = -1
+	step_t = -INF
+	if tab == 0:
+		plan = foe_plan(m, FOES[sel[0]])
+	elif tab >= 2:
+		for k in ["goblin", "spear"]:
+			m.g.foes.append(foe(m, k, m.g.foes.size(), m.st() - 9))
+
+func foe(_m, k: String, i: int, born: float) -> Dictionary:
+	var d: Dictionary = Core.FOE[k]
+	ids += 1
+	return {"k": k, "id": ids, "hp": 1e6, "max": 1e6, "d": d, "born": born, "arrive": born + 1.0, "i": i, "weak": d.weak, "guard": d.has("guard"), "burn": 0, "hitT": -9.0}
+
+func foe_plan(m, k: String) -> Array:
+	var r := [["나타남", "in", 3.0], ["기다림", "idle", 3.0], ["공격", "atk", 4.0]]
+	if m.MAN[k].an.has("atk2"):
+		r.append(["다른 공격", "atk2", 4.0])
+	if Core.FOE[k].has("guard"):
+		r.append(["방패가 깨짐", "break", 2.0])
+		r.append(["방패 없이 공격", "atk", 4.0])
+	r.append(["맞음: 약공, 강공, 마지막 한 방", "hit", 4.0])
+	r.append(["쓰러짐", "end", 5.0])
+	return r
+
+func key(m, k: String) -> void:
+	var n := count(tab)
+	match k:
+		"Escape", "Q", "B":
+			close(m)
+			return
+		"A", "ArrowLeft":
+			tab = posmod(tab - 1, TABS.size())
+		"D", "ArrowRight":
+			tab = posmod(tab + 1, TABS.size())
+		"W", "ArrowUp":
+			sel[tab] = posmod(sel[tab] - 1, n)
+		"S", "ArrowDown":
+			sel[tab] = posmod(sel[tab] + 1, n)
+		"K":
+			bg = (bg + 1) % Core.STAGES.size()
+			m.g.stage = bg
+			m.snd.ui(1)
+			return
+		"J", "Enter", " ":
+			if tab == 0:
+				step_t = -INF # 다음 동작으로
+			else:
+				pick(m)
+				at = m.vt
+			return
+		"M", "F":
+			m.vol_step(k)
+			return
+		_:
+			return
+	m.snd.ui(0)
+	pick(m)
+
+## 마우스: 위 줄은 종류, 오른쪽 목록은 고르기, 그 밖은 다시 보기
+func click(m, x: float, y: float) -> void:
+	if y < 24:
+		if x < 60:
+			key(m, "Escape")
+		elif x < 60 + 58 * TABS.size():
+			tab = clampi(int((x - 60) / 58), 0, TABS.size() - 1)
+			m.snd.ui(0)
+			pick(m)
+	elif x > 366 and y > 30 and y < 30 + 8 + ROWS * 16:
+		var i := top() + int((y - 34) / 16)
+		if i < count(tab):
+			sel[tab] = i
+			m.snd.ui(0)
+			pick(m)
+	else:
+		key(m, "J")
+
+func top() -> int:
+	return clampi(sel[tab] - (ROWS >> 1), 0, maxi(0, count(tab) - ROWS))
+
+## 매 프레임: 연습판을 한 걸음 돌린다
+func step(m, t: float) -> void:
+	var g = m.g
+	g.hp = g.maxhp
+	g.groove = 50.0
+	for f in g.foes:
+		if f.hp > 0:
+			f.hp = f.max
+	if tab == 0:
+		foe_step(m, t)
+	elif tab == 1:
+		if m.cut == null and m.vt >= at:
+			var c: Array = CUTS[sel[1]]
+			m.cut = {"im": c[0], "t": m.vt, "T": 3.0, "c": m.KC.get(c[1], c[1]), "name": c[2]}
+			m.cut.merge(c[4])
+			at = m.vt + 3.5
+			shown += 1
+	elif at >= 0 and m.vt >= at:
+		at = -1.0
+		shown += 1
+		if tab == 2:
+			play_ult(g, t, ults()[sel[2]])
+		else:
+			play_song(g, t, Core.SONG_ORDER[sel[3]])
+	for s in g.strikes: # 칼이 지나가는 순간 끝난 것으로 해 두면 휘두른 뒤 동작만 보이고 맞지는 않는다
+		if s.done == null and t >= s.T:
+			s.done = "hit"
+	if g.u == null:
+		m.snd.muffle(true)
+	if g.alive().size():
+		g.tick(t)
+	m.handle()
+	m.banner = null
+	if tab != 1:
+		m.cut = null
+
+func foe_step(m, t: float) -> void:
+	var g = m.g
+	var b: float = g.beat
+	if step_i >= 0 and step_t > -INF and plan[step_i][1] == "hit" and hit_n < 3 and t >= step_t + hit_n * b:
+		m.heavy_key = hit_n == 1
+		m.hero.an = "atk1" if hit_n else "atk2"
+		m.hero.t = m.vt
+		m.hero.el = null
+		m.trails.append({"x": m.hero.x, "an": m.hero.an, "t": .2, "T": .2, "el": null})
+		g.damage(g.foes[0], 1.0, t, "fin" if hit_n == 2 else "slash", hit_n == 2)
+		hit_n += 1
+	if step_i >= 0 and t < step_t + plan[step_i][2] * b:
+		return
+	step_i = (step_i + 1) % plan.size()
+	step_t = t
+	hit_n = 0
+	shown += 1
+	var k: String = FOES[sel[0]]
+	if step_i == 0 or g.alive().is_empty():
+		step_i = 0
+		clear(m)
+		g.foes.append(foe(m, k, 0, t))
+		g.foes[0].arrive = t + 2 * b
+	var f: Dictionary = g.foes[0]
+	match plan[step_i][1]:
+		"atk", "atk2":
+			f.erase("alt2")
+			f.alt = plan[step_i][1] == "atk2"
+			g.strikes.append({"T": g.grid_up(t + b * 1.3, 2), "foe": f, "slot": 0, "cued": true, "done": null, "dmg": 0.0})
+		"break":
+			f.guard = false
+			g.emit("guard", {"t": t, "f": f})
+			f.hitT = t
+		"end":
+			f.hp = 0.0
+			if f.d.has("boss"): # 보스는 발도 뒤처럼 천천히 쓰러지며 흩어진다
+				m.falls.append({"k": k, "x": m.foeX.get(f.id, 206.0), "y": m.GY, "t": 0.0, "dust": 0.0, "F": m.FIN_FALL_F, "E": m.FIN_FALL_END})
+			else:
+				m.kill({"f": f})
+
+## 필살기: 그 필살기가 나오게 누른 것으로 치고, 다음 박부터 마무리 연출
+func play_ult(g, t: float, kind: String) -> void:
+	var ks := ""
+	match kind:
+		"void": ks = ""
+		"issen": ks = "K"
+		"cross": ks = "JKJ"
+		"season": ks = "WASDJKW"
+		"crush": ks = "KKKJKK"
+		"band": ks = "JKJKJKJK"
+		"flurry": ks = "WJKAJKWJKAJKWJKAJKWJ"
+		_: ks = kind + kind + "J" + kind + kind + "K" + kind
+	var e: float = g.grid_up(t + g.beat * .4, 2)
+	var keys: Array = []
+	for i in range(ks.length()):
+		keys.append({"k": ks[i], "t": e - (ks.length() - i) * g.e8})
+	g.u = {"t0": e - g.beat * 2, "end": e, "keys": keys, "kind": null}
+
+## 악구: 모두 PERFECT로 친 것으로 치고 마무리
+func play_song(g, t: float, id: String) -> void:
+	var S: Dictionary = Core.SONGS[id]
+	var e: float = g.grid_up(t + .05, 2)
+	var k0: String = S.keys[0]
+	var P := {"t0": e, "c": [id], "n": S.keys.length(), "g": [], "el": null}
+	if Core.ELEM.has(k0):
+		P.el = k0
+	for i in range(S.keys.length()):
+		P.g.append("perfect")
+	g.finish(id, P, t, e)
+
+func item(m, i: int) -> String:
+	match tab:
+		0: return m.FOE_NAME[FOES[i]]
+		1: return CUT_NAME[i]
+		2: return Core.ULT[ults()[i]].name
+	return Core.SONGS[Core.SONG_ORDER[i]].name
+
+func draw(m, _t: float) -> void:
+	if tab == 1:
+		m.cutin()
+	# 위: 종류
+	m.box(0, 0, m.W, 24, "rgba(6,4,14,.78)")
+	m.text("도감", 12, 17, "#f4ecd8", 1.25)
+	for i in range(TABS.size()):
+		var x := 89.0 + i * 58
+		m.text(TABS[i], x, 16, "#ffe27a" if i == tab else "#b8b0c8", 1.0, "center")
+		if i == tab:
+			m.box(x - 20, 21, 40, 1.5, "#ffe27a")
+	m.text("배경  " + Core.STAGES[bg].name, 470, 16, "#b8b0c8", .85, "right")
+	# 오른쪽: 고르기
+	var n := count(tab)
+	var a := top()
+	var rows := mini(ROWS, n)
+	m.box(368, 30, 106, rows * 16 + 8, "rgba(6,4,14,.72)")
+	for r in range(rows):
+		var i := a + r
+		var y := 34.0 + r * 16
+		if i == sel[tab]:
+			m.box(370, y, 102, 15, "rgba(255,226,122,.2)")
+			m.box(370, y, 2, 15, "#ffe27a")
+		m.text(item(m, i), 377, y + 11.5, "#fff3cf" if i == sel[tab] else "#b8b0c8", .85)
+	if n > rows:
+		m.box(471, 34 + (rows * 16.0) * a / n, 2, rows * 16.0 * rows / n, "#8b83a0")
+	# 아래: 설명
+	m.box(0, 220, m.W, 50, "rgba(6,4,14,.82)")
+	var nm := item(m, sel[tab])
+	if not m.ink_name(nm, 14, 249, "#f4ecd8", "left"):
+		m.text(nm, 14, 242, "#f4ecd8", 1.25 if nm.length() < 9 else 1.15)
+	var x0 := 164.0
+	match tab:
+		0:
+			var k: String = FOES[sel[0]]
+			m.text(TRAIT[k], x0, 234, "#d9d2e6", .9)
+			var on: Array = []
+			for i in range(Core.STAGES.size()):
+				if Core.STAGES[i].waves.any(func(q): return q.has(k)):
+					on.append(str(i + 1))
+			m.text("약점", x0, 249, "#b8b0c8", .85)
+			var cyc: String = Core.FOE[k].get("cyc", Core.FOE[k].weak)
+			for i in range(cyc.length()):
+				m.keycap(cyc[i], x0 + 32 + i * 14, 245, .85)
+			m.text("나오는 곳 %s스테이지" % "·".join(on), x0 + 98, 249, "#b8b0c8", .85)
+			if step_i >= 0:
+				m.text(plan[step_i][0], 12, 40, "#ffe27a", .95)
+		1:
+			m.text(CUTS[sel[1]][3], x0, 234, "#d9d2e6", .9)
+			m.text("게임에서는 한순간에 지나가요. 여기서는 천천히 보여요", x0, 249, "#b8b0c8", .85)
+		2:
+			var id: String = ults()[sel[2]]
+			var U: Dictionary = Core.ULT[id]
+			m.text("L을 누른 뒤 " + U.how, x0, 234, "#d9d2e6", .9)
+			var el: String = "모든 속성" if id == "season" else ELN[id] + " 속성" if ELN.has(id) else "속성 없음"
+			m.text("모든 적을 %d번 · %s%s" % [U.hits.size(), el, " · 체력 회복" if id == "void" else ""], x0, 249, "#b8b0c8", .85)
+		3:
+			var S: Dictionary = Core.SONGS[Core.SONG_ORDER[sel[3]]]
+			m.text(S.desc, x0, 234, "#d9d2e6", .9)
+			for i in range(S.keys.length()): # 여덟 칸(한 마디) 안에서 치는 자리
+				m.keycap(S.keys[i], x0 + 7 + S.slots[i] * 15, 245, .85)
+			m.text("%d단" % S.tier, x0 + 124, 249, "#b8b0c8", .85)
+	m.text("A D 종류    W S 고르기    J %s    K 배경    ESC 처음 화면" % ("다음 동작" if tab == 0 else "다시 보기"), 240, 265, "#8b83a0", .8, "center")

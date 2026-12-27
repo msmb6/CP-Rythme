@@ -13,6 +13,7 @@
 ##   hintlog      화면 위 안내 글이 무엇이 얼마나 떴는지(HINT 줄·HINTSUM), noparry 쳐내기를 하지 않음(TODO 242)
 ##   pausephrase  악구 직후 쉼표 화면을 찍고(pause_pre·pause_phrase) 다시 이어 치는지(PAUSEPHRASE, TODO 244)
 ##   pausev       pausephrase와 함께: 쉼표에서 V로 흔들림·번쩍임을 바꾸는지(PAUSEVOK, TODO 249)
+##   book         처음 화면 B 도감: 적·컷인·필살기·악구 모든 칸을 하나씩 튼 뒤 처음 화면 → 새 판(BOOKOK, TODO 255). bookfull 적마다 모든 동작, bookbg 종류마다 배경도 바꿈
 ##   gtip         처음 화면에서 G를 누르면 설명 한 줄이 잠깐 뜨고 시작 글이 돌아오는지(GTIPOK, TODO 251)
 ##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름, qtetouch 휴대폰처럼 화면의 터치 단추로 침) — 없으면 맞게 친다
 ##   qtequit      발도 도중 쉼표 → Q(late면 연출 중 Q, retry면 연출 중 R) → qte·fin·falls 정리 (QTEQUITOK)
@@ -1294,6 +1295,8 @@ func _step() -> void:
 		report.append("글꼴 대체: '가' 폭 %.0f, Galmuri에 없는 '뷁' 폭 %.0f, '漢' 폭 %.0f" % [f.get_string_size("가", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, f.get_string_size("뷁", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, f.get_string_size("漢", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x])
 		_finish()
 		return
+	if A.has("book") and _book(): # 도감(TODO 255)
+		return
 	if A.has("gtip") and m.mode == "title": # 처음 화면 G 설명(TODO 251): G → 0.5초 뒤 찍기 → 3초 뒤 시작 글이 돌아왔는지
 		if gt_state == 0 and sim > 1.0:
 			gt_g0 = m.guide
@@ -1645,6 +1648,71 @@ func _numlog(g) -> void:
 var gt_state := 0
 var gt_t := 0.0
 var gt_g0 := true
+## book: 처음 화면 B로 도감에 들어가 네 종류의 모든 칸을 하나씩 튼다. 끝나면 처음 화면 → 새 판이 멀쩡한지(BOOKOK)
+var bk_state := 0
+var bk_t := 0.0
+var bk_i := 0
+var bk_shot := false
+var bk_ult := ""
+func _book() -> bool:
+	var bk = m.book
+	match bk_state:
+		0:
+			if m.mode == "title" and sim > 1.0:
+				bk_ult = str(m.sget("ult", {}))
+				m.key("B", now())
+				_expect(m.mode == "book", "B로 도감에 들어감")
+				bk_state = 1
+				bk_t = sim
+			return m.mode == "title"
+		1:
+			var k: String = bk.FOES[bk.sel[0]]
+			var full: bool = bk.tab == 0 and (k == "skull" or (k == "king" and dir != "") or A.has("bookfull"))
+			var q: float = 1.0 if dir != "" else .5 # 그림을 찍지 않을 때는 빨리
+			var stay: float = (15.5 if full else 3.2 * q) if bk.tab == 0 else 1.8 * q if bk.tab == 1 else (4.0 if dir != "" else 2.8) if bk.tab == 2 else 2.6 * q
+			var when: float = 2.4 if bk.tab == 0 else 1.5 if bk.tab == 1 else 2.1 if bk.tab == 2 else 1.15
+			if full and dir != "" and int((sim - bk_t) / .5) != int((sim - bk_t - 1.0 / 60) / .5):
+				_shot_go("book_0%s_%04.1f" % [k, sim - bk_t])
+			if not bk_shot and sim > bk_t + when:
+				bk_shot = true
+				if dir != "":
+					_shot_go("book_%d_%02d" % [bk.tab, bk.sel[bk.tab]])
+			if sim < bk_t + stay:
+				return true
+			bk_t = sim
+			bk_shot = false
+			bk_i += 1
+			if bk.sel[bk.tab] < bk.count(bk.tab) - 1:
+				m.key("S", now())
+			elif bk.tab < bk.TABS.size() - 1:
+				m.key("D", now())
+				if A.has("bookbg"):
+					m.key("K", now())
+			else:
+				var want := 0
+				for i in range(bk.TABS.size()):
+					want += bk.count(i)
+				_expect(bk_i == want, "모든 칸 %d개를 봄(%d)" % [want, bk_i])
+				_expect(str(m.sget("ult", {})) == bk_ult, "본 필살기 수는 그대로")
+				m.key("Escape", now())
+				_expect(m.mode == "title" and m.g == null, "ESC로 처음 화면")
+				bk_state = 2
+			return true
+		2:
+			if sim > bk_t + 1.0:
+				m.key("J", now())
+				_expect(m.mode == "play" and m.g.stage == 0 and m.g.hp == m.g.maxhp and m.g.st.songs == 0, "그 뒤 새 판이 처음부터")
+				bk_state = 3
+				bk_t = sim
+			return true
+		3:
+			if sim > bk_t + 6.0:
+				_expect(m.mode == "play" and m.g.wave == 0, "새 판의 첫 적이 나옴(웨이브 %d)" % m.g.wave)
+				report.append("도감 %s" % ("BOOKOK" if fl_ok == 0 else "BOOKBAD"))
+				_finish()
+			return true
+	return false
+
 ## pausephrase: 악구 직후 쉼표 화면을 찍고(pause_phrase.png) 다시 이어 치는지 본다(TODO 244)
 var pp_state := 0
 var pp_t := 0.0

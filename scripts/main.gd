@@ -83,27 +83,39 @@ func _mat(p: String) -> ShaderMaterial:
 # ---------- 흐름
 func new_run() -> void:
 	g = Core.Game.new({"bpmOf": func(m): return Sound.BPM[m], "easy": easy, "depth": depth})
+	reset_run()
+	start_stage(0)
+
+## 화면에 떠 있는 연출을 모두 지운다(도감에서 다른 것을 고를 때도 쓴다)
+func wipe_fx() -> void:
 	parts = []
 	slices = []
 	falls = []
-	qte = {}
-	fin = {}
 	slashes = []
 	ghosts = []
+	trails = []
 	nums = []
 	cut = null
+	ink = null
+	split = -9
+	impact = 0.0
+	freeze = 0.0
+	dim = 0.0
+
+## 새 판을 시작할 때 비우는 것(판 g 는 부르는 쪽에서 만든다)
+func reset_run() -> void:
+	wipe_fx()
+	qte = {}
+	fin = {}
 	rowA = {}
 	foeX = {}
 	flawN = 0
 	seen = {}
 	hits = []
 	lvl = 0
-	ink = null
-	split = -9
 	ultN = null
 	snd.ult_out()
 	hero = {"x": HX - 40, "an": "run", "t": -9.0, "alt": 0, "fx": null, "y": 0.0, "el": null}
-	start_stage(0)
 
 func start_stage(i: int) -> void:
 	font_flush = true
@@ -314,6 +326,8 @@ func handle() -> void:
 				hero.t = vt
 				puff(200 + rnd(-60, 60), GY - 34 + rnd(-24, 24), 5, [KC[e.key], "#fff"], 110, 60, .5)
 			"ultfin":
+				if mode == "book": # 도감에서 본 것은 '필살기 n/11'에 세지 않는다
+					continue
 				var U: Dictionary = Core.ULT[e.kind]
 				var k: Dictionary = sget("ult", {})
 				var nw: bool = not k.has(e.kind)
@@ -509,7 +523,8 @@ func kill(e: Dictionary) -> void:
 	var m: Dictionary = MAN[f.k]
 	var x: float = foeX.get(f.id, 210.0)
 	var y := GY - (26 if f.d.has("air") else 0)
-	snd.kill()
+	if mode != "book": # 도감은 되풀이해 보여 주므로 소리는 내지 않는다
+		snd.kill()
 	trauma = maxf(trauma, .5)
 	freeze = maxf(freeze, .06)
 	if f.d.has("boss") and m.an.has("death") and MAN.hero.an.has("iai_ready"):
@@ -673,6 +688,12 @@ func key(k: String, ts: int) -> void:
 			snd.ui(1)
 		elif k == "M" or k == "F":
 			vol_step(k)
+		elif k == "B":
+			book.open(self)
+			snd.ui(1)
+		return
+	if mode == "book": # 도감(scripts/book.gd)
+		book.key(self, k)
 		return
 	if mode == "calib":
 		if k == "Escape" or k == "Enter":
@@ -865,6 +886,9 @@ func pointer(p: Vector2, ts: int) -> void:
 		return
 	if mode == "calib":
 		key("J", ts)
+		return
+	if mode == "book":
+		book.click(self, x, y)
 		return
 	if mode == "up":
 		if x > 390 and y > 242:
@@ -1206,7 +1230,7 @@ func actors(dt: float, t: float) -> void:
 		var us: bool = hero.has("ub") and hero.ub[3] == "sheathe" and endAt - hero.ub[2] < .3 # 필살기가 이미 칼을 넣었으면 넣은 채 선다(sprites_auto/고침)
 		an = "idle" if vt - endAt < .4 and not us else "sheathe"
 		fr = 2.0 if us else 0.0 if vt - endAt < .5 else 1.0 if vt - endAt < .62 else 2.0
-	elif mode == "up" or (mode == "cleared" and vt - endAt > .8):
+	elif mode == "up" or mode == "book" or (mode == "cleared" and vt - endAt > .8):
 		an = "idle"
 	# 발도: 준비(0.10 · 0.08 · 멈춤) → 발도(0.06 · 0.14) → 납도(0.30 · 찰칵 0.08 · 멈춤) — 장 사이 보간 없음
 	if qte.get("go", false):
@@ -1263,7 +1287,7 @@ func actors(dt: float, t: float) -> void:
 			fl = U.get("flip", false)
 			hid = U.get("hide", false)
 			hero.ub = [hx, hy, vt, an] # 필살기가 끝난 자리(sprites_auto/고침)
-	if U == null and hero.has("ub") and (g == null or g.u == null) and (mode == "play" or mode == "cleared") and qte.is_empty() and fin.is_empty() and hero.t <= hero.ub[2]:
+	if U == null and hero.has("ub") and (g == null or g.u == null) and (mode == "play" or mode == "cleared" or mode == "book") and qte.is_empty() and fin.is_empty() and hero.t <= hero.ub[2]:
 		var ur: float = (vt - hero.ub[2]) / (.35 * b) # 필살기가 끝나면 악구처럼 .35박에 제자리로(sprites_auto/고침)
 		if ur < 1 and absf(hero.ub[0] - hx) > 12:
 			hx = hero.ub[0] + (hx - hero.ub[0]) * ez(ur)
@@ -1521,6 +1545,8 @@ func _frame(delta: float) -> void:
 				if (now_ms - f.get("jt", -1e9)) / 1000.0 > .3:
 					f.lag = maxf(r, float(f.get("lag", r)) - delta * .9)
 	var t := st() if snd.cur != null else 0.0
+	if g != null and mode == "book":
+		book.step(self, t)
 	if g != null and mode == "play" and not paused:
 		dbg.before_tick(self)
 		g.tick(t - cal)
@@ -1562,7 +1588,7 @@ func _frame(delta: float) -> void:
 			sel = 1
 			upAt = vt
 	var fight: bool = g != null and mode == "play" and g.here(t).size() > 0
-	var still: bool = mode == "up" or mode == "dead" or mode == "win" or not qte.is_empty() or not fin.is_empty() # 발도 동안은 멈춰 선다
+	var still: bool = mode == "book" or mode == "up" or mode == "dead" or mode == "win" or not qte.is_empty() or not fin.is_empty() # 발도 동안은 멈춰 선다
 	speed += ((0.0 if still or mode == "cleared" else .4 if fight else 1.6) - speed) * minf(1, dt * (12 if mode == "cleared" else 5))
 	scroll += speed * 95 * dt
 	trauma = maxf(0, trauma - dt * 2.2)
@@ -1620,6 +1646,7 @@ func _frame(delta: float) -> void:
 	_draw_frame(dt, t)
 
 var dbg := DebugMode.new() # 디버그 모드 (scripts/debug.gd)
+var book := BookMode.new() # 도감 (scripts/book.gd)
 var warmed := 0
 var font_flush := false # 다음 그리기 전에 글꼴 크기 캐시를 비운다(스테이지 시작·처음 화면)
 
@@ -1687,8 +1714,7 @@ func _draw_frame(dt: float, t: float) -> void:
 			else:
 				text("아무 키나 누르거나 화면을 누르세요", 240, 226, Gfx.rgba(255, 243, 207, .65 + .35 * sin(now_ms / 300)), 1.1, "center")
 		else:
-			if opBuf:
-				text("O 오프닝 다시 보기", 30, 164, "#b8b0c8", .9)
+			text(("O 오프닝 다시 보기    " if opBuf else "") + ("" if touch else "B 도감"), 30, 164, "#b8b0c8", .9)
 			if not touch:
 				text("ESC 쉼표 · F11 전체 화면", 30, 180, "#b8b0c8", .9) # 오른쪽은 새 타이틀 그림의 주인공 자리
 			vol_ui(30, 196, "left")
@@ -1725,7 +1751,7 @@ func _draw_frame(dt: float, t: float) -> void:
 	if shakeOn:
 		sx += kick
 	var z: float = 1 + (kzoom if shakeOn else 0.0) + (.006 if g.level() >= 3 else .003) * pow(1 - fposmod(t / bt(), 1.0), 3) + (.02 if dim > .6 else 0.0)
-	tone += ((([.6, .38, .18, 0, 0][g.level()]) if mode == "play" else .3) - tone) * minf(1, dt * 2.5) # 몰입할수록 색이 돌아온다
+	tone += ((([.6, .38, .18, 0, 0][g.level()]) if mode == "play" else 0.0 if mode == "book" else .3) - tone) * minf(1, dt * 2.5) # 몰입할수록 색이 돌아온다
 	X.rect_px(0, 0, W * S, H * S, Gfx.C("#04030a"))
 	if impact > 0:
 		impact -= maxf(dt, .012)
@@ -1779,6 +1805,8 @@ func _draw_frame(dt: float, t: float) -> void:
 				else:
 					keycap(tb[0], tb[1], tb[2], 2.1, .75)
 				X.alpha = 1
+	if mode == "book":
+		book.draw(self, t)
 	if mode == "up":
 		upgrade()
 	if mode == "dead":

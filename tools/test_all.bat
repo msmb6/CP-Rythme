@@ -72,6 +72,9 @@ call :has "%T%\touch.log" "TOUCHOK" "터치"
 call :has "%T%\touch.log" "TPAUSEOK" "터치: 쉼표에서 눌러 계속"
 call :run title2 title2 quit=40
 call :has "%T%\title2.log" "title2 FLOWFAIL=0" "처음 화면 N/E/C"
+call :run book fixed book textbox quit=290
+call :has "%T%\book.log" "BOOKOK" "도감 (모든 칸)"
+call :has "%T%\book.log" "TEXTOK" "도감 글자 겹침 없음"
 call :run tbuttons tbuttons quit=40
 call :has "%T%\tbuttons.log" "TBOK" "터치 단추 8개"
 call :run dare dare quit=110

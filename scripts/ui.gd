@@ -851,6 +851,8 @@ static func wrapw(s: String, n: int) -> Array:
 	r.append(l.strip_edges())
 	return r
 
+const FOE_NAME := {"spear": "창잡이", "ronin": "무사", "goblin": "도깨비", "eye": "도깨비불 무녀", "skull": "도깨비가면의 무사", "shroom": "구미호", "king": "망국의 여왕", "sorcerer": "달을 삼킨 자"}
+
 func upgrade() -> void:
 	var ra := ez((vt - upAt) * 2.5) # 쉼터 풍경(sprites_auto/쉼터): 스테이지 사이마다 다른 곳. 서서히 나타난다
 	X.alpha = ra
@@ -938,7 +940,7 @@ func upgrade() -> void:
 		if em != null:
 			X.image(em, (2 if ty[0] == "king" else 5) * 32, 0, 32, 32, 420 * S, 240 * S, 24 * S, 24 * S)
 	else:
-		var names := {"spear": "창잡이", "ronin": "무사", "goblin": "도깨비", "eye": "도깨비불 무녀", "skull": "도깨비가면의 무사", "shroom": "구미호"}
+		var names := FOE_NAME
 		# 이름 길이가 제각각이라(도깨비가면의 무사 등) 실제 글자 폭으로 이어 놓는다. 한 줄에 안 들어가면 두 줄, 그래도 넘치면 글자를 조금 줄인다
 		var xmax := 386.0 if not Core.FOE[Core.STAGES[g.stage + 1].waves[0][0]].has("boss") else 470.0
 		for sz in [.9, .8, .72]:

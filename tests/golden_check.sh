@@ -6,7 +6,7 @@
 G=${1:-godot}; P=$(cd "$(dirname "$0")/.." && pwd); T=${TMPDIR:-/tmp}/cp_golden_$$
 mkdir -p "$T"; cd "$P" || exit 1
 X=""; command -v xvfb-run >/dev/null && X="xvfb-run -a -s '-screen 0 1280x720x24'"
-run() { eval "timeout 300 $X \"$G\" --path . --resolution 1280x720 --rendering-driver opengl3 --audio-driver Dummy -- bot fixed golden shots=\"$T\" $*" > "$T/run_$1.log" 2>&1; echo $? > "$T/rc_$1"; }
+run() { eval "timeout ${CP_TIMEOUT:-300} $X \"$G\" --path . --resolution 1280x720 --rendering-driver opengl3 --audio-driver Dummy -- bot fixed golden shots=\"$T\" $*" > "$T/run_$1.log" 2>&1; echo $? > "$T/rc_$1"; }
 run gp=g ult &
 run gp=b stage=5 &
 wait
