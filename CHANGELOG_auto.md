@@ -189,3 +189,4 @@
 | 148 | 237 | **인계**: 클라우드 작업 공간에만 있던 파일(원본 JS판 git 기록·작업 폴더·시험 화면, 원본 그림, 소리 작업 폴더, 실험 그림·영상, 참고 저장소, 출력물)을 PC 인계 폴더 클라우드_사본으로(zip·bundle 28개 448MB, 목록.md) | PC `인계_달베는가락_20261229\클라우드_사본\`(28개 + 목록.md), `HANDOFF.md`, TODO.md | 1d438a7 | `git revert 1d438a7` |
 | 149 | 238 | **인계**: ComfyUI 안내·사용자 워크플로 세 개·모델 목록을 PC 인계 폴더 comfyui로(주된 워크플로·문장 모음은 스프라이트 쪽 인계_원본\comfy를 가리킴) | PC `인계_달베는가락_20261229\comfyui\`(README.md·모델_목록.md·워크플로_사용자 세 개), `HANDOFF.md`, TODO.md | bce228d | `git revert bce228d` |
 | 150 | 219 | **그림(동작)**: 필살기 마지막 참격이 번쩍이는 순간에 칼을 넣고(찰칵), 일섬·삼연섬·발도·진혼곡으로 지나치며 벤 뒤에도 칼을 넣음(있는 납도 그림, 베는 장·시각은 그대로) | `scripts/ultfx.gd`, `scripts/main.gd`, `HANDOFF.md`, TODO.md | c17b04c | `git revert c17b04c` |
+| 151 | 220 | **그림**: 강화(비결 고르기) 카드 아래쪽 빈 곳에 비결·악구마다 다른 그림 40장(comfy를 도트로 줄인 것) | `art/card_art.png`(새 파일), `scripts/ui.gd`, `HANDOFF.md`, TODO.md | 7bb754c | `git revert 7bb754c` |
