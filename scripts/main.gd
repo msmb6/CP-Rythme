@@ -659,6 +659,10 @@ func key(k: String, ts: int) -> void:
 			shakeOn = not shakeOn
 			sset("shake", shakeOn)
 			snd.ui(1)
+		elif k == "ArrowLeft" or k == "ArrowRight": # 게임 중 박자 보정을 5ms씩(처음 화면 C 박자 맞추기와 같은 저장값, TODO 250)
+			cal = clampf(snappedf(cal + (-.005 if k == "ArrowLeft" else .005), .001), -.2, .2)
+			sset("cal", cal)
+			snd.ui(0)
 		elif k == "R":
 			pause(false)
 			new_run()
@@ -1726,7 +1730,8 @@ func _draw_frame(dt: float, t: float) -> void:
 		text("화면을 누르면 계속" if touch else "ESC 계속    R 처음부터    Q 처음 화면", 240, 148, "#d9d2e6", 1, "center")
 		if not touch:
 			vol_ui(240, 168, "center")
-			text("V 흔들림·번쩍임 " + ("켬" if shakeOn else "끔"), 240, 186, "#d9d2e6", .92, "center")
+			text("V 흔들림·번쩍임 %s    ← → 박자 %s%dms" % ["켬" if shakeOn else "끔", "+" if cal >= 0 else "", int(jr(cal * 1000))], 240, 186, "#d9d2e6", .92, "center")
+			text("'느림'이 자주 뜨면 → , '빠름'이 자주 뜨면 ←", 240, 201, "#9b93ad", .8, "center")
 	dbg.draw(self, t)
 
 ## 공간 베기: 한지에 먹 한 획 → 화면 전체가 수묵화 → 적이 쓰러져 사라질 때까지 그대로 → 색이 돌아옴

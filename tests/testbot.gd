@@ -1644,6 +1644,16 @@ func _pausephrase() -> void:
 		pp_state = 3
 		pp_t = sim
 	elif pp_state == 5 and sim > pp_t + .3:
+		if A.has("pausev"): # 쉼표에서 → 두 번, ← 한 번(TODO 250): 박자 보정이 +5ms 되고 저장되는지
+			var c0: float = m.cal
+			m.key("ArrowRight", now())
+			m.key("ArrowRight", now())
+			m.key("ArrowLeft", now())
+			var dc := int(roundf((m.cal - c0) * 1000))
+			report.append("PAUSECAL 쉼표에서 → → ← : 박자 %+dms → %+dms (차 %+dms), 저장값 %+dms %s" % [int(roundf(c0 * 1000)), int(roundf(m.cal * 1000)), dc, int(roundf(m.sget("cal", 0.0) * 1000)), "PAUSECALOK" if dc == 5 and is_equal_approx(m.sget("cal", 0.0), m.cal) and m.paused else "PAUSECALBAD"])
+		pp_state = 7 # 바뀐 화면은 한 걸음 뒤에 찍는다(같은 걸음에 찍으면 바뀌기 전 화면이 찍힘)
+		pp_t = sim
+	elif pp_state == 7 and sim > pp_t + .2:
 		_shot_go("pause_v")
 		pp_state = 6
 		pp_t = sim
