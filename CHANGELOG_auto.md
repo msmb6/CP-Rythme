@@ -200,3 +200,4 @@
 | 159 | 228 | **그림**: 엔딩 마지막 그림의 쿠노이치 옷차림을 게임 속과 같게(흰 사라시·붉은 띠·긴 장갑·칼 하나, 가) | `art/ed3.png`, `HANDOFF.md`, TODO.md | b41c1ca | `git revert b41c1ca` |
 | 160 | 229 | **그림**: 오른쪽 위 속성 표 이름 앞에 작은 그림, 적 머리 위 체력 막대를 세 줄 도트로(방패 든 적은 작은 방패) | `art/ic_elem.png`·`art/ic_ebar.png`(새 파일), `scripts/ui.gd`, `HANDOFF.md`, TODO.md | 33965c5 | `git revert 33965c5` |
 | 161 | 230 | **그림**: 달의 시험을 켜고 시작한 판에서만 하늘의 달이 붉게 이지러진 달로(켜지 않은 판은 그대로) | `art/dare_moon.png`(새 파일), `scripts/main.gd`, `HANDOFF.md`, TODO.md | 870064d | `git revert 870064d` |
+| 162 | 231 | **그림**: 필살기를 입력하는 동안의 배경을 스테이지마다 다른 풍경 여섯으로(comfy를 도트로) | `art/ult_field.png`(새 파일), `scripts/ultfx.gd`, `scripts/main.gd`, `HANDOFF.md`, TODO.md | 8d604a2 | `git revert 8d604a2` |
