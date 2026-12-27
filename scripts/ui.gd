@@ -164,6 +164,8 @@ static func ez(x: float) -> float:
 static func rnd(a: float, b: float) -> float:
 	return a + randf() * (b - a)
 
+const F12 := preload("res://scripts/foe12.gd") # 적 12원칙 동작(sprites_auto/적_12원칙)
+
 static func jr(x: float) -> float:
 	return floor(x + .5)
 
@@ -217,6 +219,9 @@ func spr(ctx: Gfx, c: String, an: String, f: float, x: float, y: float, flip: bo
 	var m: Dictionary = MAN[c]
 	var a: Array = m.an.get(an, m.an.idle)
 	var n: int = a[1]
+	if F12.has(c, an) and not o.has("row0"):
+		F12.spr(ctx, c, F12.frame(c, an, f, n, bt() if snd.cur != null else .5), m, x, y, flip, o)
+		return
 	var fi := clampi(int(floor(f)), 0, n - 1)
 	ctx.use(o.get("mat"))
 	ctx.save()

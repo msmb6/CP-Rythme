@@ -34,12 +34,14 @@ func _setup() -> void:
 	if sget("full", false) and not OS.get_cmdline_user_args().has("bot"):
 		set_full.call_deferred(true)
 	for f in DirAccess.get_files_at("res://art"):
-		if f.ends_with(".png"):
+		if f.ends_with(".png") and not F12.T.has(f.get_basename()): # 적은 새 그림만 부른다(sprites_auto/적_12원칙)
 			I[f.get_basename()] = load("res://art/" + f)
 	if I.is_empty():
 		for f in ResourceLoader.list_directory("res://art"):
-			if f.ends_with(".png"):
+			if f.ends_with(".png") and not F12.T.has(f.get_basename()):
 				I[f.get_basename()] = load("res://art/" + f)
+	for n in F12.T:
+		I[n] = I["foe12_" + n]
 	font = load("res://font/Galmuri.ttf")
 	# Galmuri는 게임에서 쓰는 글자만 담긴 작은 파일이다. 없는 글자는 시스템 글꼴로 그린다
 	var sysf := SystemFont.new()
@@ -638,7 +640,7 @@ func fin_step(dt: float) -> void:
 		cut = {"im": "cut1", "t": vt, "T": bt() * 3, "c": "#fff3cf", "name": FIN_NAME}
 	if ft >= FIN_CUT + bt() * 4 and not fin.fell: # 참격 네 박 뒤에 쓰러지기 시작(예전 1.80초)
 		fin.fell = true
-		falls.append({"k": fin.k, "x": fin.x, "y": fin.y, "t": 0.0, "dust": 0.0, "F": FIN_FALL_F, "E": FIN_FALL_END})
+		falls.append({"k": fin.k, "x": fin.x, "y": fin.y, "t": 0.0, "dust": 0.0, "F": bt() * 4 / (MAN[fin.k].an.death[1] - 1), "E": FIN_FALL_END}) # 반 박에 한 장씩 천천히
 	if fin.fell and falls.is_empty(): # 적이 사라진 뒤 수묵 화면이 풀린다
 		if not fin.has("out"):
 			say("+%s" % num(fin.bonus), "#ffe27a")
@@ -1165,6 +1167,7 @@ func actors(dt: float, t: float) -> void:
 			var k := cl((t - f.born) / (f.arrive - f.born))
 			if k < 1:
 				x = tx + (1 - ez(k)) * 320
+				f.arrT = vt # 달려와 멈추는 때(sprites_auto/적_12원칙)
 			else:
 				x = tx if x == null else x + (tx - x) * minf(1, dt * 9)
 			if g.u != null and g.u.kind == "W" and t < g.u.fin + b * 2.5:
@@ -1177,6 +1180,8 @@ func actors(dt: float, t: float) -> void:
 				f.ly = f.get("ly", 0.0) + f.get("lv", 0.0) * dt
 				f.lv = f.get("lv", 0.0) + 620 * dt
 				if f.ly >= 0:
+					if f.lv > 150:
+						f.landT = vt # 땅에 닿은 때(sprites_auto/적_12원칙)
 					f.ly = 0.0
 					f.lv = 0.0
 			var since: float = vt - f.get("hx", -9.0)
@@ -1192,7 +1197,7 @@ func actors(dt: float, t: float) -> void:
 					break
 			if nx == null:
 				for s in g.strikes:
-					if is_same(s.foe, f) and (s.done == "hit" or s.done == "parry") and t - s.T < .25:
+					if is_same(s.foe, f) and (s.done == "hit" or s.done == "parry") and t - s.T < b: # 친 뒤 한 박 동안 자세를 되돌린다
 						nx = s
 						break
 			var pv = null # 연달아 칠 때 방금 친 공격의 휘두르는 장을 잠깐 보이고 다음 준비로 넘어간다. 두 가지 공격이 있으면 번갈아(sprites_auto/고침)
@@ -1201,7 +1206,7 @@ func actors(dt: float, t: float) -> void:
 				if is_same(s.foe, f) and (s.done == "hit" or s.done == "parry") and t - s.T < .3:
 					pv = s
 			if pv != null and nx != null and nx.done == null:
-				held = t - pv.T < minf(.25, (nx.T - pv.T) * .5)
+				held = t - pv.T < minf(.25, (nx.T - pv.T) * (1.0 / 3 if nx.T - pv.T < b * .8 else .5)) # 반 박 사이로 연달아 칠 때는 침·치켜듦·던짐을 1/6박씩
 				if held:
 					nx = pv
 				elif f.get("pvT", -1.0) != pv.T:
@@ -1219,12 +1224,11 @@ func actors(dt: float, t: float) -> void:
 			var an2 := A if man.an.has(A) else "atk"
 			if man.an.has("atkb") and not f.guard: # 방패가 부서진 뒤
 				an2 = "atkb"
-			var n: int = man.an[an2][1]
 			var hf: float = {"spear": 3, "ronin": 2 if an2 == "atk2" else 4, "goblin": 6, "eye": 6, "skull": 6, "shroom": 6, "king": 2, "sorcerer": 4}[f.k]
 			if g.break_until > t and boss:
-				fan = "hit"
-				ffr = 1
-			elif nx != null:
+				fan = "stun"
+				ffr = t / b / 4
+			elif nx != null and not (nx.done != null and t - nx.T > b / 6 - .004 and since < t - nx.T + .06): # 치고 나서 맞았으면(쳐내기에 되맞은 것도) 1/6박 뒤부터 맞은 동작으로
 				var d: float = nx.T - t
 				fan = an2
 				if d > 0:
@@ -1232,14 +1236,23 @@ func actors(dt: float, t: float) -> void:
 					ffr = p * hf * .98
 					dx = p * 8 if p < .8 else 8 - (p - .8) / .2 * 34
 				else:
-					ffr = hf + minf(n - hf - 1, -d * 14)
+					ffr = hf - d * 14
 					dx = -26 * maxf(0, 1 + d * 4)
 				if d < -.2 and not held:
 					f.alt2 = randf() < .5
 			elif k < 1:
-				fan = "run"
+				fan = "grun" if f.guard else "run" # 방패를 든 적은 방패를 앞세우고 달려온다
 				ffr = fmod(t / b * 4, man.an.run[1])
-			elif since < .14 and not (f.guard and man.an.has("guard")): # 막고 있으면 방패를 든 채
+			elif f.get("ly", 0.0) < -8 and not f.guard: # 바람에 떠오를 때는 젖혀진 장, 떨어질 때는 배를 접은 장(예전에는 선 자세로 떠 있었다)
+				fan = "hit"
+				ffr = 0.0 if f.get("lv", 0.0) <= 0 else b * 14 * .4
+			elif vt - f.get("landT", -9.0) < b / 3 and f.get("hx", -9.0) < f.landT and not f.guard: # 땅에 닿으면 1/3박 동안 무릎을 굽힌다
+				fan = "stop"
+				ffr = 0.0
+			elif vt - f.get("arrT", -9.0) < b / 3 and since >= b and not f.guard: # 달려와 멈추는 1/3박(그 사이에 맞으면 맞은 동작)
+				fan = "stop"
+				ffr = 0.0
+			elif since < b and not (f.guard and man.an.has("guard")): # 막고 있으면 방패를 든 채
 				fan = "hit"
 				ffr = since * 14
 			elif f.guard:
@@ -1257,7 +1270,7 @@ func actors(dt: float, t: float) -> void:
 			w.use(null)
 			w.begin_path()
 			# 발밑 그림자: 적 v15는 때릴 때 두 발을 크게 벌려, 그때는 그림자를 넓힌다(여왕 치마는 서 있을 때도 넓다) — 스프라이트 대화 v15 README의 한 줄
-			w.ellipse(x + dx, GY + 2, {"king": 24, "sorcerer": 24}.get(f.k, 13) + (9 if fan.begins_with("atk") and ffr >= hf - 1 else 0), 3, 0, 0, 7)
+			w.ellipse(x + dx, GY + 2, {"king": 24, "sorcerer": 24}.get(f.k, 13) + (9 if fan.begins_with("atk") and ffr >= hf - 1 and ffr < hf + 4 else 0), 3, 0, 0, 7)
 			w.fill(Color(0, 0, 0, .35))
 			for q in range(2):
 				spr(w, f.k, fan, ffr, x + dx + (1 if q else -1), y, true, tinted(f.k, KC[f.weak], .7 if boss else .4, sy))
@@ -1504,13 +1517,13 @@ func actors(dt: float, t: float) -> void:
 		w.begin_path()
 		w.ellipse(stand.x, GY + 2, 24, 3, 0, 0, 7)
 		w.fill(Color(0, 0, 0, .35))
-		spr(w, stand.k, "hit", 0, stand.x, stand.y, true, {"mat": DISSOLVE, "col": Color(1, 1, 1, 1)})
+		var cutt: bool = not fin.is_empty() and fin.t >= FIN_CUT # 베인 줄도 모르고 서 있다가 천천히 쓰러진다
+		spr(w, stand.k, "death" if cutt else "stun", 0.0 if cutt else t / b / 4, stand.x, stand.y, true, {"mat": DISSOLVE, "col": Color(1, 1, 1, 1)})
 		w.use(null)
 	# 베인 적: 반으로 갈라져 떨어진다
 	for s in slices:
 		var m: Dictionary = MAN[s.k]
 		var k: float = s.t
-		var ha: Array = m.an.hit
 		w.use(DYE)
 		for h in range(2):
 			w.save()
@@ -1524,8 +1537,8 @@ func actors(dt: float, t: float) -> void:
 				w.rotate(k * .7 * (.4 if s.boss else 1.0))
 			var y0: float = s.kk * 80
 			var poly := PackedVector2Array([Vector2(-120, -y0), Vector2(120, y0), Vector2(120, 200), Vector2(-120, 200)]) if h else PackedVector2Array([Vector2(-120, -y0), Vector2(120, y0), Vector2(120, -200), Vector2(-120, -200)])
-			# 시트 칸은 sw·sh(새 적 시트는 게임 픽셀의 2배 밀도). w·h로 읽으면 엉뚱한 부분이 두 배 크기로 나왔다
-			w.image_clip(I[s.k], poly, Rect2(-s.cx, -s.cy, m.w, m.h), Rect2(0, ha[0] * m.get("sh", m.h), m.get("sw", m.w), m.get("sh", m.h)), Gfx.C(KC[s.weak]), true)
+			var q12: Array = F12.T[s.k].hit[0] # 새 적 시트의 '젖혀짐' 장(점 단위, 게임 자리로는 반)
+			w.image_clip(I[s.k], poly, Rect2(-(q12[4] + q12[2]) * .5, (m.top + q12[5]) * .5, q12[2] * .5, q12[3] * .5), Rect2(q12[0], q12[1], q12[2], q12[3]), Gfx.C(KC[s.weak]), true)
 			w.restore()
 		w.use(null)
 	for s in slashes:
