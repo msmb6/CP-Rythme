@@ -1505,9 +1505,7 @@ func _draw_frame(dt: float, t: float) -> void:
 			text("북소리에 맞춰 아무 키나 16번 누르세요", 240, 108, "#d9d2e6", 1, "center")
 			for i in range(16):
 				box(152 + i * 11, 124, 8, 8, "#ffe27a" if i < calib.size() else "#332a48")
-			X.begin_path()
-			X.arc(240 * S, 170 * S, (14 + b * 8) * S, 0, 7)
-			X.stroke("#fff3cf", 2 * S)
+			ring(240, 170, 14 + b * 8, Gfx.C("#fff3cf")) # 도트 고리(sprites_auto/도트고리)
 			text("눈을 감고 귀로만 맞추면 더 정확해요", 240, 214, "#b8b0c8", .9, "center")
 			return
 		box(0, H - 78, W, 78, "rgba(4,6,14,.62)")

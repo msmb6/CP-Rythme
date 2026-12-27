@@ -567,6 +567,16 @@ func digits(s: String, x: float, y: float, c, r: int, mid: bool, z := 1.0) -> vo
 func ux(x: float) -> float:
 	return (x - VX) * 1.5
 
+## 줄어드는 도트 고리(sprites_auto/도트고리). 반지름마다 찍어 둔 그림 가운데 가장 가까운 것을 쓴다. 점 하나가 .75단위
+const RINGS := {13: [216, 428], 14: [185, 428], 15: [152, 428], 16: [117, 428], 17: [80, 428], 18: [41, 428], 19: [0, 428], 20: [960, 353], 21: [915, 353], 22: [868, 353], 23: [819, 353], 24: [768, 353], 25: [715, 353], 26: [660, 353], 27: [603, 353], 28: [544, 353], 29: [483, 353], 30: [420, 353], 31: [355, 353], 32: [288, 353], 33: [219, 353], 34: [148, 353], 35: [75, 353], 36: [0, 353], 37: [880, 256], 38: [801, 256], 39: [720, 256], 40: [637, 256], 41: [552, 256], 42: [465, 256], 43: [376, 256], 44: [285, 256], 45: [192, 256], 46: [97, 256], 47: [0, 256], 48: [864, 141], 49: [763, 141], 50: [660, 141], 51: [555, 141], 52: [448, 141], 53: [339, 141], 54: [228, 141], 55: [115, 141], 56: [0, 141], 57: [905, 0], 58: [786, 0], 59: [665, 0], 61: [540, 0], 63: [411, 0], 65: [278, 0], 67: [141, 0], 69: [0, 0]}
+func ring(x: float, y: float, r: float, c: Color) -> void:
+	var n := clampi(roundi(r / .75), 13, 69)
+	if n > 59:
+		n = n | 1
+	var at: Array = RINGS[n]
+	var d := n * 2 + 3
+	X.image(I["ring"], at[0], at[1], d, d, roundf((x - d * .375) / .75) * .75 * S, roundf((y - d * .375) / .75) * .75 * S, d * .75 * S, d * .75 * S, c)
+
 func uy(y: float) -> float:
 	return (y - VY) * 1.5
 
@@ -638,9 +648,7 @@ func hud(t: float) -> void:
 		var q := cl((s.T - t) / (bt() * 1.5))
 		var x := ux(s.foe.px)
 		var y := uy(s.foe.py - MAN[s.foe.k].top * .55)
-		X.begin_path()
-		X.arc(x * S, y * S, (10 + q * 34) * S, 0, 7)
-		X.stroke(Gfx.rgba(255, 60, 80, 1 - q * .6), 2 * S)
+		ring(x, y, 10 + q * 34, Gfx.rgba(255, 60, 80, 1 - q * .6))
 	for n in nums:
 		X.alpha = cl(2 - n.t * 3)
 		digits(str(n.s), ux(n.x), uy(n.y) - ez(n.t * 2) * 14, n.c, 2 if n.wk else 1 if n.big else 0, true)
@@ -713,9 +721,7 @@ func qte_ui(t: float) -> void:
 	var x0 := 240.0 - (QTE_N - 1) * 17
 	if qte.i < QTE_N: # 지금 칠 키의 줄어드는 고리는 글자·키보다 먼저(밑에) 그린다 — 큰 고리가 제목 글자를 가리지 않게
 		var d: float = (qte.b0 + qte.i) * b - (t - cal)
-		X.begin_path()
-		X.arc((x0 + qte.i * 34) * S, 86 * S, (13 + maxf(0, d) / b * 16) * S, 0, 7)
-		X.stroke("#fff3cf", 1.5 * S)
+		ring(x0 + qte.i * 34, 86, 13 + maxf(0, d) / b * 16, Gfx.C("#fff3cf"))
 	if not ink_name("발도", 240, 49, "#f4ecd8"):
 		text("발도", 240, 44, "#f4ecd8", 2.0, "center")
 	text("박자에 맞춰 차례로", 240, 60, "#d9d2e6", .9, "center")
