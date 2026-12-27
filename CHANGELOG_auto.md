@@ -219,3 +219,4 @@
 | 178 | 250 | main.gd: 쉼표 중 ArrowLeft·ArrowRight로 cal ±5ms(±200ms 안, sset cal), 쉼표 화면 V 줄에 '← → 박자 +Nms'와 안내 한 줄. font/Galmuri.ttf: ← 쇠 두 글자(같은 Galmuri11 Bold 판, tools/add_glyphs.py). testbot.gd: pausev에 PAUSECAL | scripts/main.gd, font/Galmuri.ttf, tests/testbot.gd, tests/golden/e_title.png, docs/점검10/250_쉼표_박자보정.jpg, docs/점검10/250_글쇠_글꼴_전후.png | dfabdfc | `git revert dfabdfc` |
 | 179 | 251 | main.gd: 처음 화면 G에서 tipT 기록, 2.5초 동안 시작 글 대신 설명. ui.gd: tipT 변수. font/Galmuri.ttf: '줘'. testbot.gd: gtip 선택지(GTIPOK) | scripts/main.gd, scripts/ui.gd, font/Galmuri.ttf, tests/testbot.gd, docs/점검10/251_처음화면_G설명.jpg | 5b4e76c | `git revert 5b4e76c` |
 | 180 | 254 | sound.gd level(): 맨 위 층 크기 .6/.33 × TOP_TRIM(mist .8, shrine .85). 다시 키우려면 그 한 줄의 .6/.33을 바꾸면 됨 | scripts/sound.gd | fc5556f | `git revert fc5556f` |
+| 181 | 236 | 파일 전달만(코드 바꾼 것 없음) | - | 4d3821f | `git revert 4d3821f` |
