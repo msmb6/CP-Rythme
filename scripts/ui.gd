@@ -675,6 +675,10 @@ func upgrade() -> void:
 		X.alpha = a
 		var lift := (3 + p * 2) if on else 0.0
 		box(x, y - lift, 140, 152, "#241936" if on else "#130f20")
+		const CARD_ART := ["leech", "metro", "riposte", "encore", "cresc", "offbeat", "downbeat", "variety", "refrain", "reson", "light", "heavy", "finale", "vigor", "ilseom", "crescent", "frost", "ember", "spark", "triple", "whirl", "gale", "icicle", "breath", "wall", "firework", "inferno", "chain", "draw", "twin", "glacier", "phoenix", "thunder", "storm", "petals", "typhoon", "snow", "dragon", "raiju", "requiem"] # 카드 그림(sprites_auto/카드그림)
+		var ca: int = CARD_ART.find(o.id)
+		if ca >= 0:
+			X.image(I["card_art"], (ca % 4) * 184, int(ca / 4.0) * 68, 184, 68, (x + 1) * S, (y - lift + 100) * S, 138 * S, 51 * S)
 		frame(x, y - lift, 140, 152, c if on else "#3c3350", 1.6 if on else 1.0)
 		var lab: String = {"song": "새 악구", "up": "악구 강화", "boon": "비결"}[o.k]
 		if o.k != "boon" and not s.has("rare") and Core.ELEM.has(s.keys[0]):
