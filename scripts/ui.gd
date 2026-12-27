@@ -252,6 +252,8 @@ func keycap(k: String, x: float, y: float, s := 1.0, a := 1.0, fil := 1) -> void
 	box(x - r, y - r, r * 2, r * 2, "#0b0a14")
 	if fil:
 		box(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2, KC[k])
+		box(x - r + 1, y - r + 1, r * 2 - 2, .75, Gfx.C(KC[k]).lightened(.5)) # 건반 모서리: 위는 밝게 아래는 어둡게
+		box(x - r + 1, y + r - 2.5, r * 2 - 2, 1.5, Gfx.C(KC[k]).darkened(.35))
 	else:
 		frame(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2, KC[k])
 	text(k, x + .2, y + 4.2 * s, "#14101f" if fil else KC[k], s * .92, "center", null)
@@ -356,6 +358,8 @@ func lane(t: float) -> void:
 	box(0, LY - 14, W, 28, "rgba(7,5,16,.86)")
 	box(0, LY - 14, W, .7, "rgba(255,235,190,.35)")
 	box(0, LY + 13.5, W, .7, "rgba(255,235,190,.35)")
+	for q in range(-2, 3): # 옅은 오선
+		box(0, LY + q * 4.5 - .3, W, .75, "rgba(255,235,190,.07)")
 	var xs := func(q: float) -> float: return LX + (q - t) / b * PB
 	var i0 := int(floor((t - b * 2) / b))
 	var i := i0
@@ -401,7 +405,7 @@ func lane(t: float) -> void:
 		box(x - .5, D - 9, 1, 2.5, "#fff")
 		box(x - .5, D + 6.5, 1, 2.5, "#fff")
 	box(LX - 15, D - 9, 30, 18, Color(1, 1, 1, .85) if ok else Gfx.rgba(255, 90, 110, .12 + pl * .22))
-	frame(LX - 15, D - 9, 30, 18, "#ffd0d6", 1.5)
+	X.image(I["lane_ring"], 120, 8, 40, 24, (LX - 15) * S, (D - 9) * S, 30 * S, 18 * S)
 	var P = g.phrase
 	var put := {}
 	var add := func(id: String, t0: float, n: int, a: float) -> void:
@@ -436,7 +440,7 @@ func lane(t: float) -> void:
 	X.begin_path()
 	X.arc(LX * S, LY * S, rr * S, 0, 7)
 	X.fill(Color(1, 240 / 255.0, 200 / 255.0, pl * .35))
-	X.stroke("#fff3cf", 1.6 * S)
+	X.image(I["lane_ring"], (2 if pl > .6 else 1 if pl > .2 else 0) * 40, 0, 40, 40, (LX - 15) * S, (LY - 15) * S, 30 * S, 30 * S) # 판정 고리(sprites_auto/악보줄)
 	for h in hits:
 		var a: float = 1 - (vt - h.t) / 2
 		if a > 0:
