@@ -249,3 +249,4 @@
 | 208 | 281 | main.gd whiff 이벤트(seen.wl·wh), ui.gd hint_pick()과 안내 글. 규칙(core.gd)은 그대로 | scripts/main.gd, scripts/ui.gd, tests/testbot.gd | 2fb5db6 | `git revert 2fb5db6` |
 | 209 | 282 | 꾸러미의 바꾸기 스크립트를 그대로 돌림(272에 든 앞 판을 알아보고 나머지만 더함). 웹판 시험 web_bot.sh가 git 없는 폴더에서도 돌게 고침 | scripts/ui.gd, scripts/main.gd, tests/web_bot.sh | 1dfbc07 | `git revert 1dfbc07` |
 | 210 | 283 | 꾸러미의 바꾸기 스크립트를 그대로 돌림(main.gd 두 곳과 그림 하나) | scripts/main.gd, art/ink_moon.png | b9b5458 | `git revert b9b5458` |
+| 211 | 280 | 게임 코드 변경 없음 | TODO.md | 687b2c2 | `git revert 687b2c2` |
