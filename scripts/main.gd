@@ -126,6 +126,41 @@ func start_stage(i: int) -> void:
 func say(s: String, c := "#fff") -> void:
 	fmsg = {"s": s, "c": c, "t": vt}
 
+## 피해 숫자 하나가 차지하는 폭과 높이(세계 단위). 약점 숫자는 위에 '약점' 글이 붙는다
+func num_box(n: Dictionary) -> Vector2:
+	var r: int = 2 if n.wk else 1 if n.big else 0
+	return Vector2(maxf([4.5, 5.5, 7.0][r] * str(n.s).length() + 2, 15.0 if n.wk else 0.0), [6.5, 9.0, 17.0][r])
+
+## 피해 숫자 자리(sprites_auto/글자자리): 아직 떠 있는 숫자, 첫 스테이지의 약점 글쇠와 겹치지 않는 가장 가까운 빈자리로 옮긴다
+const NUM_AT := [[0, 0], [0, -9], [13, 0], [-13, 0], [13, -9], [-13, -9], [0, 9], [13, 9], [-13, 9], [0, -18], [26, 0], [-26, 0], [13, -18], [-13, -18], [26, -9], [-26, -9], [26, 9], [-26, 9], [39, 0], [-39, 0], [39, -9], [-39, -9]]
+func place_num(n: Dictionary) -> void:
+	var b := num_box(n)
+	var ult: bool = g.u != null and g.u.kind != null
+	# 다 떠오른 뒤의 윗변이 위쪽 글(필살기 설명 줄, 안내 글, 오른쪽 위 악보)에 닿지 않게
+	var top := VY + ((92.0 if g.foes.any(func(f): return f.d.has("boss")) else 82.0) if ult else 76.0) / 1.5 + 14 / 1.5 + b.y
+	var top_r := top if ult else VY + 104 / 1.5 + 14 / 1.5 + b.y
+	n.y = maxf(n.y, top_r if n.x + b.x / 2 > 246 else top)
+	var keys: Array = g.alive().filter(func(f): return f.has("px")) if g.stage == 0 and g.u == null else []
+	for o in NUM_AT:
+		var x: float = n.x + o[0]
+		var y: float = n.y + o[1]
+		if y < (top_r if x + b.x / 2 > 246 else top):
+			continue
+		if nums.any(func(p):
+			if p.t > .5:
+				return false
+			var q := num_box(p)
+			var d: float = y - p.y # 늦게 뜬 숫자는 잠깐 더 아래에서 따라 올라온다
+			return absf(x - p.x) < (b.x + q.x) / 2 and d < b.y and d + ez(p.t * 2) * 14 / 1.5 > -q.y):
+			continue
+		if keys.any(func(f):
+			var k: float = f.py - MAN[f.k].top
+			return absf(x - f.px) < (b.x + 11) / 2 and y - b.y - 14 / 1.5 < k - 7 and y > k - 18):
+			continue
+		n.x = x
+		n.y = y
+		return
+
 func handle() -> void:
 	for e in g.drain():
 		match e.type:
@@ -198,6 +233,7 @@ func handle() -> void:
 				var big: bool = e.src == "fin"
 				var c = KC[e.el] if e.weak else "#ffe27a" if e.src == "parry" else "#ff9b4a" if e.src == "burn" else "#fff" if big else "#cfd3e6"
 				nums.append({"x": x, "y": GY - MAN[e.f.k].top - 6 - (26 if e.f.d.has("air") else 0) + rnd(-5, 5), "s": maxi(1, int(jr(e.d))), "t": 0.0, "c": c, "big": big or e.weak, "wk": e.weak and big})
+				place_num(nums.back()) # 겹치지 않는 자리로(sprites_auto/글자자리)
 				if e.weak and big and vt - seen.get("wk", 0.0) > .3:
 					seen.wk = vt
 					snd.weak(e.t)

@@ -488,10 +488,12 @@ func lane(t: float) -> void:
 		if x < -16 or x > W + 16:
 			continue
 		if s.done == "cancel":
-			var k: float = vt - s.get("cx", vt)
-			if k < .3:
+			if not s.has("cx"): # 때가 적히지 않은 것(보스가 자세를 바꿀 때)은 회색 네모가 사라지지 않고 줄 끝까지 흘러갔다
+				s.cx = vt
+			var k: float = vt - s.cx
+			if k < .3 and x > LX + 14: # 취소된 공격: 그 무기 그림이 잿빛으로 떠오르며 사라진다. 지나간 것은 왼쪽 글자를 덮으므로 그리지 않는다(sprites_auto/글자자리)
 				X.alpha = 1 - k / .3
-				box(x - 8, D - 5 - k * 20, 16, 9, "#7a7488")
+				X.image(I["ic_atk"], ["spear", "ronin", "goblin", "eye", "skull", "shroom", "king", "sorcerer"].find(s.foe.k) * 13, 0, 13, 13, x * S - 9.75, (D - roundf(k * 20 / .75) * .75) * S - 9.75, 19.5, 19.5, Gfx.C("#a29cb0"))
 				X.alpha = 1
 			continue
 		if s.done != null:
@@ -561,7 +563,7 @@ func lane(t: float) -> void:
 			if text_log != null and X.alpha > .3:
 				text_log.append([m[0], Rect2((LX - 47 - [32, 24, 19][ji]) * S, jy * S, [64, 48, 38][ji] * S, 15 * S), 1.0])
 		if ["great", "good", "off"].has(judge.g):
-			text("빠름" if judge.dt < 0 else "느림", LX - 102, LY + 4, "#cfc8dc", .7, "left")
+			text("빠름" if judge.dt < 0 else "느림", LX - 104, LY + 4.5, "#7cc4ff" if judge.dt < 0 else "#ffa860", .86, "left") # 색으로도 가른다(sprites_auto/글자자리)
 		X.alpha = 1
 
 ## 숫자 그림(sprites_auto/작은표시). r: 0 작음, 1 보통, 2 큼. y 는 글자 아랫선. 테두리를 모두 깐 뒤 글자를 얹는다
@@ -607,7 +609,7 @@ func hud(t: float) -> void:
 	for q in [18, 40, 65, 90]:
 		box(9 + q * 1.1, 20, 1, 6, "#0b0a14")
 	if nm != "":
-		text(nm, 124, 27, gc, .86)
+		text(nm, 124, 27, gc, .86 if L < 4 else .76) # 네 글자는 보스 막대 테에 닿아 조금 작게(sprites_auto/글자자리)
 	var full: bool = g.ult >= 100
 	var p := .5 + .5 * sin(vt * 9) if full else 0.0
 	box(8, 31, 112, 8, "#0b0a14")
@@ -691,8 +693,8 @@ func hud(t: float) -> void:
 		X.alpha = cl(3 - q * 3)
 		var big = fmsg.get("big")
 		var z := 2 + maxf(0, 1 - q * 8) * .8 if big else 1.15
-		if not ink_name(fmsg.s, 118 if big else 196, 101.5 if big else 116, fmsg.c, "center", "#0b0a14", snappedf(minf(z / 2, 1.25), .25) if big else 1.0, 2.0 if big else 1.15):
-			text(fmsg.s, 118 if big else 196, 96 if big else 112, fmsg.c, z, "center")
+		if not ink_name(fmsg.s, 118, 101.5 if big else 116, fmsg.c, "center", "#0b0a14", snappedf(minf(z / 2, 1.25), .25) if big else 1.0, 2.0 if big else 1.15):
+			text(fmsg.s, 118, 96 if big else 112, fmsg.c, z, "center") # 알림 글도 쿠노이치 머리 위에(sprites_auto/글자자리)
 		if big and fmsg.get("fl"):
 			text("완벽한 악구", 118, 110, "#ffe27a", .9, "center") # 쿠노이치 머리 위(sprites_auto/이름붓글씨 나)
 		X.alpha = 1
