@@ -245,3 +245,4 @@
 | 204 | 276 | main.gd result_click(), pointer() 끝. 277의 손 모양·화살표 숨김 코드(hot()·cursor_step(), book.gd hot())도 이 커밋에 함께 | scripts/main.gd, scripts/book.gd, tests/testbot.gd | 39555db | `git revert 39555db` |
 | 205 | 277 | 코드는 276 커밋에 함께(main.gd hot()·cursor_step()·pause_hit()) | scripts/main.gd, scripts/book.gd | ead3ee7 | `git revert ead3ee7` |
 | 206 | 278 | export_presets.cfg 두 설정의 exclude_filter에 옛 적 시트 여덟 장과 ult_reeds.png. 271(사이 장)을 되돌리면 이 줄도 함께 되돌려야 함(README에 적음) | export_presets.cfg, README.md | 2797a2d | `git revert 2797a2d` |
+| 207 | 279 | ui.gd sheet(): 남는 줄 자리를 먼저 세고, 옅어지는 줄이 닿으면 지움. testbot.gd novice의 결과 줄. test_all.sh·bat | scripts/ui.gd, tests/testbot.gd, tools/test_all.sh, tools/test_all.bat | 0c8daca | `git revert 0c8daca` |
