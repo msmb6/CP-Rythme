@@ -877,6 +877,8 @@ func upgrade() -> void:
 		frame(380, 243, 92, 19, "#ff5b6b" if g.dare else "#3c3350")
 		X.image(I["ic_dare"], 14 if g.dare else 0, 0, 14, 14, 385 * S, 247.25 * S, 10.5 * S, 10.5 * S)
 		text("W 달의 시험", 433, 256, "#ff8fa3" if g.dare else "#9b93ad", .9, "center")
+		if not g.dare: # 켜기 전에도 무엇인지 알 수 있게 칸 위에 한 줄(TODO 245). 켜면 가운데 줄에 자세히 나온다
+			text("적이 세지고 강화 2번", 426, 239, "#b8b0c8", .72, "center")
 	if g.dare:
 		text("적이 더 강하고 자주 공격합니다. 깨면 강화 두 번", 240, 232, "#ff8fa3", .86, "center")
 	var ty: Array = []
