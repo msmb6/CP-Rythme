@@ -1211,11 +1211,14 @@ func actors(dt: float, t: float) -> void:
 		w.stroke("#9dffb0", 1)
 		w.alpha = 1
 	if not hid:
-		if g != null and g.level() >= 4:
-			spr(w, "hero", an, fr, hx, hy - 1, fl, tinted("hero", "#ffcf5e", .8, 1.05))
-		if g != null and g.phrase != null and g.phrase.el != null:
-			for q in [-1, 1]:
-				spr(w, "hero", an, fr, hx + q, hy, fl, tinted("hero", KC[g.phrase.el], .7))
+		if g != null and fin.is_empty(): # 테두리 빛(sprites_auto/쿠노이치_달빛테): 달 쪽 가장자리에만 점 하나. 어두운 곳에서 머리와 치마가 묻히지 않게. 발도 장면(먹 화면)에서는 끈다
+			if U == null:
+				hero_rim([[-.5 if fl else .5, -.5]], an, fr, hx, hy, fl, ["#8fd0c8", "#b8d0c4", "#a8c4ff", "#ffb27a", "#b4b0ff", "#d09cff"][clampi(g.stage, 0, 5)], .75)
+			var ph: bool = g.phrase != null and g.phrase.el != null
+			if g.level() >= 4: # 조율 4: 늘려 깔던 금빛을 고른 점 하나로. 악구 색이 함께 있으면 그 바깥 한 점
+				hero_rim([[-1, 0], [1, 0], [0, -1], [-.5, -.5], [.5, -.5]] if ph else [[-.5, 0], [.5, 0], [0, -.5]], an, fr, hx, hy, fl, "#ffcf5e", .9)
+			if ph:
+				hero_rim([[-.5, 0], [.5, 0], [0, -.5]], an, fr, hx, hy, fl, KC[g.phrase.el], .9)
 		if an.begins_with("atk"):
 			var el = hero.el
 			if g != null and g.u != null and g.u.kind != null:
@@ -1650,3 +1653,11 @@ func space_cut(wt: Texture2D, ra: float) -> void:
 			X.image(I.hero, 0, int(MAN.hero.an.turn[0]) * 204, 306, 204, hp.x, hp.y, 306 * u, 204 * u)
 	if ri >= 0:
 		X.image(I.iai_cut, RIFT_IMG[ri] * 640, 0, 640, 360, 0, 0, W * S, H * S)
+
+## 몸 그림을 점 하나씩 어긋나게 한 색으로 깔아 가장자리만 보이게 한다. spr 이 자리를 한 칸 단위로 맞추므로 점 하나(.5)는 바깥에서 옮긴다
+func hero_rim(ds: Array, an: String, fr: float, hx: float, hy: float, fl: bool, c, a: float) -> void:
+	for d in ds:
+		w.save()
+		w.translate(d[0], d[1])
+		spr(w, "hero", an, fr, hx, hy, fl, {"img": I.hero_b, "mat": TINT, "col": Gfx.C(c), "a": a})
+		w.restore()
