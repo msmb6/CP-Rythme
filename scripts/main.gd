@@ -141,7 +141,12 @@ func place_num(n: Dictionary) -> void:
 	var ult: bool = g.u != null and g.u.kind != null
 	# 다 떠오른 뒤의 윗변이 위쪽 글(필살기 설명 줄, 안내 글, 오른쪽 위 악보)에 닿지 않게
 	var top := VY + ((92.0 if g.foes.any(func(f): return f.d.has("boss")) else 82.0) if ult else 76.0) / 1.5 + 14 / 1.5 + b.y
-	var top_r := top if ult else VY + 104 / 1.5 + 14 / 1.5 + b.y
+	var rows := ["W", "A", "S", "D", "J", "K"].filter(func(k): return g.songs.any(func(id): return Core.SONGS[id].keys[0] == k)).size()
+	var top_r := top if ult else VY + (9.0 + 19 * rows) / 1.5 + 14 / 1.5 + b.y # 악보가 여섯 줄이면 그 아래에서(sprites_auto/띠자리)
+	if cut != null and (vt - cut.t) / cut.T < .85: # 컷인 그림을 덮지 않게 띠 아래에서(sprites_auto/컷인자리)
+		var lo := VY + ((112.0 if not cut.get("boss") else 151.0) + 14) / 1.5 + b.y
+		top = maxf(top, lo)
+		top_r = maxf(top_r, lo)
 	n.y = maxf(n.y, top_r if n.x + b.x / 2 > 246 else top)
 	var keys: Array = g.alive().filter(func(f): return f.has("px")) if (g.stage == 0 or keyAll) and g.u == null else [] # keyAll: 246
 	for o in NUM_AT:
@@ -150,7 +155,7 @@ func place_num(n: Dictionary) -> void:
 		if y < (top_r if x + b.x / 2 > 246 else top):
 			continue
 		if nums.any(func(p):
-			if p.t > .5:
+			if p.t > .5 or is_same(p, n): # 저 자신은 빼고(sprites_auto/컷인자리)
 				return false
 			var q := num_box(p)
 			var d: float = y - p.y # 늦게 뜬 숫자는 잠깐 더 아래에서 따라 올라온다
@@ -293,7 +298,7 @@ func handle() -> void:
 					nums.pop_front()
 			"ult":
 				snd.ult_in()
-				cut = {"im": "cut%d" % (1 + randi() % 4), "t": vt, "T": bt() * .8, "c": "#ffe27a", "name": "필살"}
+				cut = {"im": "cut%d" % (1 + randi() % 4), "t": vt, "T": bt() * .8, "c": "#ffe27a", "name": "필살", "low": 1}
 				trauma = .5
 				flash = .4
 				slashes = []
@@ -1595,6 +1600,11 @@ func _frame(delta: float) -> void:
 		else:
 			n.t += dt
 		return n.t < .7)
+	if cut != null and not cut.has("np"): # 컷인이 막 시작됨: 같은 때 뜬 숫자도 띠 아래로(sprites_auto/컷인자리)
+		cut.np = 1
+		for n in nums:
+			if n.t < .2:
+				place_num(n)
 	X.begin()
 	w.begin()
 	if font_flush:

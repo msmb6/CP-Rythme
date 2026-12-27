@@ -441,7 +441,7 @@ func sheet_starts(x0: float, ww: float) -> void:
 			r.erase("y")
 	for k in ["W", "A", "S", "D", "J", "K"]:
 		var ids: Array = g.songs.filter(func(id): return Core.SONGS[id].keys[0] == k)
-		if ids.is_empty():
+		if ids.is_empty() or (y > 100 and banner != null and vt - banner.t < banner.T): # 여섯째 줄은 스테이지 제목 띠에 걸리므로 띠가 사라진 뒤에(sprites_auto/띠자리)
 			continue
 		var wk: bool = Core.ELEM.has(k) and g.alive().any(func(f): return f.weak == k)
 		box(x0, y, ww, rh - 1.5, "rgba(12,10,24,.78)")
@@ -614,22 +614,22 @@ func hud(t: float) -> void:
 	var L: int = g.level()
 	var nm: String = ["", "흥", "가락", "신명", "무아지경"][L]
 	var gc: String = ["#5c6f96", "#6fb7ff", "#7dea8c", "#ffb347", "#ffe27a"][L]
-	box(8, 20, 112, 6, "#0b0a14")
-	box(9, 21, 110 * g.groove / 100, 4, gc)
+	box(8, 21, 112, 6, "#0b0a14") # 가운데 줄은 위아래 줄과 4단위씩(sprites_auto/줄사이)
+	box(9, 22, 110 * g.groove / 100, 4, gc)
 	for q in [18, 40, 65, 90]:
-		box(9 + q * 1.1, 20, 1, 6, "#0b0a14")
+		box(9 + q * 1.1, 21, 1, 6, "#0b0a14")
 	if nm != "":
-		text(nm, 124, 27, gc, .86 if L < 4 else .76) # 네 글자는 보스 막대 테에 닿아 조금 작게(sprites_auto/글자자리)
+		text(nm, 124, 28, gc, .86 if L < 4 else .76) # 네 글자는 보스 막대 테에 닿아 조금 작게(sprites_auto/글자자리)
 	var full: bool = g.ult >= 100
 	var p := .5 + .5 * sin(vt * 9) if full else 0.0
 	box(8, 31, 112, 8, "#0b0a14")
 	box(9, 32, 110 * g.ult / 100, 6, ("#fff" if p > .5 else "#ffe27a") if full else "#b8872e")
-	text("L 필살!" if full else "필살", 124, 40, ("#fff" if p > .5 else "#ffe27a") if full else "#b8872e", 1.0 if full else .86)
+	text("L 필살!" if full else "필살", 124, 40.5 if full else 40.0, ("#fff" if p > .5 else "#ffe27a") if full else "#b8872e", 1.0 if full else .86)
 	# 막대마다 무엇인지 알려 주는 표시(sprites_auto/화면표시): 체력 하트 · 흥 음표(단계 색) · 필살 달
 	X.image(I["ic_hud"], 0, 0, 10, 10, .5 * S, 8.75 * S, 7.5 * S, 7.5 * S)
-	X.image(I["ic_hud"], 10, 0, 10, 10, .5 * S, 19.25 * S, 7.5 * S, 7.5 * S, Gfx.C(gc) if nm != "" else Color.WHITE)
+	X.image(I["ic_hud"], 10, 0, 10, 10, .5 * S, 20.25 * S, 7.5 * S, 7.5 * S, Gfx.C(gc) if nm != "" else Color.WHITE)
 	X.image(I["ic_hud"], 20, 0, 10, 10, .5 * S, 31.25 * S, 7.5 * S, 7.5 * S, Color(1.3, 1.3, 1.3) if p > .5 else Color.WHITE)
-	if g.combo > 4:
+	if g.combo > 4 and cut_band(30) == Vector2.ZERO: # 컷인이 지나가는 동안은 숨긴다(sprites_auto/컷인자리)
 		var pp := cl(1 - (vt - judge.t) * 6) if judge != null else 0.0
 		digits(str(g.combo), 8, 62.0 if pp <= .5 else 60.0, "#fff", 2, false) # 칠 때마다 한 번 튀어 오른다
 		text("연속", 10 + str(g.combo).length() * 11, 62, "#cfc8dc", .8)
@@ -639,10 +639,13 @@ func hud(t: float) -> void:
 			bs = f
 			break
 	for f in g.alive():
-		if f.d.has("boss") or t < f.arrive or not f.has("px"):
+		if paused or f.d.has("boss") or t < f.arrive or not f.has("px"): # 쉼표 제목 뒤로 비치지 않게(sprites_auto/줄사이)
 			continue
 		var x := ux(f.px)
 		var y := uy(f.py - MAN[f.k].top - 3) - 4
+		var cb := cut_band(x)
+		if y - 17 < cb.y and y + 5 > cb.x: # 컷인 띠에 걸리는 동안은 숨긴다(sprites_auto/컷인자리)
+			continue
 		# 적 체력 막대 도트(sprites_auto/표와막대): 방패를 든 적은 왼쪽 끝이 방패
 		var ex := roundf((x - 13.5) / .75) * .75
 		var ey := roundf((y - .9) / .75) * .75
@@ -705,13 +708,16 @@ func hud(t: float) -> void:
 		var nz := snappedf(minf(z / 2.6, 1.25), .25)
 		if not ink_name(ultN.s, 240, 64 + by + (nz - 1) * 17, ultN.c, "center", "#f4ecd8" if ultN.dark else "#0b0a14", nz):
 			text(ultN.s, 240, 58 + by, ultN.c, z, "center", "#f4ecd8" if ultN.dark else "#0b0a14")
+		if not ultN.dark: # 밝은 달 위에서도 읽히게 글 뒤를 어둡게(sprites_auto/띠자리)
+			var hw: float = font.get_string_size(("새 필살기!  " if ultN.nw else "") + ultN.how + "   %d / 11" % ultN.n, HORIZONTAL_ALIGNMENT_LEFT, -1, int(jr(12 * .95 * S))).x / S + 12
+			box(240 - hw / 2, 65.25 + by, hw, 14.25, "rgba(6,4,14,.62)")
 		text(("새 필살기!  " if ultN.nw else "") + ultN.how + "   %d / 11" % ultN.n, 240, 76 + by, "#15101c" if ultN.dark else "#ffe27a" if ultN.nw else "#d9d2e6", .95, "center", "#f4ecd8" if ultN.dark else "#0b0a14")
 	if fmsg != null and g.u == null and vt - fmsg.t < .9 and not (cut != null and fmsg.get("big")) and not qte.get("go", false) and not paused:
 		var q: float = (vt - fmsg.t) / .9
 		X.alpha = cl(3 - q * 3)
 		var big = fmsg.get("big")
 		var z := 2 + maxf(0, 1 - q * 8) * .8 if big else 1.15
-		if not ink_name(fmsg.s, 118, 101.5 if big else 116.0, fmsg.c, "center", "#0b0a14", snappedf(minf(z / 2, 1.25), .25) if big else 1.0, 2.0 if big else 1.15):
+		if not ink_name(fmsg.s, 118, 101.5 if big else clampf(cut_band(118).y + 15, 116, 150), fmsg.c, "center", "#0b0a14", snappedf(minf(z / 2, 1.25), .25) if big else 1.0, 2.0 if big else 1.15):
 			text(fmsg.s, 118, 96 if big else 112, fmsg.c, z, "center") # 알림 글도 쿠노이치 머리 위에(sprites_auto/글자자리)
 		if big and fmsg.get("fl"):
 			text("완벽한 악구", 118, 110, "#ffe27a", .9, "center") # 쿠노이치 머리 위(sprites_auto/이름붓글씨 나)
@@ -751,6 +757,8 @@ func hint_pick(t: float) -> String:
 		return ""
 	if vt - mashT < 2:
 		return "mash"
+	if fmsg != null and fmsg.get("big") and vt - fmsg.t < .9:
+		return "" # 악구 이름이 크게 뜬 동안은 안내 글을 비운다(sprites_auto/띠자리)
 	if cut == null and g.st.parry < 2 and g.st.hurt < 6 and not sget("parried", false):
 		var lead: float = bt() * 3
 		if g.strikes.any(func(s): return s.done == null and s.foe.hp > 0 and s.T - t < lead and s.T - t > -bt() * .25):
@@ -786,6 +794,25 @@ func qte_ui(t: float) -> void:
 		else:
 			keycap(k, x, 86, 1.7, .7)
 
+## 컷인 띠의 위·아래 가장자리(화면 단위, 그 x 에서). 띠가 없으면 빈 벡터(sprites_auto/컷인자리)
+func cut_band(x: float) -> Vector2:
+	if cut == null:
+		return Vector2.ZERO
+	var k: float = (vt - cut.t) / cut.T
+	var h: float = cut_yh().y * ez(k * 7) * ez((1 - k) * 6)
+	if k < 0 or k > 1 or h < 2:
+		return Vector2.ZERO
+	var y := cut_yh().x - x / W * 16.8
+	return Vector2(y - h / 2 + 14, y + h / 2 + 2.8)
+
+## 컷인 띠의 가운데 높이와 폭. 필살기를 켤 때의 것은 위쪽 "마음대로 쳐라"와 시간 막대, 글쇠에 걸리지 않게 낮고 좁다(sprites_auto/띠자리)
+func cut_yh() -> Vector2:
+	if cut.get("boss"):
+		return Vector2(110, 96)
+	if cut.get("low"):
+		return Vector2(110 if g != null and g.foes.any(func(f): return f.d.has("boss") and f.hp > 0) else 102, 56)
+	return Vector2(82, 74)
+
 func cutin() -> void:
 	if cut == null:
 		return
@@ -794,14 +821,14 @@ func cutin() -> void:
 		cut = null
 		return
 	var o := ez(k * 7) * ez((1 - k) * 6)
-	var h: float = (96.0 if cut.get("boss") else 74.0) * o
-	var y := 110.0 if cut.get("boss") else 82.0
+	var h: float = cut_yh().y * o
+	var y: float = cut_yh().x
 	if h < 2:
 		return
 	var sl := 14.0
 	var poly := PackedVector2Array([Vector2(0, (y - h / 2 + sl) * S), Vector2(W * S, (y - h / 2 - sl * .2) * S), Vector2(W * S, (y + h / 2 - sl) * S), Vector2(0, (y + h / 2 + sl * .2) * S)])
 	var im: Texture2D = I[cut.im]
-	X.image_clip(im, poly, Rect2((-20 + k * 26) * S, (y - 55) * S, W * 1.06 * S, 110 * 1.06 * S), Rect2(0, 0, im.get_width(), im.get_height()))
+	X.image_clip(im, poly, Rect2((-20 + k * 26) * S, (y - (69 if cut.get("low") else 55)) * S, W * 1.06 * S, 110 * 1.06 * S), Rect2(0, 0, im.get_width(), im.get_height()))
 	X.begin_path()
 	X.move_to(0, (y - h / 2 + sl) * S)
 	X.line_to(W * S, (y - h / 2 - sl * .2) * S)
