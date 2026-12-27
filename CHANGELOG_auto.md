@@ -193,3 +193,4 @@
 | 152 | 221 | **그림**: 처음 화면 제목을 단정한 붓글씨 도트 로고로('달'만 흰빛, 칼자국·초승달 낙관), 쉼표 화면 글자 위에 쉼표 달 | `art/logo.png`·`art/ic_pause.png`(새 파일), `scripts/main.gd`, `CREDITS.md`, `HANDOFF.md`, TODO.md | c67c3a0 | `git revert c67c3a0` |
 | 153 | 222 | **그림**: 늘 보이는 아래쪽 악보 줄을 도트로(코등이 모양 판정 고리, 둥근 쳐내기 칸, 옅은 오선, 건반 같은 글자 칸) | `art/lane_ring.png`(새 파일), `scripts/ui.gd`, `HANDOFF.md`, TODO.md | 67c0a27 | `git revert 67c0a27` |
 | 154 | 223 | **그림(코드)**: 쿠노이치 달 쪽 가장자리에 점 하나 굵기의 빛, 금빛·속성 테를 점 하나로 고르게(쿠노이치 그림은 그대로) | `scripts/main.gd`, `HANDOFF.md`, TODO.md | f84ca18 | `git revert f84ca18` |
+| 155 | 224 | **그림**: 판정 글자 PERFECT·GREAT·GOOD을 도트 글자로 악보 줄 왼쪽에(쿠노이치 발을 가리지 않게), 피해·연속 숫자를 도트 숫자로, 강화 화면 '달의 시험' 앞에 달 | `art/judge.png`·`art/digits.png`·`art/ic_dare.png`(새 파일), `scripts/ui.gd`, `HANDOFF.md`, TODO.md | 19eba31 | `git revert 19eba31` |
