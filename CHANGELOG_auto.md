@@ -239,3 +239,4 @@
 | 198 | 270 | 꾸러미의 바꾸기 스크립트를 돌린 뒤 hero12.gd에서 달리기 시작·멈춤의 흙먼지 두 줄(m.puff)만 뺌(이펙트 더 얹지 않기). 땅이 흐르는 빠르기는 박에 맞춤(112박에서 예전과 같음). testbot의 찰칵 기준을 넷째 박으로. DECISIONS·README·HANDOFF에 새 결정 | scripts/hero12.gd, art/hero12.png, scripts/main.gd, scripts/ui.gd, tests/testbot.gd, DECISIONS.md, README.md, HANDOFF.md | 2e6b611 | `git revert 2e6b611` |
 | 199 | 271 | 꾸러미의 바꾸기 스크립트를 돌린 뒤 쓰지 않게 된 변수 두 개(main.gd의 ha·n)를 지움(경고를 오류로 보는 검사 때문). 꾸러미의 '되돌리기'는 그 두 줄을 모르니 되돌릴 때는 git revert로 | scripts/foe12.gd, art/foe12_*.png 여덟, scripts/main.gd, scripts/ui.gd, DECISIONS.md | 620f45a | `git revert 620f45a` |
 | 200 | 272 | 꾸러미의 바꾸기 스크립트를 그대로 돌림. ui.gd 네 곳(keycap·알림 자리·hint_pick의 ult·hud) | scripts/ui.gd | 715ec44 | `git revert 715ec44` |
+| 201 | 273 | 게임 코드 변경 없음 | HANDOFF.md, DECISIONS.md, TODO.md | 7edaf8e | `git revert 7edaf8e` |
