@@ -43,6 +43,7 @@ wait
 [ "$(cat "$T/ultfx.rc")" = 0 ] && [ "$(grep -c 'ULTOK' "$T/ultfx.log")" = 11 ] && ok "필살기 11종" || ng "필살기 — $T/ultfx.log"
 bot flow flow quit=90 && grep -q "FLOWFAIL=0" "$T/flow.log" && ok "화면 흐름" || ng "화면 흐름 — $T/flow.log"
 bot clock clock && grep -q "bad=0" "$T/clock.log" && ok "곡 시계" || ng "곡 시계 — $T/clock.log"
+bot layers layers && grep -q "LAYEROK" "$T/layers.log" && ok "곡 네 층이 함께 시작" || ng "곡 네 층이 함께 시작 — $T/layers.log"
 bot songs2 songs stage=1 quit=40 && grep -q "SONGSOK" "$T/songs2.log" && ok "스테이지마다 다른 곡 (2스테이지 안개 고개)" || ng "스테이지 곡 — $T/songs2.log"
 bot songs5 songs stage=4 quit=40 && grep -q "SONGSOK" "$T/songs5.log" && ok "스테이지마다 다른 곡 (5스테이지 구름 위 신사)" || ng "스테이지 곡 — $T/songs5.log"
 bot debug fixed debugcheck quit=120 && grep -q "DEBUGOK" "$T/debug.log" && ok "디버그 모드(\` 키, 12가지)" || ng "디버그 모드 — $T/debug.log"

@@ -248,7 +248,10 @@ func _process(delta: float) -> void:
 	for i in range(4):
 		gains[i] = f.call(gains[i], gain_t[i], .08)
 		ducks[i] = f.call(ducks[i], duck_t[i], duck_tau[i])
-		players[i].volume_db = linear_to_db(maxf(1e-5, gains[i] * ducks[i]))
+		# 음량이 그대로면 쓰지 않는다. 쓸 때마다 엔진이 버스 표를 새로 만든다(TODO 274)
+		var db := linear_to_db(maxf(1e-5, gains[i] * ducks[i]))
+		if absf(db - players[i].volume_db) > .01:
+			players[i].volume_db = db
 	mus = f.call(mus, mus_t, mus_tau)
 	dipv *= exp(-delta / .12)
 	AudioServer.set_bus_volume_db(1, linear_to_db(maxf(1e-5, mus * user_mus * (1.0 - dipv))))
@@ -296,9 +299,9 @@ func _fire_at(nm: String, target, vol := 1.0) -> void:
 	pi = (pi + 1) % pool.size()
 	if p.playing:
 		steals += 1
+	AudioServer.lock() # 막 끝난 재생기를 다시 쓸 때 섞는 쪽이 그것을 치우는 중일 수 있어 음원·음량을 바꾸는 것부터 잠근다(TODO 274)
 	p.stream = st
 	p.volume_db = linear_to_db(maxf(1e-5, vol))
-	AudioServer.lock()
 	var d: float = 0.0 if target == null else float(target) - mix_pos()
 	p.play(LEAD - clampf(d + SFX_OFFSET, 0.0, LEAD))
 	AudioServer.unlock()
@@ -322,6 +325,9 @@ func _near(nm: String, song: float, vol := 1.0) -> void:
 func play(nm: String) -> void:
 	if closed or not stems.has(nm):
 		return # 끝내는 중(stop_all 뒤)에는 곡을 다시 틀지 않는다 — 오프닝 중에 창을 닫으면 다음 프레임에 처음 화면으로 넘어가며 여기서 오류가 났다
+	# 네 층을 잠그고 한꺼번에 튼다: 트는 사이에 소리 섞기가 끼어들면 층끼리 한 덩어리(약 12ms) 이상 어긋난 채 스테이지 내내 간다
+	# (12/28에 재어 보니 1000번 가운데 11번, 잠그면 0번 — TODO 274)
+	AudioServer.lock()
 	for i in range(4):
 		var p := players[i]
 		p.stop()
@@ -331,6 +337,7 @@ func play(nm: String) -> void:
 		p.volume_db = linear_to_db(maxf(1e-5, gains[i] * ducks[i]))
 	for p in players:
 		p.play()
+	AudioServer.unlock()
 	cur = {"name": nm, "len": stems[nm][0].get_length(), "lv": -1}
 	loops = 0
 	wall_t0 = Time.get_ticks_usec()

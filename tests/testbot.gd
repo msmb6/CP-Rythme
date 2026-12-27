@@ -31,6 +31,7 @@
 ##   finshots     발도 장면 넷(iai_qte·iai_ink·iai_back·iai_fail)을 shots=폴더에    noshake 흔들림 끔    noguide 추천 음표 끔
 ##   keyall       약점 글쇠 늘 보이기를 켜고(TODO 246)
 ##   flow         화면 흐름 12가지 (FLOWFAIL=0)    title2    처음 화면 N/E/C (FLOWFAIL=0)
+##   layers       곡의 네 층이 늘 같은 때에 시작하는지 400번 틀어 봄 (LAYEROK, TODO 274)
 ##   clock        곡 전환 20회 시계 (bad=0)        pause     쉼표 전후 판정 (pausefull: 쉼표 중 F11·창 크기, liveresize: 연주 중 창 크기 LIVEOK)
 ##   focus        포커스 잃으면 쉼표              calib     박자 맞추기 +40ms 입력
 ##   touch        터치 연주·강화 (TOUCHOK, touchpause: 쉼표에서 눌러 계속 TPAUSEOK)         tbuttons  터치 단추 8개 (TBOK)
@@ -1412,6 +1413,9 @@ func _step() -> void:
 	if A.has("calib") and (m.mode == "title" or m.mode == "calib"):
 		_calib()
 		return
+	if A.has("layers") and m.mode == "title":
+		_layers()
+		return
 	if A.has("sync") and (m.mode == "title" or sync_on):
 		if sim < 6.5:
 			return
@@ -2200,3 +2204,28 @@ func _novice_end() -> bool:
 		_finish()
 		return true
 	return false
+
+# ---------- layers: 네 층을 트는 사이에 소리 섞기가 끼어들면 층끼리 어긋난 채 간다(12/28에 1000번 가운데 11번이던 것)
+var ly_i := 0
+var ly_w := 0
+var ly_bad := 0
+var ly_max := 0.0
+func _layers() -> void:
+	if ly_w > 0:
+		ly_w -= 1
+		if ly_w == 0:
+			AudioServer.lock()
+			var L: Array = m.snd.players.map(func(p): return p.get_playback_position())
+			AudioServer.unlock()
+			var d: float = L.max() - L.min()
+			ly_max = maxf(ly_max, d)
+			if d > .001:
+				ly_bad += 1
+		return
+	if ly_i >= 400:
+		report.append("곡 층 400번 가운데 어긋나게 시작 %d번, 가장 크게 %.1fms %s" % [ly_bad, ly_max * 1000, "LAYEROK" if ly_bad == 0 else "LAYERBAD"])
+		_finish()
+		return
+	ly_i += 1
+	m.snd.play(["road", "mist", "king", "fire", "shrine", "moon"][ly_i % 6])
+	ly_w = 5

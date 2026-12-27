@@ -26,6 +26,8 @@ call :run flow flow quit=90
 call :has "%T%\flow.log" "FLOWFAIL=0" "화면 흐름"
 call :run clock clock
 call :has "%T%\clock.log" "bad=0" "곡 시계"
+call :run layers layers
+call :has "%T%\layers.log" "LAYEROK" "곡 네 층이 함께 시작"
 call :run songs2 songs stage=1 quit=40
 call :has "%T%\songs2.log" "SONGSOK" "스테이지마다 다른 곡 (2스테이지 안개 고개)"
 call :run songs5 songs stage=4 quit=40
