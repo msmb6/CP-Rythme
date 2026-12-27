@@ -4,12 +4,14 @@
 - 작업 위치: git 저장소, 브랜치 `auto-work` (항목마다 커밋). main 은 웹 배포용이라 사용자가 말할 때만
 - 항목을 끝내면: `python tools/auto/rec.py <TODO번호> <CHANGELOG번호> "<커밋 제목>" "<결과>" "<바꾼 내용>" "<바꾼 파일>"` — [x] 로 바꾸고 결과를 붙여 `TODO_완료.md`로 옮긴 뒤 커밋, CHANGELOG 한 줄을 더해 다시 커밋
 - 같은 문제로 세 번 실패하면 작업 전으로 되돌리고(`git checkout -- .` 또는 `git reset --hard <작업 전 커밋>`) `python tools/auto/rec.py --skip <번호> "<이유>"`
-- 새 번호: 이 파일과 `TODO_완료.md`에서 가장 큰 번호 + 1 (12/27 14시 기준 TODO 239, CHANGELOG 148)
+- 새 번호: 이 파일과 `TODO_완료.md`에서 가장 큰 번호 + 1 (12/27 14시 기준 TODO 240, CHANGELOG 148)
 - 표시: [ ] 할 일 · [x] 끝 · [~] 되돌림(이유 적음)
 
 ## 남은 작업 (위에서부터 차례로)
 
 ### 1. 인계 — 사용자 12/27 13:26 요청 (구독이 12/29 오전 10시쯤 끝남, 다른 AI가 이어받을 수 있게)
+239. [ ] 인계: PC 인계 폴더 `인계_달베는가락_20261229\game\`를 마저 채우기 — 12/27 13:5x에 725개 가운데 200개(문서·그림·곡·효과음 일부)를 보냈다. 남은 525개(효과음 대부분, 셰이더·스크립트·시험·도구·글꼴 등)를 보낸다. 보낼 목록은 작업 공간 `/home/claude/handoff_upload/batch4~14.json`(같은 파일이 `/mnt/user-data/outputs/g/`에 펼쳐져 있음). `.github\workflows\deploy-web.yml`은 원격 도구가 쓰기를 막아(보호 파일) `game\인계_빠진파일\deploy-web.yml`로 보내고 인계_판.txt에 적는다
+   — 완료 기준: PC 폴더를 목록으로 받아 git의 파일 목록과 개수·이름이 같고(막힌 한 개는 설명), 몇 개를 다시 받아 해시가 같다. 인계_판.txt의 '채우는 중' 줄을 지운다
 237. [ ] 인계: 클라우드 작업 공간에만 있는 파일을 PC로 — 원본 JS판 저장소(`/home/claude/cp-rythme`, git 기록 포함), godot_port 의 원본 그림·메모, 실험 그림·영상(hq, kuno_old, gen*.png, mp4), 소리 합성 작업 폴더(audiorender, node_modules 제외), 참고로 받은 남의 저장소(dl), 출력물 가운데 PC에 없는 것
    — 완료 기준: PC `D:\Cluade\CP-Rythme\인계_달베는가락_20261229\클라우드_사본\`에 `목록.md`(무엇이 어디서 왔는지, 옮기지 않은 것과 이유)와 함께 있고, 보낸 파일을 다시 받아 해시가 같다
 238. [ ] 인계: ComfyUI 워크플로와 프롬프트 모으기 — ComfyUI 사용자 워크플로(json), 스프라이트 꾸러미들의 `rebuild/comfy_문장.md`, ComfyUI output 의 cp-rythme 폴더 목록. 큰 모델은 이름·위치·크기만
