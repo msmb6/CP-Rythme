@@ -101,6 +101,7 @@
 - 회귀 그림: `sh tests/golden_check.sh <godot>` — 43장. 느린 컴퓨터에서 장이 '없음'으로 나오면 `CP_TIMEOUT=900 sh tests/golden_check.sh <godot>`(한 묶음 제한 시간 초, 기본 300). 그림을 일부러 바꾸면 '다름'으로 나온 장을 눈으로 확인한 뒤 결과 폴더(`/tmp/cp_golden_*` 중 최신)의 그림을 `tests/golden/`에 복사해 새 기준으로
 - 그림(스프라이트)을 넣은 뒤에는 꼭: 가져오기 오류 0, 해당 화면 시험(악구 `fx` — `quit`을 붙이지 않아야 26개를 다 돈다, 필살기 `ultfx fixed`, 보스 `fixed fallcheck glass stage=2`, 강화 화면 `fixed golden toup textbox glass stage=N`), 회귀 그림 새로
 - 웹: 내보낸 웹판을 로컬 서버로 띄워 `tests/web_check.js`, `tests/web_perf.js`, 웹판 보스 발도 `PW=<playwright 폴더> CHROME=<chrome> sh tests/web_bot.sh <godot>`
+  - 12/28 04:3x에 잰 값(소프트웨어 GPU, 이 값과 견줄 것): 내려받기 pck 32.5MB(gzip 29.9MB)·wasm 9.6MB(gzip), 로딩 화면 사라짐 3.0초, 프레임 평균 37ms·상위 5% 50ms, wasm 메모리 115MB에서 3분 동안 늘지 않음. 묶음 안: 효과음 13.9MB(479개, 겹치는 파일 없음·모두 쓰임)·노래 10.9MB·그림 5.5MB
 - GDScript 경고 0: `sh tests/warn_check.sh <godot>`
 
 ## 7. 빌드·배포
