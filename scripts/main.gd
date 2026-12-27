@@ -1120,6 +1120,7 @@ func end_op() -> void:
 		mode = "load"
 
 # ---------- 화면: 세계
+var INK_MOON: Texture2D = load("res://art/ink_moon.png") # 진혼곡의 달(sprites_auto/고침_v11)
 func world(_dt: float, t: float) -> void:
 	var bi: int = Core.STAGES[g.stage].bg if g != null else 0
 	var b := bt() if snd.cur != null else .5
@@ -1189,9 +1190,8 @@ func world(_dt: float, t: float) -> void:
 			w.save()
 			w.set_transform(2, 0, 0, 2, 0, 0)
 			w.fill_rect(0, 0, 320, 180, "#0a070f")
-			w.begin_path()
-			w.arc(170, 74, 20 + u * 16, 0, 7)
-			w.fill("#f4ecd8")
+			var ir := clampi(roundi(u * 8), 0, 21) # 바다 무늬 도트 달, 반지름 20~62(sprites_auto/고침_v11)
+			w.image(INK_MOON, ir % 11 * 136, 136 if ir > 10 else 0, 136, 136, 102, 6, 136, 136)
 			w.fill_rect(0, 145, 320, 1, "#b3203a")
 			w.restore()
 	elif dim > 0:
@@ -1650,12 +1650,8 @@ func actors(dt: float, t: float) -> void:
 			w.alpha = 1 # 가지 치는 도트 벼락: 내리침 → 가늘어짐 → 끊어짐
 			w.image(I["fx_bolt"], ((int(s.seed) % 4) * 3 + (0 if k < .36 else 1 if k < .7 else 2)) * 144, 0, 144, 418, roundf(s.x * 2) / 2 - 36, GY + 3 - 209, 72, 209)
 		else:
-			var a1: float = s.a0 + (s.a1 - s.a0) * ez(k * 3)
-			var sq: float = s.th * cl(absf(a1 - s.a0) * .7) # 짧은 호가 네모 조각으로 보이지 않게
-			w.begin_path()
-			w.arc(s.x, s.y, s.r, s.a0, a1, s.a1 < s.a0)
-			w.arc(s.x - sq * .35, s.y, maxf(1, s.r - sq * r), a1, s.a0, s.a1 > s.a0)
-			w.fill(s.c)
+			# 난무: 필살기와 같은 초승 참격이 돌며 지나간다(sprites_auto/고침_v11)
+			UltFX.moon(w, s.x, s.y, s.r, (s.a0 + s.a1) / 2 + (1 - ez(k * 3)) * (.9 if s.a1 < s.a0 else -.9), s.th * r, s.c)
 		w.alpha = 1
 	for p in parts:
 		w.alpha = cl(p.t / p.T * 2)
