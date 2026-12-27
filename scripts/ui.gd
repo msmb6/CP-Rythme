@@ -398,6 +398,13 @@ func sheet(_t: float) -> void: # 수렵피리식 악보: 첫 음을 치면 이�
 	var rh: float = (15.0 if n > 7 else 19.0) if P != null else 10.6 if n > 14 else 12.6 if n > 10 else 15.0 if n > 7 else 19.0
 	var fs := .7 if rh < 12 else .78 if rh < 14 else .86
 	var kb := 4.4 if rh < 12 else 5.0 if rh < 14 else 5.5
+	# 남는 줄들이 이번 프레임에 놓일 자리(아래에서 옮기는 것과 같은 셈). 옅어지는 줄과 이름이 겹쳐 보이지 않게(TODO 279)
+	var ys: Array = []
+	for id in g.songs:
+		if P.c.has(id):
+			var q: Dictionary = rowA.get(id, {})
+			var gy := 8.0 + ys.size() * rh
+			ys.append(gy if not q.has("y") or q.get("a", 1.0) * .7 + .3 < .35 else q.y + (gy - q.y) * .5)
 	var y := 8.0
 	for id in g.songs:
 		var s: Dictionary = Core.SONGS[id]
@@ -411,6 +418,8 @@ func sheet(_t: float) -> void: # 수렵피리식 악보: 첫 음을 치면 이�
 			r.y = y if (not r.has("y") or r.a < .35) else r.y + (y - r.y) * .5
 			y += rh
 		var wn: float = vt - r.win if r.has("win") else 9.0
+		if not on and wn > .4 and ys.any(func(v): return absf(v - r.get("y", -99.0)) < rh - 1): # 옅어지던 줄은 남는 줄과 닿으면 바로 지운다
+			r.a = 0.0
 		if r.a < .03 and wn > .4:
 			continue
 		if not r.has("y"):

@@ -2220,13 +2220,11 @@ func _novice_end() -> bool:
 	for k in nov_hint:
 		L.append("%s=%.0f" % [k if k != "" else "없음", nov_hint[k]])
 	nov_i += 1
-	report.append("NOVICE %d판 %s %.0f초 %d스테이지 웨이브 %d 점수 %d | 완벽 %d·좋음 %d·보통 %d·엇나감 %d·빼먹음 %d | 악구 %d 쳐내기 %d 맞음 %d(처음 %.0f초) | 스테이지 시각 %s | 안내(초) %s | 도움말 %s" % [
+	print("REPORT NOVICE %d판 %s %.0f초 %d스테이지 웨이브 %d 점수 %d | 완벽 %d·좋음 %d·보통 %d·엇나감 %d·빼먹음 %d | 악구 %d 쳐내기 %d 맞음 %d(처음 %.0f초) | 스테이지 시각 %s | 안내(초) %s | 도움말 %s" % [
 		nov_i, m.mode, sim - nov_t0, g.stage + 1, g.wave + 1, g.score, s.perfect, s.great, s.good, s.off, nov_miss, s.songs, s.parry, s.hurt, nov_first_hurt,
 		str(nov_stage_t.values().map(func(x): return int(x))), " ".join(L), m.deadTip if m.mode == "dead" else "-"])
-	print("REPORT ", report[-1])
 	nov_t0 = -1.0
 	if nov_i >= nov_n:
-		report = report.slice(0, 0)
 		_finish()
 		return true
 	return false

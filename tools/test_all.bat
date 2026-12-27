@@ -85,6 +85,10 @@ call :run mouse fixed mouse quit=60
 call :has "%T%\mouse.log" "MOUSEOK" "처음 화면·쉼표 마우스"
 call :run deadtip fixed deadtip textbox quit=60
 call :has "%T%\deadtip.log" "DEADTIPOK" "쓰러진 화면 도움말"
+rem 화면 없이 빨리(1분 안쪽)
+"%G%" --headless --path . --fixed-fps 60 -- bot fixed novice=2 easy textbox nseed=5 stage=2 > "%T%\novice.log" 2>&1
+call :has "%T%\novice.log" "NOVICE 2" "처음 하는 사람 흉내"
+call :has "%T%\novice.log" "TEXTOK" "처음 하는 사람 화면 글자 겹침"
 call :run tbuttons tbuttons quit=40
 call :has "%T%\tbuttons.log" "TBOK" "터치 단추 8개"
 call :run dare dare quit=110

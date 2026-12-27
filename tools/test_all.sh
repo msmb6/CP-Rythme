@@ -56,6 +56,9 @@ if [ $Q = 1 ]; then [ -n "$SAVE" ] && cp "$T/save_backup.cfg" "$SAVE"; echo "빠
 bot title2 title2 quit=40 && grep -q "title2 FLOWFAIL=0" "$T/title2.log" && ok "처음 화면 N/E/C" || ng "처음 화면 — $T/title2.log"
 bot book fixed book textbox quit=290 && grep -q "BOOKOK" "$T/book.log" && grep -q "TEXTOK" "$T/book.log" && ok "도감 (모든 칸)" || ng "도감 — $T/book.log"
 bot deadtip fixed deadtip textbox quit=60 && grep -q "DEADTIPOK" "$T/deadtip.log" && grep -q "TEXTOK" "$T/deadtip.log" && ok "쓰러진 화면 도움말" || ng "쓰러진 화면 도움말 — $T/deadtip.log"
+# 화면 없이 빨리(1분 안쪽). 그리기는 하지 않아도 글자 자리는 적으므로 겹침을 볼 수 있다
+timeout ${CP_TIMEOUT:-300} "$G" --headless --path . --fixed-fps 60 --audio-driver Dummy -- bot fixed novice=2 easy textbox nseed=5 stage=2 > "$T/novice.log" 2>&1
+grep -q "NOVICE 2판" "$T/novice.log" && grep -q "TEXTOK" "$T/novice.log" && ! grep -q "SCRIPT ERROR" "$T/novice.log" && ok "처음 하는 사람 흉내(글자 겹침)" || ng "처음 하는 사람 흉내 — $T/novice.log"
 bot mouse fixed mouse quit=60 && grep -q "MOUSEOK" "$T/mouse.log" && ok "처음 화면·쉼표 마우스" || ng "마우스 — $T/mouse.log"
 bot hints fixed hints textbox quit=200 && grep -q "HINTSOK" "$T/hints.log" && grep -q "TEXTOK" "$T/hints.log" && ok "방패·보스 자세 안내" || ng "안내 — $T/hints.log"
 bot gtip fixed gtip textbox quit=30 && grep -q "GTIPOK" "$T/gtip.log" && grep -q "TEXTOK" "$T/gtip.log" && ok "처음 화면 G·E·N 설명" || ng "설정 설명 — $T/gtip.log"
