@@ -195,3 +195,4 @@
 | 154 | 223 | **그림(코드)**: 쿠노이치 달 쪽 가장자리에 점 하나 굵기의 빛, 금빛·속성 테를 점 하나로 고르게(쿠노이치 그림은 그대로) | `scripts/main.gd`, `HANDOFF.md`, TODO.md | f84ca18 | `git revert f84ca18` |
 | 155 | 224 | **그림**: 판정 글자 PERFECT·GREAT·GOOD을 도트 글자로 악보 줄 왼쪽에(쿠노이치 발을 가리지 않게), 피해·연속 숫자를 도트 숫자로, 강화 화면 '달의 시험' 앞에 달 | `art/judge.png`·`art/digits.png`·`art/ic_dare.png`(새 파일), `scripts/ui.gd`, `HANDOFF.md`, TODO.md | 19eba31 | `git revert 19eba31` |
 | 156 | 225 | **그림**: 악구·필살기·스테이지·보스 이름, 화면 제목, 짧은 외침 67개를 붓글씨 도트로(악구 이름은 쿠노이치 머리 위) | `art/names.png`(새 파일), `scripts/ui.gd`, `scripts/main.gd`, `HANDOFF.md`, TODO.md | 0f09026 | `git revert 0f09026` |
+| 157 | 226 | **그림(연출)**: 칠 때 남는 잔상을 몸·궤적 한 색 얼룩에서 궤적 한 줄이 세 단계로 옅어지는 것으로, 완벽한 쳐내기의 흰 C 자를 가는 칼빛과 별로(시간·자리 그대로) | `art/fx_parry.png`(새 파일), `scripts/main.gd`, `HANDOFF.md`, TODO.md | 1701d54 | `git revert 1701d54` |
