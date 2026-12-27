@@ -601,6 +601,10 @@ func _save_test() -> bool:
 	if m.mode != "title":
 		return false
 	if A.has("save1"):
+		m.easy = false # 앞의 시험이 남긴 설정과 상관없이 같은 값에서 시작한다
+		m.guide = true
+		m.shakeOn = true
+		m.keyAll = false
 		m.key("E", now())
 		m.key("G", now())
 		m.key("V", now())
