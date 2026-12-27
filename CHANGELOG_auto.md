@@ -206,3 +206,4 @@
 | 165 | 234 | **그림**: 벨 때·필살기에 튀는 굵은 단색 네모를 그림과 같은 점 크기의 작은 조각 스무 가지로(개수·색·움직임 그대로) | `art/fx_chip.png`(새 파일), `scripts/main.gd`, `HANDOFF.md`, TODO.md | c033cb5 | `git revert c033cb5` |
 | 166 | 240 | **고침**: 이미 든 장면의 잘못 여덟(적 휘두르는 장 빠짐, 필살기 뒤 순간이동, 한두 장 번쩍이던 베기, 뒤바뀌던 공격 자세, 깼을 때 납도, 먹 화면 얼룩, 박마다 뭉개지던 적 얼굴, 뜯긴 달) | `scripts/main.gd`, `scripts/ui.gd`, `art/ult_scene.png`, `HANDOFF.md`, TODO.md | 3385996 | `git revert 3385996` |
 | 167 | 241 | **고침**: 피해 숫자끼리·숫자와 알림 글이 겹치던 자리를 비켜 뜨게, 알림은 쿠노이치 머리 위로, 빠름·느림 색, 취소 표시를 무기 그림으로(보스전 SPACE를 덮던 네모 고침) | `scripts/ui.gd`, `scripts/main.gd`, `HANDOFF.md`, TODO.md | 5ae6978 | `git revert 5ae6978` |
+| 168 | 235 | tests/golden 37장을 새 그림으로(그림 커밋은 d9619ab — 되돌리기는 git revert d9619ab). docs/.gdignore(f677109)로 점검 근거 그림이 게임 묶음에 들어가지 않게 | tests/golden/*.png, docs/.gdignore | 9ee5f8a | `git revert 9ee5f8a` |
