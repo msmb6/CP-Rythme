@@ -240,3 +240,4 @@
 | 199 | 271 | 꾸러미의 바꾸기 스크립트를 돌린 뒤 쓰지 않게 된 변수 두 개(main.gd의 ha·n)를 지움(경고를 오류로 보는 검사 때문). 꾸러미의 '되돌리기'는 그 두 줄을 모르니 되돌릴 때는 git revert로 | scripts/foe12.gd, art/foe12_*.png 여덟, scripts/main.gd, scripts/ui.gd, DECISIONS.md | 620f45a | `git revert 620f45a` |
 | 200 | 272 | 꾸러미의 바꾸기 스크립트를 그대로 돌림. ui.gd 네 곳(keycap·알림 자리·hint_pick의 ult·hud) | scripts/ui.gd | 715ec44 | `git revert 715ec44` |
 | 201 | 273 | 게임 코드 변경 없음 | HANDOFF.md, DECISIONS.md, TODO.md | 7edaf8e | `git revert 7edaf8e` |
+| 202 | 275 | ui.gd: tip_list()·pick_tip()·deadTip(result_tip() 대신). main.gd: 헛손질·자세 붕괴 횟수를 g.st에, 쓰러질 때 pick_tip(). testbot.gd: deadtip 아홉 경우, novice=n·nseed·nskill | scripts/ui.gd, scripts/main.gd, tests/testbot.gd | 498d0fb | `git revert 498d0fb` |
