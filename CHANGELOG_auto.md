@@ -191,3 +191,4 @@
 | 150 | 219 | **그림(동작)**: 필살기 마지막 참격이 번쩍이는 순간에 칼을 넣고(찰칵), 일섬·삼연섬·발도·진혼곡으로 지나치며 벤 뒤에도 칼을 넣음(있는 납도 그림, 베는 장·시각은 그대로) | `scripts/ultfx.gd`, `scripts/main.gd`, `HANDOFF.md`, TODO.md | c17b04c | `git revert c17b04c` |
 | 151 | 220 | **그림**: 강화(비결 고르기) 카드 아래쪽 빈 곳에 비결·악구마다 다른 그림 40장(comfy를 도트로 줄인 것) | `art/card_art.png`(새 파일), `scripts/ui.gd`, `HANDOFF.md`, TODO.md | 7bb754c | `git revert 7bb754c` |
 | 152 | 221 | **그림**: 처음 화면 제목을 단정한 붓글씨 도트 로고로('달'만 흰빛, 칼자국·초승달 낙관), 쉼표 화면 글자 위에 쉼표 달 | `art/logo.png`·`art/ic_pause.png`(새 파일), `scripts/main.gd`, `CREDITS.md`, `HANDOFF.md`, TODO.md | c67c3a0 | `git revert c67c3a0` |
+| 153 | 222 | **그림**: 늘 보이는 아래쪽 악보 줄을 도트로(코등이 모양 판정 고리, 둥근 쳐내기 칸, 옅은 오선, 건반 같은 글자 칸) | `art/lane_ring.png`(새 파일), `scripts/ui.gd`, `HANDOFF.md`, TODO.md | 67c0a27 | `git revert 67c0a27` |
