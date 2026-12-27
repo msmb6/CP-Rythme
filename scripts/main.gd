@@ -149,7 +149,7 @@ func handle() -> void:
 				if e.g != "off":
 					snd.elem(e.el, e.e, 1.0 if Core.ELEM.has(e.key) else .5)
 				if e.g != "off":
-					ghosts.append({"x": hero.x, "an": hero.an, "f": 4, "t": .32 if hv else .2, "c": ec})
+					trails.append({"x": hero.x, "an": hero.an, "t": .32 if hv else .2, "T": .32 if hv else .2, "el": hero.el})
 					hero.x += 10 if e.hit != null else 18
 					speed = 2.2
 					if e.hit != null:
@@ -252,7 +252,7 @@ func handle() -> void:
 				hero.t = vt
 				hero.fx = null
 				if e.p:
-					cres(hero.x + 20, GY - 28, 26, -1.6, 1.6, 8, "#fff", .2)
+					trails.append({"x": hero.x, "par": 1, "t": .2, "T": .2})
 				flash = .4 if e.p else .2
 				freeze = maxf(freeze, .05)
 				trauma = maxf(trauma, .3)
@@ -1201,6 +1201,11 @@ func actors(dt: float, t: float) -> void:
 			F.px = hx
 			F.lx = hx
 			F.ly2 = hy
+	for q in trails: # 칠 때 남는 궤적(sprites_auto/쿠노이치_잔상): 몸은 겹치지 않고 가는 궤적만 세 단계로 옅어진다
+		q.t -= dt
+		if not q.has("par") and q.t > 0:
+			spr(w, "hero", q.an, 5, q.x, GY, false, {"img": hero_img(q.el), "a": .55 if q.t > q.T * .66 else .32 if q.t > q.T * .33 else .16, "row0": 2})
+	trails = trails.filter(func(q): return q.t > 0)
 	w.begin_path()
 	w.ellipse(hx, GY + 2, 14, 3, 0, 0, 7)
 	w.fill(Color(0, 0, 0, .4))
@@ -1233,6 +1238,10 @@ func actors(dt: float, t: float) -> void:
 			spr(w, "hero", an, fr, hx, hy, fl, {"img": I.hero})
 		if vt - hurtT < .1:
 			spr(w, "hero", an, fr, hx, hy, fl, tinted("hero", "#ff4058", .8))
+	for q in trails: # 완벽한 쳐내기: 가는 칼빛과 칼이 부딪힌 자리의 별 세 장
+		if q.has("par"):
+			w.alpha = 1
+			w.image(I["fx_parry"], (0 if q.t > q.T * .7 else 1 if q.t > q.T * .35 else 2) * 96, 0, 96, 132, jr(q.x) + 13, GY - 61, 48, 66)
 	# 보스 쓰러짐: 한 장 FALL_F초씩, 끝에서 세 장 앞부터 흩어지기 시작해 마지막 장 뒤 FALL_END초에 다 사라진다
 	for fa in falls:
 		var m: Dictionary = MAN[fa.k]
@@ -1337,6 +1346,7 @@ func actors(dt: float, t: float) -> void:
 	w.alpha = 1
 
 # ---------- 매 프레임
+var trails: Array = [] # 칠 때 남는 궤적과 쳐내기 칼빛(sprites_auto/쿠노이치_잔상)
 var prep_us := 0 # 이 프레임에서 규칙·그리기 준비에 든 시간 (성능 측정용)
 
 func _process(delta: float) -> void:
