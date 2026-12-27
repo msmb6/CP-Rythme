@@ -13,6 +13,7 @@
 ##   hintlog      화면 위 안내 글이 무엇이 얼마나 떴는지(HINT 줄·HINTSUM), noparry 쳐내기를 하지 않음(TODO 242)
 ##   pausephrase  악구 직후 쉼표 화면을 찍고(pause_pre·pause_phrase) 다시 이어 치는지(PAUSEPHRASE, TODO 244)
 ##   pausev       pausephrase와 함께: 쉼표에서 V로 흔들림·번쩍임을 바꾸는지(PAUSEVOK, TODO 249)
+##   mouse        처음 화면·쉼표 화면의 글을 마우스로 눌러 보는지(MOUSEOK, TODO 259·260)
 ##   deadtip      쓰러진 화면의 도움말 한 줄이 그 판의 기록에 맞는지 여섯 가지(DEADTIPOK, TODO 252)
 ##   book         처음 화면 B 도감: 적·컷인·필살기·악구 모든 칸을 하나씩 튼 뒤 처음 화면 → 새 판(BOOKOK, TODO 255). bookfull 적마다 모든 동작, bookbg 종류마다 배경도 바꿈
 ##   gtip         처음 화면에서 G를 누르면 설명 한 줄이 잠깐 뜨고 시작 글이 돌아오는지(GTIPOK, TODO 251)
@@ -1296,6 +1297,8 @@ func _step() -> void:
 		report.append("글꼴 대체: '가' 폭 %.0f, Galmuri에 없는 '뷁' 폭 %.0f, '漢' 폭 %.0f" % [f.get_string_size("가", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, f.get_string_size("뷁", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, f.get_string_size("漢", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x])
 		_finish()
 		return
+	if A.has("mouse") and _mouse():
+		return
 	if A.has("deadtip") and m.mode != "load" and m.mode != "open":
 		_deadtip()
 		return
@@ -1652,6 +1655,94 @@ func _numlog(g) -> void:
 var gt_state := 0
 var gt_t := 0.0
 var gt_g0 := true
+## mouse: 처음 화면·쉼표 화면의 글을 마우스로 눌러 그 키와 같은 일이 되는지(TODO 259·260). 누를 자리는 화면에 그려진 글 상자에서 잰다
+var ms_i := 0
+var ms_t := 0.0
+func _click_text(line: String, part: String) -> bool:
+	for e in m.text_log:
+		if str(e[0]).begins_with(line):
+			var sz := int(round(12 * e[2] * m.S))
+			var w0: float = m.font.get_string_size(str(e[0]).substr(0, str(e[0]).find(part)), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+			var w1: float = m.font.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+			var r: Rect2 = e[1]
+			m.pointer(Vector2(r.position.x + 2 + w0 + w1 / 2, r.get_center().y) / m.S, now())
+			return true
+	_expect(false, "글을 못 찾음: " + line)
+	return false
+func _mouse() -> bool:
+	if m.mode == "load" or (m.mode == "open" and ms_i == 0) or sim < 1.0:
+		return false
+	if m.text_log == null:
+		m.text_log = []
+	if sim < ms_t:
+		return true
+	ms_t = sim + .15
+	ms_i += 1
+	var L := "ESC 계속    R 처음부터"
+	match ms_i:
+		1: m.deepMax = maxi(m.deepMax, 1) # 다음 프레임에 'N 밤의 깊이' 줄이 그려진다
+		2:
+			_click_text("X 약점 글쇠", "늘")
+			_expect(m.keyAll, "X 줄 → 약점 글쇠")
+			_click_text("X 약점 글쇠", "늘")
+		3:
+			var d0: int = m.depth
+			_click_text("N 밤의 깊이", "깊이")
+			_expect(m.depth != d0 and m.mode == "title", "N 줄 → 깊이")
+			m.depth = 0
+		4:
+			_click_text("O 오프닝", "B 도감")
+			_expect(m.mode == "book", "B 도감 → 도감")
+			m.key("Escape", now())
+		5:
+			_click_text("O 오프닝", "다시")
+			_expect(m.mode == "open", "O 줄 → 오프닝")
+			ms_t = sim + 1.0
+		6: m.key("J", now())
+		7:
+			var e0: bool = m.easy
+			_click_text("E 난이도", "난이도")
+			_expect(m.easy != e0, "E 줄 → 난이도")
+			m.easy = false
+		8:
+			m.pointer(Vector2(300, 100), now())
+			_expect(m.mode == "play", "빈 곳 → 시작")
+			ms_t = sim + 1.5
+		9: m.key("Escape", now())
+		10:
+			var v0: float = m.mvol
+			_click_text("M 곡", "곡")
+			_expect(m.mvol != v0 and m.paused, "쉼표 M → 곡 음량")
+		11:
+			var v1: float = m.svol
+			_click_text("M 곡", "효과음")
+			_expect(m.svol != v1 and m.paused, "쉼표 F → 효과음 음량")
+		12:
+			_click_text("V 흔들림", "흔들림")
+			_expect(not m.shakeOn and m.paused, "쉼표 V → 흔들림")
+		13:
+			_click_text("V 흔들림", "→")
+			_expect(is_equal_approx(m.cal, .005) and m.paused, "쉼표 → 화살표 → 박자 +5ms")
+		14:
+			_click_text("V 흔들림", "←")
+			_expect(absf(m.cal) < .0001 and m.paused, "쉼표 ← 화살표 → 박자 −5ms")
+		15:
+			_click_text(L, "처음부터")
+			_expect(m.mode == "play" and not m.paused, "쉼표 R → 처음부터")
+			ms_t = sim + 1.5
+		16: m.key("Escape", now())
+		17:
+			m.pointer(Vector2(100, 40), now())
+			_expect(m.mode == "play" and not m.paused, "쉼표 빈 곳 → 계속")
+		18: m.key("Escape", now())
+		19:
+			_click_text(L, "처음 화면")
+			_expect(m.mode == "title" and not m.paused, "쉼표 Q → 처음 화면")
+			report.append("마우스 %s" % ("MOUSEOK" if fl_ok == 0 else "MOUSEBAD"))
+			_finish()
+	m.text_log = []
+	return true
+
 ## deadtip: 쓰러진 화면의 도움말이 그 판의 기록에 맞게 나오는지(TODO 252). 기록을 넣고 쓰러뜨려 본다
 var dt_i := -1
 var dt_t := 0.0

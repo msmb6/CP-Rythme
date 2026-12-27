@@ -821,6 +821,46 @@ func vol_step(k: String) -> void:
 	snd.set_volumes(mvol, svol)
 	snd.ui(1)
 
+func text_w(s: String, sz: float) -> float:
+	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(jr(12 * sz * S))).x / S
+
+## 이어 붙인 글(parts) 가운데 x 가 닿은 것의 번호. 없으면 -1. cx 는 가운데 맞춤의 중심
+func seg_at(parts: Array, x: float, cx: float, sz: float) -> int:
+	var at := cx - text_w("".join(parts), sz) / 2
+	for i in range(parts.size()):
+		var ww := text_w(parts[i], sz)
+		if x >= at - 3 and x < at + ww - 3:
+			return i
+		at += ww
+	return -1
+
+## 처음 화면 왼쪽 줄에서 누른 글의 키(없으면 빈 글 → 판을 시작)
+func title_click(x: float, y: float) -> String:
+	if x < 26 or x > 200:
+		return ""
+	if y > 121 and y <= 136 and deepMax:
+		return "N"
+	if y > 153 and y <= 169:
+		var ow := text_w("O 오프닝 다시 보기  ", .9) if opBuf else 0.0
+		if x < 30 + ow:
+			return "O"
+		return "B" if x < 30 + ow + text_w("  B 도감", .9) + 4 else ""
+	if y > 169 and y <= 185 and x > 30 + text_w("ESC 쉼표 ", .9) and x < 34 + text_w("ESC 쉼표 · F11 전체 화면", .9):
+		return "F11"
+	if y > 202 and y <= 217 and x < 34 + text_w("X 약점 글쇠 늘 보이기 끔", .9):
+		return "X"
+	return ""
+
+## 쉼표 화면에서 누른 글의 키. 빈 곳은 계속(TODO 260)
+func pause_click(x: float, y: float) -> String:
+	if y > 137 and y <= 153:
+		return ["Escape", "R", "Q", "Escape"][seg_at(["ESC 계속    ", "R 처음부터    ", "Q 처음 화면   "], x, 240, 1)]
+	if y > 157 and y <= 173 and absf(x - 240) < 90:
+		return "M" if x < 240 else "F"
+	if y > 175 and y <= 191:
+		return ["V", "ArrowLeft", "ArrowRight", "ArrowRight", "Escape"][seg_at(["V 흔들림·번쩍임 %s   " % ("켬" if shakeOn else "끔"), " ← ", "→ ", "박자 %s%dms" % ["+" if cal >= 0 else "", int(jr(cal * 1000))]], x, 240, .92)]
+	return "Escape"
+
 func vol_ui(x: float, y: float, al: String) -> void:
 	var s := "M 곡 %d%%    F 효과음 %d%%" % [int(roundf(mvol * 100)), int(roundf(svol * 100))]
 	text(s, x, y, "#b8b0c8", .9, al)
@@ -873,8 +913,13 @@ func pointer(p: Vector2, ts: int) -> void:
 		key("Enter", ts)
 		return
 	if paused:
-		pause(false)
+		key("Escape" if touch else pause_click(x, y), ts)
 		return
+	if mode == "title" and not touch and y < 218: # 왼쪽 줄들은 글을 누르면 그 키와 같다(TODO 259)
+		var tk := title_click(x, y)
+		if tk != "":
+			key(tk, ts)
+			return
 	if mode == "title":
 		if y > 218 and y < 234:
 			key("E" if x < 96 else "G" if x < 208 else "C" if x < 336 else "V", ts)

@@ -2,6 +2,7 @@
 # 시험 묶음. 프로젝트 폴더에서: sh tools/test_all.sh [godot 실행 파일]
 # 화면이 필요한 시험은 xvfb-run 이 있으면 그걸로, 없으면 그냥 창을 띄워 돌린다.
 # 저장 파일(user://save.cfg)을 건드리는 시험은 시작 전에 저장 파일을 복사해 두고 끝나면 되돌린다.
+# 느린 컴퓨터(또는 다른 일과 함께 돌릴 때): CP_TIMEOUT=900 sh tools/test_all.sh <godot>  → 시험 하나의 제한 시간(초, 기본 300)
 # 빠른 모드: sh tools/test_all.sh <godot> --quick  → 규칙·회귀 그림·연출·흐름·시계·보스 발도 한 판 (약 13분)
 G=${1:-godot}
 Q=0; [ "$2" = "--quick" ] && Q=1
@@ -16,7 +17,7 @@ ok() { echo "PASS  $1"; }
 ng() { echo "FAIL  $1"; fail=$((fail+1)); }
 bot() { # bot 이름 옵션... → 로그 파일
   name=$1; shift
-  eval "timeout 300 $X \"$G\" --path . --rendering-driver opengl3 --audio-driver $AUD -- bot $* > \"$T/$name.log\" 2>&1"
+  eval "timeout ${CP_TIMEOUT:-300} $X \"$G\" --path . --rendering-driver opengl3 --audio-driver $AUD -- bot $* > \"$T/$name.log\" 2>&1"
   if grep -q "SCRIPT ERROR" "$T/$name.log"; then return 1; fi
   return 0
 }
@@ -54,6 +55,7 @@ if [ $Q = 1 ]; then [ -n "$SAVE" ] && cp "$T/save_backup.cfg" "$SAVE"; echo "빠
 bot title2 title2 quit=40 && grep -q "title2 FLOWFAIL=0" "$T/title2.log" && ok "처음 화면 N/E/C" || ng "처음 화면 — $T/title2.log"
 bot book fixed book textbox quit=290 && grep -q "BOOKOK" "$T/book.log" && grep -q "TEXTOK" "$T/book.log" && ok "도감 (모든 칸)" || ng "도감 — $T/book.log"
 bot deadtip fixed deadtip textbox quit=60 && grep -q "DEADTIPOK" "$T/deadtip.log" && grep -q "TEXTOK" "$T/deadtip.log" && ok "쓰러진 화면 도움말" || ng "쓰러진 화면 도움말 — $T/deadtip.log"
+bot mouse fixed mouse quit=60 && grep -q "MOUSEOK" "$T/mouse.log" && ok "처음 화면·쉼표 마우스" || ng "마우스 — $T/mouse.log"
 bot tbuttons tbuttons quit=40 && grep -q "TBOK" "$T/tbuttons.log" && ok "터치 단추 8개" || ng "터치 단추 — $T/tbuttons.log"
 bot dare dare quit=110 && grep -q "DAREOK" "$T/dare.log" && ok "달의 시험" || ng "달의 시험 — $T/dare.log"
 bot winflow winflow glass stage=5 fixed quit=280 && grep -q "WINFLOWOK" "$T/winflow.log" && ok "엔딩 → 결과 → 새 판" || ng "엔딩 흐름 — $T/winflow.log"

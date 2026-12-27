@@ -75,6 +75,8 @@ call :has "%T%\title2.log" "title2 FLOWFAIL=0" "처음 화면 N/E/C"
 call :run book fixed book textbox quit=290
 call :has "%T%\book.log" "BOOKOK" "도감 (모든 칸)"
 call :has "%T%\book.log" "TEXTOK" "도감 글자 겹침 없음"
+call :run mouse fixed mouse quit=60
+call :has "%T%\mouse.log" "MOUSEOK" "처음 화면·쉼표 마우스"
 call :run deadtip fixed deadtip textbox quit=60
 call :has "%T%\deadtip.log" "DEADTIPOK" "쓰러진 화면 도움말"
 call :run tbuttons tbuttons quit=40
