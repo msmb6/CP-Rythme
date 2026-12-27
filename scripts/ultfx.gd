@@ -280,4 +280,12 @@ static func finale(w: Gfx, u: Dictionary, t: float, b: float, GY: float, xa: flo
 				line(w, cx, cy, i * .785 + .2, 190, 10 * (1 - cl(q - 2.5)), c2[i], cl(3.5 - q))
 		var i := mini(3, int(floor(q * 2)))
 		h = {"x": xa - 50 if i % 2 else xb + 50, "y": GY - (18 if i % 3 else 0), "an": ("atk" + str(1 + i % 2)) if q < 2 else "idle", "f": 5 if q < 2 else 0, "flip": i % 2 == 0 and q < 2}
+	var sh: Array = {"void": [1.5, 1.9], "issen": [.5, 1.5], "cross": [1.2, 2.0], "season": [2.0, 2.5], "flurry": [2.1, 2.5], "A": [2.45, 2.7], "S": [2.45, 2.7], "D": [2.45, 2.7], "band": [2.85, 3.1]}.get(k, []) # [칼을 넣기 시작, 찰칵] 박 (sprites_auto/쿠노이치_베고납도). 찰칵이 마지막 참격과 같은 순간
+	if k == "void" and q < sh[0]: # 무념: 눈을 감고 서 있다가 뽑자마자 넣는다
+		h.an = "iai_ready" if q < 1.3 else "iai"
+		h.f = 0 if q >= 1.3 and q < 1.4 else 1
+	elif sh.size() and q >= sh[0]:
+		h.an = "sheathe"
+		h.f = 0 if q < sh[1] else 1 if q < sh[1] + .2 else 2
+		h.flip = false
 	return h

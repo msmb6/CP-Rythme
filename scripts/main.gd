@@ -1139,8 +1139,8 @@ func actors(dt: float, t: float) -> void:
 		else:
 			if F.k == "dash":
 				hx = F.xb + 46
-				an = "atk1" if u < .18 else "idle"
-				fr = 5.0 if u < .18 else fmod(t / b * 4, 8)
+				an = "atk1" if u < .18 else "sheathe" # 지나치며 벤 뒤 칼을 넣는다(sprites_auto/쿠노이치_베고납도)
+				fr = 5.0 if u < .18 else 0.0 if u < .42 else 1.0 if u < .62 else 2.0
 			elif F.k == "moon" or F.k == "wind":
 				# 본체는 제자리에서 칼만 휘두르고, 바람빛 잔상이 땅을 스치며 적을 지나 벤다.
 				# 타격마다 적 발밑 회오리가 적을 띄운다(gust_blow). 곡마다 잔상 길이 다르다.
@@ -1193,8 +1193,8 @@ func actors(dt: float, t: float) -> void:
 				hx = P[mini(i, 6)] + (P[mini(i + 1, 7)] - P[mini(i, 6)]) * k
 				hy = GY - ((44 * (1 - k) + 8) if (i % 2 and i < 5) else (44 * k if i < 4 else 0.0))
 				fl = i % 2 == 1
-				an = ("atk" + str(1 + i % 2)) if i < 5 else "idle"
-				fr = 4 if k < .5 else 5
+				an = ("atk" + str(1 + i % 2)) if i < 5 else "sheathe"
+				fr = (4 if k < .5 else 5) if i < 5 else (0 if u < 2.7 else 1 if u < 2.9 else 2)
 			var pxv: float = F.get("px", hx)
 			if absf(hx - pxv) > 9:
 				ghosts.append({"x": (hx + pxv) / 2, "y": hy - GY, "an": an, "f": fr, "t": .16, "c": "#ff5b6b", "flip": fl, "body": 1})
