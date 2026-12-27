@@ -380,7 +380,9 @@ func keycap(k: String, x: float, y: float, s := 1.0, a := 1.0, fil := 1) -> void
 		box(x - r + 1, y + r - 2.5, r * 2 - 2, 1.5, Gfx.C(KC[k]).darkened(.35))
 	else:
 		frame(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2, KC[k])
-	text(k, x + .2, y + 4.2 * s, "#14101f" if fil else KC[k], s * .92, "center", null)
+	# 글자를 안쪽 칸(채운 것은 아래 그늘 위까지)에 맞춰 위아래로 한 점씩 띄운다. 칸보다 크면 D 가 U 로, 속이 빈 J 가 네모로 보인다(sprites_auto/글쇠글자)
+	var kh := (r * 2 - 3.5) * .87 if fil else (r * 2 - 4) * .84
+	text(k, x + .2, y - (.75 if fil else 0.0) + kh / 2, "#14101f" if fil else KC[k], kh / 11, "center", null)
 	X.alpha = 1
 	if ga != 1:
 		pass
@@ -737,7 +739,7 @@ func hud(t: float) -> void:
 		X.alpha = cl(3 - q * 3)
 		var big = fmsg.get("big")
 		var z := 2 + maxf(0, 1 - q * 8) * .8 if big else 1.15
-		if not ink_name(fmsg.s, 118, 101.5 if big else clampf(cut_band(118).y + 15, 116, 150), fmsg.c, "center", "#0b0a14", snappedf(minf(z / 2, 1.25), .25) if big else 1.0, 2.0 if big else 1.15):
+		if not ink_name(fmsg.s, 118, 101.5 if big else clampf(cut_band(118).y + 19, 116, 150), fmsg.c, "center", "#0b0a14", snappedf(minf(z / 2, 1.25), .25) if big else 1.0, 2.0 if big else 1.15):
 			text(fmsg.s, 118, 96 if big else 112, fmsg.c, z, "center") # 알림 글도 쿠노이치 머리 위에(sprites_auto/글자자리)
 		if big and fmsg.get("fl"):
 			text("완벽한 악구", 118, 110, "#ffe27a", .9, "center") # 쿠노이치 머리 위(sprites_auto/이름붓글씨 나)
@@ -754,9 +756,9 @@ func hud(t: float) -> void:
 		for ex in [240 - ew - 32, 240 + ew]:
 			X.image(I["emblem"], g.stage * 32, 0, 32, 32, jr(ex) * S, 113 * S, 32 * S, 32 * S)
 		X.alpha = 1
-	if g.ult >= 100 and g.u == null and sget("ult", {}).is_empty() and g.alive().size() and cut == null and not paused:
-		text("L 단추를 누르고, 그다음엔 아무 단추나 마음대로" if touch else "L 을 누르고, 그다음엔 아무 키나 마음대로", 164, 90, "#ffe27a", 1, "center")
 	match hint_pick(t):
+		"ult": # 필살기가 처음 가득 찼을 때
+			text("L 단추를 누르고, 그다음엔 아무 단추나 마음대로" if touch else "L 을 누르고, 그다음엔 아무 키나 마음대로", 164, 76, "#ffe27a", .95, "center")
 		"mash":
 			box(52, 84, 230, 36, "rgba(6,4,14,.85)")
 			text("연타하면 비틀거려요", 167, 100, "#ffe27a", 1.1, "center")
@@ -787,6 +789,8 @@ func hint_pick(t: float) -> String:
 		var lead: float = bt() * 3
 		if g.strikes.any(func(s): return s.done == null and s.foe.hp > 0 and s.T - t < lead and s.T - t > -bt() * .25):
 			return "parry"
+	if cut == null and g.ult >= 100 and sget("ult", {}).is_empty() and g.alive().size():
+		return "ult" # 필살기가 처음 가득 찼을 때(sprites_auto/글쇠글자)
 	if cut == null and seen.get("gn", 0) >= 3 and vt - seen.get("gt", -9.0) < 2.5 and not sget("guarded", false):
 		return "guard" # 방패를 약공·속성 음으로만 세 번 넘게 칠 때(TODO 264)
 	if cut == null and g.break_until < t and not sget("broke", false):
