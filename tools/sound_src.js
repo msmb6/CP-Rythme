@@ -48,7 +48,8 @@ class Sound{
   const S=SONG[name],b=60/S.bpm,s16=b/4,BARS=stem>1?16:8,L=b*4*BARS,tail=2.2,o=new OfflineAudioContext(2,Math.ceil((L+tail)*this.sr),this.sr),out=o.createGain();out.connect(o.destination);
   const O=S.opt||{}; // 곡마다 고를 수 있는 값. 없으면 원래 소리 그대로
   // 'neon'(12/27 사용자: katana_zero를 참고해 게임에 어울리게): 템포·화음·가락은 그대로, 소리만 — 깊은 북·서브 베이스, 덜 촘촘한 박, 넓은 패드, 메아리 신스 선율
-  const NE=S.style==='neon'||(typeof process!=='undefined'&&process.env&&process.env.CP_STYLE==='neon');
+  // 12/27 23:39 사용자 "좋은데? 이런식으로해줘" → 모든 곡의 기본. 예전 소리는 S.style='classic' 또는 CP_STYLE=classic
+  const NE=!(S.style==='classic'||(typeof process!=='undefined'&&process.env&&process.env.CP_STYLE==='classic'));
   const rv=o.createConvolver();rv.buffer=this.ir;const send=o.createGain();send.gain.value=O.rev??.3;send.connect(rv);rv.connect(out);
   const duck=o.createGain();duck.connect(out);duck.connect(send);
   // 넓은 패드: 어긋난 톱니 둘을 왼쪽·오른쪽으로 벌리고 천천히 부풀게
@@ -65,9 +66,9 @@ class Sound{
   for(let bar=0;bar<BARS;bar++)for(const k of S.kick){const t=bar*b*4+k*s16;if(stem!==0||true){duck.gain.setValueAtTime(.45,t);duck.gain.linearRampToValueAtTime(1,t+.16);}}
   for(let bar=0;bar<BARS;bar++){const t0=bar*b*4,[bs,ch]=S.ch[bar%8],second=bar>=8;
    if(stem===0&&NE){ // neon: 깊고 긴 북, 크게 울리는 작은북, 서브 베이스 + 낮게 깎은 톱니 베이스
-    S.kick.forEach(k=>{const t=t0+k*s16,v=k%8===0?1:.75;T(t,128,.55,.66*v,'sine',41);T(t,62,.6,.22*v,'sine',38);N(t,.02,.2*v,'lowpass',2600,.7);});
+    S.kick.forEach(k=>{const t=t0+k*s16,v=k%8===0?1:.75;T(t,128,.55,.62*v,'sine',41);T(t,62,.6,.2*v,'sine',38);N(t,.02,.2*v,'lowpass',2600,.7);});
     S.snare.forEach(k=>{const t=t0+k*s16,v=k%4===0?1:.5;N(t,.22,.4*v,'bandpass',1900,.6);N(t,.09,.13*v,'highpass',6000,.5);T(t,200,.12,.17*v,'triangle',140);N(t,.38,.15*v,'bandpass',2200,.6,send);});
-    [0,8].forEach(k=>SUB(t0+k*s16,bs,b*2,.15));
+    [0,8].forEach(k=>SUB(t0+k*s16,bs,b*2,.14));
     S.bass.forEach((k,i)=>X(t0+k*s16,bs-(bs>43?12:0)+(i%4===3?12:0),s16*1.4,.09,'sawtooth',480));
     if(bar%4===3)(O.fill??[10,11,13,14]).forEach((k,i)=>T(t0+k*s16,160-i*20,.3,.26,'sine',60,out));
    }

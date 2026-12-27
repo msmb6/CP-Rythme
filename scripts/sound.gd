@@ -8,7 +8,6 @@ const LEAD := 0.12
 # 측정(tests/sync_analyze.py)으로 찾은 고정 오차: 효과음이 곡보다 약 2.8ms(128샘플) 일찍 들렸다. 그만큼 늦춘다
 const SFX_OFFSET := 0.0028
 # mist(안개 고개)·shrine(구름 위 신사)은 12/26에 더한 곡. 그 스테이지가 쓰던 곡과 템포가 같다
-const TOP_TRIM := {"mist": .8, "shrine": .85} # 새 곡의 맨 위 층 크기를 원래 곡들에 맞춤(12/27, level() 참고)
 const BPM := {"road": 112.0, "king": 126.0, "fire": 124.0, "moon": 140.0, "mist": 112.0, "shrine": 124.0}
 # 곡마다 마디별 화음 이름 (원본 SONG.ch)
 const CH := {
@@ -343,9 +342,9 @@ func level(l: int) -> void:
 	if cur == null or cur.lv == l:
 		return
 	cur.lv = l
-	# 맨 위 층(4번째, 가락을 받는 대선율)은 예전에 1.0/.55였는데, 다 쌓이면 바탕과 거의 같은 크기라
-	# 사용자 12/27 "뒤에 추가된 부분이 과함" → .6/.33으로 줄이고, 새 곡(mist·shrine)은 그 층이 원래 곡보다 1~1.5dB 커서 더 줄인다
-	var top: float = (.6 if l >= 4 else .33 if l >= 3 else 0.0) * float(TOP_TRIM.get(cur.name, 1.0))
+	# 맨 위 층(4번째, 가락을 받는 신스 선율)은 예전에 1.0/.55였는데, 다 쌓이면 바탕과 거의 같은 크기라
+	# 사용자 12/27 "뒤에 추가된 부분이 과함" → .6/.33. 곡을 새 방식(neon)으로 다시 만든 뒤로는 여섯 곡 모두 이 층이 +0.3~0.5LU만 더해 곡마다 따로 줄이지 않는다
+	var top: float = .6 if l >= 4 else .33 if l >= 3 else 0.0
 	var v := [1.0, 1.0 if l >= 1 else 0.0, 1.0 if l >= 2 else 0.0, top]
 	for i in range(4):
 		gain_t[i] = v[i]
