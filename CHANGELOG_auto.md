@@ -242,3 +242,4 @@
 | 201 | 273 | 게임 코드 변경 없음 | HANDOFF.md, DECISIONS.md, TODO.md | 7edaf8e | `git revert 7edaf8e` |
 | 202 | 275 | ui.gd: tip_list()·pick_tip()·deadTip(result_tip() 대신). main.gd: 헛손질·자세 붕괴 횟수를 g.st에, 쓰러질 때 pick_tip(). testbot.gd: deadtip 아홉 경우, novice=n·nseed·nskill | scripts/ui.gd, scripts/main.gd, tests/testbot.gd | 498d0fb | `git revert 498d0fb` |
 | 203 | 274 | sound.gd play()의 네 층과 _fire_at()의 음원·음량 바꾸기를 AudioServer.lock() 안에서, 네 층 음량은 0.01dB 넘게 달라질 때만 씀. testbot.gd layers, test_all.sh·bat에 더함 | scripts/sound.gd, tests/testbot.gd, tools/test_all.sh, tools/test_all.bat, HANDOFF.md | 9184f50 | `git revert 9184f50` |
+| 204 | 276 | main.gd result_click(), pointer() 끝. 277의 손 모양·화살표 숨김 코드(hot()·cursor_step(), book.gd hot())도 이 커밋에 함께 | scripts/main.gd, scripts/book.gd, tests/testbot.gd | 39555db | `git revert 39555db` |
