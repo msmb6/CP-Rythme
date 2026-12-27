@@ -89,7 +89,7 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
     godot --path . -- bot shots=/tmp/shots
 
 ## 내보내기 (배포용 파일 만들기)
-`export_presets.cfg`에 **Windows Desktop**과 **Web** 설정이 들어 있습니다. 시험 파일(`tests/`, `tools/`)과 작업 문서는 빠지고, 출처·라이선스(`CREDITS.md`, `font/OFL.txt`, `licenses/`)는 들어갑니다. 내보낸 묶음 안 파일 목록은 `python3 tests/pck_list.py <index.pck 또는 .exe>`로 볼 수 있습니다(`--check`를 붙이면 위 조건을 검사).
+`export_presets.cfg`에 **Windows Desktop**과 **Web** 설정이 들어 있습니다. 시험 파일(`tests/`, `tools/`)과 작업 문서, 이제 부르지 않는 옛 적 시트 여덟 장(`art/goblin.png` 등)과 `art/ult_reeds.png`는 빠지고(파일은 되돌릴 때 필요해 남겨 둠 — 사이 장 271을 되돌리면 278도 함께 되돌릴 것), 출처·라이선스(`CREDITS.md`, `font/OFL.txt`, `licenses/`)는 들어갑니다. 내보낸 묶음 안 파일 목록은 `python3 tests/pck_list.py <index.pck 또는 .exe>`로 볼 수 있습니다(`--check`를 붙이면 위 조건을 검사).
 1. Godot 메뉴 **편집기 → 내보내기 템플릿 관리**에서 4.8 템플릿을 받습니다(처음 한 번).
 2. **프로젝트 → 내보내기**에서 Windows Desktop을 고르고 **프로젝트 내보내기**를 누릅니다. 결과는 `build/windows/`에 생깁니다.
 - Web 판은 `build/web/index.html`로 나옵니다. 웹 서버에서 열어야 하고, 파일을 더블클릭해서는 열리지 않습니다.
