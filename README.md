@@ -1,5 +1,7 @@
 # 달 베는 가락 — Godot 판
 
+> **이어받는 사람은 먼저** `HANDOFF.md`(지금 상태·폴더·실행·시험·배포) → `DECISIONS.md`(정해진 방향·금지) → `TODO.md`(남은 일) 순서로 읽으세요. 다른 AI에게는 `START_PROMPT.md`를 그대로 붙여 넣으면 됩니다.
+
 **웹에서 바로 하기: https://msmb6.github.io/CP-Rythme/** (`main`에 올리면 GitHub Actions가 1분쯤 뒤 자동으로 다시 올림)
 
 > **빠른 시작**

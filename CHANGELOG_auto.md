@@ -1,5 +1,13 @@
 # CHANGELOG_auto — 자동 작업 기록
 
+표의 칸: **번호 | TODO 번호 | 바꾼 내용 | 바꾼 파일 | 커밋 | 되돌리는 명령**. 한 줄 = 할 일 하나(TODO 번호의 결과는 `TODO_완료.md`)
+- 한 줄만 되돌리기: 그 줄의 `git revert <커밋>`. TODO.md·TODO_완료.md가 충돌하면 기록 문서는 두고 코드·그림만 되돌린다:
+  `git diff --binary <커밋>^ <커밋> -- . ':!TODO.md' ':!TODO_완료.md' ':!CHANGELOG_auto.md' | git apply -R --3way --index` 뒤 커밋
+- 스프라이트 꾸러미를 넣은 줄은 꾸러미 스크립트 뒤에 `되돌리기`를 붙여도 된다(넣은 부분만, `*.bak_*` 파일이 있어야 함)
+- 단계 통째로: 태그 `backup_인계전_20261227_1334`(3차 인계 직전, 146까지) · `before-sprites3`(145까지) · `before-sprites2` · `before-quality` · `before-auto2`(74까지). 또는 PC의 `backup_*` 폴더(`HANDOFF.md` 3절)
+- 사용자가 "N번만 되돌려"라고 하면 지금 상태를 먼저 백업(태그 + PC 백업 폴더)한 뒤 되돌린다
+- **3차 자동 작업(인계, 12/27 13:26 ~ 12/29 05:00)은 146번부터**
+
 - 시작 전 백업: `D:\Cluade\CP-Rythme\backup_시작전_20261223_2229\` (v4 HTML + Godot zip). 수정 금지
 - **2차 자동 작업(12/25 20:30~, 75번부터) 시작 전 백업**: `D:\Cluade\CP-Rythme\backup_시작전_20261225_2030\` (기록 74, 커밋 7bc4bc9 — 코드그림 zip + 소리 zip + git 기록 두 조각, `되살리는_법.txt`). 수정 금지. 2차 작업 전체를 되돌리기: `git reset --hard 7bc4bc9`
 - **2차 작업 뒤 되돌리기 (12/25 확인함)**
