@@ -231,3 +231,4 @@
 | 190 | 263 | 코드는 262 커밋에 함께(ui.gd hint_pick의 posture, main.gd posture 이벤트) | scripts/ui.gd, scripts/main.gd | c93efab | `git revert c93efab` |
 | 191 | 264 | 코드는 262 커밋에 함께(ui.gd hint_pick의 guard, main.gd dmg·guard 이벤트) | scripts/ui.gd, scripts/main.gd | 5fb616d | `git revert 5fb616d` |
 | 192 | 265 | 코드는 262 커밋에 함께(main.gd tip(), 처음 화면 E·N·G) | scripts/main.gd, scripts/ui.gd | f403368 | `git revert f403368` |
+| 193 | 261 | scripts/book.gd: READ 표와 다섯째 종류. 글꼴에 11자. testbot.gd book이 다섯 종류를 모두 봄, booktab=N. 267의 L 약점 색도 이 커밋에 함께 | scripts/book.gd, font/Galmuri.ttf, tests/testbot.gd, docs/도감/261_읽는법.jpg | 027c341 | `git revert 027c341` |
