@@ -896,7 +896,7 @@ func world(_dt: float, t: float) -> void:
 	var lh := float(lt.get_height())
 	for i in range(5):
 		var x := roundf((fposmod(i * 140 - scroll * .7, 700) - 60) * 2) / 2
-		w.alpha = minf(1, .5 + beat * .5 + lv * .04)
+		w.alpha = minf(1, .5 + beat * .5 + lv * .04) * (1.0 if fin.is_empty() or fin.t < FIN_CUT else floorf(fin.get("out", 0.0) / INK_OUT * 3.0) / 3.0) # 먹 화면에서는 빛무리가 검은 얼룩이 되므로 뺀다(sprites_auto/고침)
 		w.image(I["glow"], gk * 44, 0, 44, 44, x - 21, GY - [55, 58, 60][lk], 44, 44)
 		w.alpha = 1
 		w.image(lt, lk * lw, 0, lw, lh, x + 1 - lw / 4, GY - lh / 2, lw / 2, lh / 2)
@@ -998,11 +998,26 @@ func actors(dt: float, t: float) -> void:
 					if is_same(s.foe, f) and (s.done == "hit" or s.done == "parry") and t - s.T < .25:
 						nx = s
 						break
+			var pv = null # 연달아 칠 때 방금 친 공격의 휘두르는 장을 잠깐 보이고 다음 준비로 넘어간다. 두 가지 공격이 있으면 번갈아(sprites_auto/고침)
+			var held := false
+			for s in g.strikes:
+				if is_same(s.foe, f) and (s.done == "hit" or s.done == "parry") and t - s.T < .3:
+					pv = s
+			if pv != null and nx != null and nx.done == null:
+				held = t - pv.T < minf(.25, (nx.T - pv.T) * .5)
+				if held:
+					nx = pv
+				elif f.get("pvT", -1.0) != pv.T:
+					f.pvT = pv.T
+					f.alt = not f.get("alt", false)
 			var man: Dictionary = MAN[f.k]
 			var ni: int = man.an.idle[1]
 			var fan := "idle"
 			var ffr := fposmod(fmod(t / b * (ni / 2.0), ni) + 99, ni)
 			var dx := 0.0
+			if nx == null and f.has("alt2"): # 다음 공격의 자세는 지금 공격이 다 끝난 뒤에 바꾼다(sprites_auto/고침)
+				f.alt = f.alt2
+				f.erase("alt2")
 			var A := "atk2" if f.get("alt", false) else "atk"
 			var an2 := A if man.an.has(A) else "atk"
 			if man.an.has("atkb") and not f.guard: # 방패가 부서진 뒤
@@ -1022,8 +1037,8 @@ func actors(dt: float, t: float) -> void:
 				else:
 					ffr = hf + minf(n - hf - 1, -d * 14)
 					dx = -26 * maxf(0, 1 + d * 4)
-				if d < -.2:
-					f.alt = randf() < .5
+				if d < -.2 and not held:
+					f.alt2 = randf() < .5
 			elif k < 1:
 				fan = "run"
 				ffr = fmod(t / b * 4, man.an.run[1])
@@ -1032,6 +1047,8 @@ func actors(dt: float, t: float) -> void:
 				ffr = since * 14
 			elif f.guard:
 				fan = "guard"
+			dx = minf(dx, f.get("dx0", 0.0) + dt * 420) # 물러설 때 한 장에 훌쩍 건너뛰지 않게(sprites_auto/고침)
+			f.dx0 = dx
 			var y: float = GY + f.get("ly", 0.0) - ((26 + sin(t / b * 3.14) * 4) if f.d.has("air") else 0.0) + (-absf(sin(t / b * 3.14)) * 10 if (k < 1 and f.k == "shroom") else 0.0)
 			var sy := 1 - pow(1 - fposmod(t / b, 1.0), 3) * .05
 			w.use(null)
@@ -1073,8 +1090,9 @@ func actors(dt: float, t: float) -> void:
 		an = hero.an
 		fr = 4 if a < .085 else 5
 	elif mode == "cleared" and vt - endAt < 1.05 and MAN.hero.an.has("sheathe") and not Core.FOE[Core.STAGES[g.stage].waves[0][0]].has("boss"): # 마지막 적을 베고 칼을 넣는다(sprites_auto/쿠노이치_납도마무리)
-		an = "idle" if vt - endAt < .4 else "sheathe"
-		fr = 0.0 if vt - endAt < .5 else 1.0 if vt - endAt < .62 else 2.0
+		var us: bool = hero.has("ub") and hero.ub[3] == "sheathe" and endAt - hero.ub[2] < .3 # 필살기가 이미 칼을 넣었으면 넣은 채 선다(sprites_auto/고침)
+		an = "idle" if vt - endAt < .4 and not us else "sheathe"
+		fr = 2.0 if us else 0.0 if vt - endAt < .5 else 1.0 if vt - endAt < .62 else 2.0
 	elif mode == "up" or (mode == "cleared" and vt - endAt > .8):
 		an = "idle"
 	# 발도: 준비(0.10 · 0.08 · 멈춤) → 발도(0.06 · 0.14) → 납도(0.30 · 찰칵 0.08 · 멈춤) — 장 사이 보간 없음
@@ -1131,6 +1149,15 @@ func actors(dt: float, t: float) -> void:
 			fr = U.f
 			fl = U.get("flip", false)
 			hid = U.get("hide", false)
+			hero.ub = [hx, hy, vt, an] # 필살기가 끝난 자리(sprites_auto/고침)
+	if U == null and hero.has("ub") and (g == null or g.u == null) and (mode == "play" or mode == "cleared") and qte.is_empty() and fin.is_empty() and hero.t <= hero.ub[2]:
+		var ur: float = (vt - hero.ub[2]) / (.35 * b) # 필살기가 끝나면 악구처럼 .35박에 제자리로(sprites_auto/고침)
+		if ur < 1 and absf(hero.ub[0] - hx) > 12:
+			hx = hero.ub[0] + (hx - hero.ub[0]) * ez(ur)
+			hy = hero.ub[1] + (hy - hero.ub[1]) * ez(ur)
+			if an != "dash":
+				an = "run"
+				fr = fposmod(t / b * 4, 8)
 	if F != null and mode != "dead" and U == null:
 		var u: float = (t - F.e) / b # 안무: u는 마무리 뒤로 흐른 박 수
 		var back: float = 1.0 if F.k == "dash" else 1.15 if F.k == "moon" else 3.1 if F.k == "ink" else .5 + F.n * .5
@@ -1141,7 +1168,8 @@ func actors(dt: float, t: float) -> void:
 			hx = F.get("lx", hx) + (hero.x - F.get("lx", hx)) * k
 			hy = F.get("ly2", hy) + (GY - F.get("ly2", hy)) * k
 			fl = false
-			an = "run"
+			if mode != "cleared" or absf(F.get("lx", hx) - hero.x) > 12: # 제자리에서 끝난 악구로 스테이지를 깨면 칼 넣는 자세를 달리기로 끊지 않는다(sprites_auto/고침)
+				an = "run"
 		else:
 			if F.k == "dash":
 				hx = F.xb + 46
@@ -1176,7 +1204,7 @@ func actors(dt: float, t: float) -> void:
 						if not F.has(ck):
 							F[ck] = 1
 							slashes.append({"line": 1, "x": P[2], "x2": P[3], "y": GY - 6, "t": 0.0, "T": .3, "c": "#7dea8c", "th": 1.5})
-				an = "atk2" if u < .2 else "atk1" if sw and u > .3 else "idle"
+				an = "atk2" if u < .2 else "atk1" if sw and u > .4 else "idle" # .3 이면 첫 바람이 끝나는 한두 장만 베는 자세가 튀었다(sprites_auto/고침)
 				fr = 4.0 + (1 if fmod(u, .25) > .12 else 0) if an != "idle" else fmod(t / b * 4, 8)
 			elif F.k == "petal":
 				hid = u < F.n * .5 - .1

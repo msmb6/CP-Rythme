@@ -204,12 +204,25 @@ func spr(ctx: Gfx, c: String, an: String, f: float, x: float, y: float, flip: bo
 	ctx.translate(jr(x), jr(y))
 	if flip:
 		ctx.scale(-1, 1)
-	if o.has("sy") and o.sy:
-		ctx.scale(2 - o.sy, o.sy)
 	if o.has("a"):
 		ctx.alpha = o.a
 	var sw: float = m.get("sw", m.w)
 	var sh: float = m.get("sh", m.h)
+	if o.has("sy") and o.sy: # 박마다 눌림: 윗몸은 점 그대로 내려앉고 치마와 다리에서만 줄을 뺀다(sprites_auto/고침)
+		var q: float = sh / m.h
+		var nn := roundf((1.0 - o.sy) * m.top * q)
+		if nn > 0:
+			var c1 := roundf((m.ay - m.top * .45) * q)
+			var c2 := roundf((m.ay - 3) * q)
+			var im: Texture2D = o.get("img", I[c])
+			var u0 := fi * sw
+			var v0: float = (a[0] - o.get("row0", 0)) * sh
+			var cc: Color = o.get("col", Color.WHITE)
+			ctx.image(im, u0, v0, sw, c1, -m.ax, -m.ay + nn / q, m.w, c1 / q, cc)
+			ctx.image(im, u0, v0 + c1, sw, c2 - c1, -m.ax, -m.ay + (c1 + nn) / q, m.w, (c2 - c1 - nn) / q, cc)
+			ctx.image(im, u0, v0 + c2, sw, sh - c2, -m.ax, -m.ay + c2 / q, m.w, (sh - c2) / q, cc)
+			ctx.restore()
+			return
 	ctx.image(o.get("img", I[c]), fi * sw, (a[0] - o.get("row0", 0)) * sh, sw, sh, -m.ax, -m.ay, m.w, m.h, o.get("col", Color.WHITE))
 	ctx.restore()
 
