@@ -220,3 +220,4 @@
 | 179 | 251 | main.gd: 처음 화면 G에서 tipT 기록, 2.5초 동안 시작 글 대신 설명. ui.gd: tipT 변수. font/Galmuri.ttf: '줘'. testbot.gd: gtip 선택지(GTIPOK) | scripts/main.gd, scripts/ui.gd, font/Galmuri.ttf, tests/testbot.gd, docs/점검10/251_처음화면_G설명.jpg | 5b4e76c | `git revert 5b4e76c` |
 | 180 | 254 | sound.gd level(): 맨 위 층 크기 .6/.33 × TOP_TRIM(mist .8, shrine .85). 다시 키우려면 그 한 줄의 .6/.33을 바꾸면 됨 | scripts/sound.gd | fc5556f | `git revert fc5556f` |
 | 181 | 236 | 파일 전달만(코드 바꾼 것 없음) | - | 4d3821f | `git revert 4d3821f` |
+| 182 | 257 | main.gd hit_juice(): 적 떨림 0.16초·윗몸 눌림·세기별 밀림(6~18, 보스 0.4배, 불 붙은 피해는 0), 화면 밀림 kick·다가감 kzoom(V로 끔). ui.gd: 숫자 1.5배에서 제 크기로, 깎인 체력 자국 hp_lag(). sound.gd dip(): 마지막 한 방에 곡 0.45 낮췄다 0.12초로 돌아옴. 되돌리기: hit_juice(e) 호출 한 줄을 빼면 대부분 꺼짐. testbot 사용법에 keyall 줄 | scripts/main.gd, scripts/ui.gd, scripts/sound.gd, tests/testbot.gd, tests/golden(18장), DECISIONS.md | 5153b8b | `git revert 5153b8b` |
