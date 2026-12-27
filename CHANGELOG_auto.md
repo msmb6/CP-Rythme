@@ -244,3 +244,4 @@
 | 203 | 274 | sound.gd play()의 네 층과 _fire_at()의 음원·음량 바꾸기를 AudioServer.lock() 안에서, 네 층 음량은 0.01dB 넘게 달라질 때만 씀. testbot.gd layers, test_all.sh·bat에 더함 | scripts/sound.gd, tests/testbot.gd, tools/test_all.sh, tools/test_all.bat, HANDOFF.md | 9184f50 | `git revert 9184f50` |
 | 204 | 276 | main.gd result_click(), pointer() 끝. 277의 손 모양·화살표 숨김 코드(hot()·cursor_step(), book.gd hot())도 이 커밋에 함께 | scripts/main.gd, scripts/book.gd, tests/testbot.gd | 39555db | `git revert 39555db` |
 | 205 | 277 | 코드는 276 커밋에 함께(main.gd hot()·cursor_step()·pause_hit()) | scripts/main.gd, scripts/book.gd | ead3ee7 | `git revert ead3ee7` |
+| 206 | 278 | export_presets.cfg 두 설정의 exclude_filter에 옛 적 시트 여덟 장과 ult_reeds.png. 271(사이 장)을 되돌리면 이 줄도 함께 되돌려야 함(README에 적음) | export_presets.cfg, README.md | 2797a2d | `git revert 2797a2d` |
