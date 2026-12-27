@@ -235,3 +235,4 @@
 | 194 | 267 | 코드는 261 커밋에 함께(scripts/book.gd tint) | scripts/book.gd | c7c3170 | `git revert c7c3170` |
 | 195 | 266 | tools/test_all.sh 제한 시간(259 커밋), testbot.gd book의 머무는 시간(261 커밋) | tools/test_all.sh, tests/testbot.gd | 2c22ea6 | `git revert 2c22ea6` |
 | 196 | 268 | 게임 코드 변경 없음. HANDOFF 웹 시험 칸에 잰 값과 묶음 안 크기 | HANDOFF.md | 1022a9d | `git revert 1022a9d` |
+| 197 | 269 | 꾸러미의 바꾸기 스크립트를 그대로 돌림. main.gd 한 곳(베인 반쪽 그리기), ui.gd 두 곳(lane()의 마디 선) | scripts/main.gd, scripts/ui.gd | 11d1032 | `git revert 11d1032` |
