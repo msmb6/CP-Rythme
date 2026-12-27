@@ -229,3 +229,4 @@
 | 188 | 260 | 코드는 259 커밋에 함께 들어 있음(main.gd pause_click()) | scripts/main.gd | 2dc23d5 | `git revert 2dc23d5` |
 | 189 | 262 | main.gd dead 이벤트·완주 처리·처음 화면 최고 줄, ui.gd far_best()·newRec·result(). 이 커밋에 263·264·265 코드가 함께 들어 있음 — 하나만 빼려면: 262 far·newRec, 263 hint_pick의 posture 부분, 264 guard 부분과 seen.gn, 265 tip() 부르는 E·N 줄 | scripts/main.gd, scripts/ui.gd, font/Galmuri.ttf, tests/testbot.gd, tools/test_all.sh, tools/test_all.bat | c20a563 | `git revert c20a563` |
 | 190 | 263 | 코드는 262 커밋에 함께(ui.gd hint_pick의 posture, main.gd posture 이벤트) | scripts/ui.gd, scripts/main.gd | c93efab | `git revert c93efab` |
+| 191 | 264 | 코드는 262 커밋에 함께(ui.gd hint_pick의 guard, main.gd dmg·guard 이벤트) | scripts/ui.gd, scripts/main.gd | 5fb616d | `git revert 5fb616d` |
