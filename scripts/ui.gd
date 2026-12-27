@@ -433,7 +433,8 @@ func sheet_starts(x0: float, ww: float) -> void:
 		var ky: float = y + rh / 2 - .8
 		box(kx - kb, ky - kb, kb * 2, kb * 2, KC[k])
 		text(k, kx, ky + kb * .66, "#14101f", kb * .146, "center", null)
-		text(NM[k], x0 + 29, y + rh / 2 + 3.4, KC[k] if wk else "#d9d2e6", .86, "left", null)
+		X.image(I["ic_elem"], ["W", "A", "S", "D", "J", "K"].find(k) * 16, 0, 16, 16, x0 * S + 24.5 * S, roundf((y + 2.7) / .75) * .75 * S, 12 * S, 12 * S) # 속성 그림(sprites_auto/표와막대)
+		text(NM[k], x0 + 40, y + rh / 2 + 3.4, KC[k] if wk else "#d9d2e6", .86, "left", null)
 		text("악구 %d개" % ids.size(), x0 + ww - 6, y + rh / 2 + 3, "#8b8398", .66, "right", null)
 		y += rh
 
@@ -607,8 +608,12 @@ func hud(t: float) -> void:
 			continue
 		var x := ux(f.px)
 		var y := uy(f.py - MAN[f.k].top - 3) - 4
-		box(x - 13, y, 26, 3.4, "#0b0a14")
-		box(x - 12, y + .7, 24 * cl(f.hp / f.max), 2, "#c9d2e8" if f.guard else "#ff6b6b")
+		# 적 체력 막대 도트(sprites_auto/표와막대): 방패를 든 적은 왼쪽 끝이 방패
+		var ex := roundf((x - 13.5) / .75) * .75
+		var ey := roundf((y - .9) / .75) * .75
+		var en := maxi(1, roundi((27 if f.guard else 32) * cl(f.hp / f.max)))
+		X.image(I["ic_ebar"], 0, 7 if f.guard else 0, 36, 7, ex * S, ey * S, 27 * S, 5.25 * S)
+		X.image(I["ic_ebar"], 0, 17 if f.guard else 14, en, 3, (ex + (5.25 if f.guard else 1.5)) * S, (ey + 1.5) * S, en * .75 * S, 2.25 * S)
 		if g.u == null and g.stage == 0 and f.get("ly", 0.0) > -6:
 			keycap(f.weak, x, y - 10, 1.1) # 바람에 떠오른 적은 뺀다: 떠오른 약점 키가 첫 판 안내 글자·악보 위로 올라가 겹쳤다
 	if bs != null:
