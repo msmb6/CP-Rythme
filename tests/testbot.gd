@@ -12,6 +12,7 @@
 ##   textbox      그린 글자 상자끼리 겹치는지(fixed와 함께, TEXTOK)
 ##   hintlog      화면 위 안내 글이 무엇이 얼마나 떴는지(HINT 줄·HINTSUM), noparry 쳐내기를 하지 않음(TODO 242)
 ##   pausephrase  악구 직후 쉼표 화면을 찍고(pause_pre·pause_phrase) 다시 이어 치는지(PAUSEPHRASE, TODO 244)
+##   pausev       pausephrase와 함께: 쉼표에서 V로 흔들림·번쩍임을 바꾸는지(PAUSEVOK, TODO 249)
 ##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름, qtetouch 휴대폰처럼 화면의 터치 단추로 침) — 없으면 맞게 친다
 ##   qtequit      발도 도중 쉼표 → Q(late면 연출 중 Q, retry면 연출 중 R) → qte·fin·falls 정리 (QTEQUITOK)
 ##   qtepause     발도 QTE 중 ESC 쉼표·발도 연출 중 포커스 잃음 → 풀면 이어서 성공 (fallcheck와 함께, QTEPAUSEOK)
@@ -1632,6 +1633,21 @@ func _pausephrase() -> void:
 		pp_state = 2
 		pp_t = sim
 	elif pp_state == 2 and sim > pp_t + .4:
+		if A.has("pausev"): # 쉼표에서 V(TODO 249): 흔들림·번쩍임이 바뀌고 저장값도 같은지
+			var a0: bool = m.shakeOn
+			m.key("V", now())
+			report.append("PAUSEV 쉼표에서 V → 흔들림 %s → %s, 저장값 %s, 쉼표 그대로 %s %s" % [a0, m.shakeOn, m.sget("shake", true), m.paused, "PAUSEVOK" if a0 != m.shakeOn and m.sget("shake", true) == m.shakeOn and m.paused else "PAUSEVBAD"])
+			pp_state = 5 # 바뀐 쉼표 화면을 조금 뒤에 찍는다
+			pp_t = sim
+			return
+		m.key("Escape", now())
+		pp_state = 3
+		pp_t = sim
+	elif pp_state == 5 and sim > pp_t + .3:
+		_shot_go("pause_v")
+		pp_state = 6
+		pp_t = sim
+	elif pp_state == 6 and sim > pp_t + .3:
 		m.key("Escape", now())
 		pp_state = 3
 		pp_t = sim

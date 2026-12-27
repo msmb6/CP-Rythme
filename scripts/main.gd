@@ -655,6 +655,10 @@ func key(k: String, ts: int) -> void:
 	if paused:
 		if k == "M" or k == "F":
 			vol_step(k)
+		elif k == "V": # 게임 중에도 흔들림·번쩍임을 끌 수 있게(처음 화면과 같은 저장값, TODO 249)
+			shakeOn = not shakeOn
+			sset("shake", shakeOn)
+			snd.ui(1)
 		elif k == "R":
 			pause(false)
 			new_run()
@@ -1722,6 +1726,7 @@ func _draw_frame(dt: float, t: float) -> void:
 		text("화면을 누르면 계속" if touch else "ESC 계속    R 처음부터    Q 처음 화면", 240, 148, "#d9d2e6", 1, "center")
 		if not touch:
 			vol_ui(240, 168, "center")
+			text("V 흔들림·번쩍임 " + ("켬" if shakeOn else "끔"), 240, 186, "#d9d2e6", .92, "center")
 	dbg.draw(self, t)
 
 ## 공간 베기: 한지에 먹 한 획 → 화면 전체가 수묵화 → 적이 쓰러져 사라질 때까지 그대로 → 색이 돌아옴
