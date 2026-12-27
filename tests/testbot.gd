@@ -13,7 +13,7 @@
 ##   hintlog      화면 위 안내 글이 무엇이 얼마나 떴는지(HINT 줄·HINTSUM), noparry 쳐내기를 하지 않음(TODO 242)
 ##   pausephrase  악구 직후 쉼표 화면을 찍고(pause_pre·pause_phrase) 다시 이어 치는지(PAUSEPHRASE, TODO 244)
 ##   pausev       pausephrase와 함께: 쉼표에서 V로 흔들림·번쩍임을 바꾸는지(PAUSEVOK, TODO 249)
-##   hints        방패 안내·보스 자세 안내가 처음에만 나오는지(HINTSOK, TODO 263·264)
+##   hints        방패 안내·보스 자세 안내가 처음에만, 헛손질 안내가 마구 누를 때만 나오는지(HINTSOK, TODO 263·264·281)
 ##   novice=n     처음 하는 사람을 흉내 내 n판: 늦고 고르지 않게 치고(±70ms) 가끔 빼먹거나 틀린 키, 쳐내기는 두 번 맞은 뒤부터 가끔 — 판마다 언제 어디서 왜 쓰러졌는지(NOVICE 줄). nseed=난수, nskill=1 조금 익숙한 사람, --headless --fixed-fps 60 으로 빨리
 ##   mouse        처음 화면·쉼표·결과 화면의 글을 마우스로 눌러 보고, 손 모양과 연주 중 화살표 숨김을 봄(MOUSEOK, TODO 259·260·276·277)
 ##   deadtip      쓰러진 화면의 도움말 한 줄이 그 판의 기록에 맞고 바로 앞 것과 다른지 아홉 가지(DEADTIPOK, TODO 252·275)
@@ -1761,7 +1761,22 @@ func _hints() -> bool:
 					break
 			if hn_i == 5 and sim > hn_t + 20:
 				_expect(not hn_seen.has("posture"), "한 번 무너뜨린 뒤에는 안 나옴")
+				_expect(not hn_seen.has("whiff"), "잘 막는 동안 헛손질 안내는 안 나옴")
+				m.new_run()
+				hn_seen = {}
+				hn_t = sim + 1.0
+				hn_i = 6
+		6: # 공격이 없을 때 스페이스를 마구 누른다(TODO 281)
+			if sim >= hn_t:
+				hn_t += .13
+				m.key(" ", now())
+			if hn_seen.has("whiff") or sim > hn_t + 6:
+				_expect(hn_seen.has("whiff"), "마구 누르면 헛손질 안내가 나옴")
 				report.append("안내 %s" % ("HINTSOK" if fl_ok == 0 else "HINTSBAD"))
+				hn_i = 7
+				hn_t = sim
+		7:
+			if sim > hn_t + .4: # 찍을 때까지 잠깐
 				_finish()
 	return true
 

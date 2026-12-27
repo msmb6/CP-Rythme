@@ -772,6 +772,10 @@ func hud(t: float) -> void:
 			box(52, 84, 230, 36, "rgba(6,4,14,.85)")
 			text("연타하면 비틀거려요", 167, 100, "#ffe27a", 1.1, "center")
 			text("손을 떼고, 북소리에 맞춰 하나씩", 167, 114, "#f4ecd8", .95, "center")
+		"whiff":
+			box(52, 84, 230, 36, "rgba(6,4,14,.85)")
+			text("마구 누르면 막지 못해요", 167, 100, "#ff9aa6", 1.1, "center")
+			text("붉은 표시가 칸에 올 때 한 번만", 167, 114, "#f4ecd8", .95, "center")
 		"basic":
 			var msg := "흘러오는 글자가 동그라미에 겹칠 때 누르세요" if (g.st.songs == 0 and g.phrase == null) else "이어지는 글자를 박자에 맞춰!" if g.phrase != null else "좋아요! 오른쪽 위 시작 키를 누르면 이어질 악구가 나와요"
 			text(msg, 160, 76, "#fff3cf", .9, "center")
@@ -792,6 +796,8 @@ func hint_pick(t: float) -> String:
 		return ""
 	if vt - mashT < 2:
 		return "mash"
+	if cut == null and vt - seen.get("wh", -9.0) < 2.5:
+		return "whiff" # 쳐내기를 마구 누르면 굳어서 하나도 못 막는다(TODO 281)
 	if fmsg != null and fmsg.get("big") and vt - fmsg.t < .9:
 		return "" # 악구 이름이 크게 뜬 동안은 안내 글을 비운다(sprites_auto/띠자리)
 	if cut == null and g.st.parry < 2 and g.st.hurt < 6 and not sget("parried", false):

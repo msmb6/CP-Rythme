@@ -352,9 +352,16 @@ func handle() -> void:
 				dim = 0
 			"whiff":
 				g.st.whiff = g.st.get("whiff", 0) + 1 # 쓰러진 화면 도움말에 쓴다(TODO 275)
+				var wl: Array = seen.get("wl", []).filter(func(x): return vt - x < 3.0)
+				wl.append(vt)
+				seen.wl = wl
 				hero.an = "atk2"
 				hero.t = vt - .09
-				say("헛손질", "#8a8498")
+				if wl.size() >= 3: # 쳐내기를 마구 누르는 중: 같은 자리에 안내 글(TODO 281)
+					seen.wh = vt
+					fmsg = null
+				else:
+					say("헛손질", "#8a8498")
 			"parry":
 				parT = vt
 				if g.st.parry >= 2 and not sget("parried", false):
