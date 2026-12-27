@@ -1484,7 +1484,8 @@ func _draw_frame(dt: float, t: float) -> void:
 		X.image(ti, 0, 0, ti.get_width(), ti.get_height(), 0, 0, W * S, H * S)
 		if mode == "calib":
 			box(0, 0, W, H, "rgba(6,4,14,.75)")
-			text("박자 맞추기", 240, 84, "#f4ecd8", 1.8, "center")
+			if not ink_name("박자 맞추기", 240, 90, "#f4ecd8"):
+				text("박자 맞추기", 240, 84, "#f4ecd8", 1.8, "center")
 			text("북소리에 맞춰 아무 키나 16번 누르세요", 240, 108, "#d9d2e6", 1, "center")
 			for i in range(16):
 				box(152 + i * 11, 124, 8, 8, "#ffe27a" if i < calib.size() else "#332a48")
@@ -1605,7 +1606,8 @@ func _draw_frame(dt: float, t: float) -> void:
 		box(0, 0, W, H, "rgba(6,4,14,.7)")
 		if I.get("ic_pause") != null: # 달 위의 4분쉼표(sprites_auto/제목로고)
 			X.image(I["ic_pause"], 0, 0, 64, 64, 216 * S, 48 * S, 48 * S, 48 * S)
-		text("잠깐 쉼표", 240, 120, "#f4ecd8", 2, "center")
+		if not ink_name("잠깐 쉼표", 240, 129, "#f4ecd8"):
+			text("잠깐 쉼표", 240, 120, "#f4ecd8", 2, "center")
 		text("화면을 누르면 계속" if touch else "ESC 계속    R 처음부터    Q 처음 화면", 240, 148, "#d9d2e6", 1, "center")
 		if not touch:
 			vol_ui(240, 168, "center")

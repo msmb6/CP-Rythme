@@ -244,6 +244,93 @@ func puff(x: float, y: float, n: int, c, v := 60.0, gr := 120.0, life := .5, sz 
 func cres(x: float, y: float, r: float, a0: float, a1: float, th: float, c, life := .18) -> void:
 	slashes.append({"x": x, "y": y, "r": r, "a0": a0, "a1": a1, "th": th, "c": c, "t": 0.0, "T": life})
 
+# ---------- 이름 붓글씨(sprites_auto/이름붓글씨). names.png 위 절반은 글자, 아래 절반은 테두리. 점 하나가 .75단위
+const NMH := 556
+const NM := {
+	"일섬": [300, 268, 47, 38],
+	"초승달": [347, 268, 73, 38],
+	"서리꽃": [420, 268, 73, 38],
+	"불씨": [0, 310, 51, 38],
+	"뇌격": [51, 310, 42, 38],
+	"삼연섬": [93, 310, 74, 38],
+	"돌개바람": [167, 310, 99, 38],
+	"질풍": [266, 310, 51, 38],
+	"고드름": [317, 310, 77, 38],
+	"맑은 샘": [394, 310, 84, 38],
+	"얼음벽": [0, 348, 70, 38],
+	"불꽃놀이": [70, 348, 91, 38],
+	"업화": [161, 348, 50, 38],
+	"연쇄뇌격": [211, 348, 86, 38],
+	"발도": [297, 348, 53, 38],
+	"쌍월": [350, 348, 53, 38],
+	"빙주": [403, 348, 44, 38],
+	"불새": [447, 348, 53, 38],
+	"낙뢰": [0, 386, 49, 38],
+	"뇌우": [49, 386, 49, 38],
+	"난무": [98, 386, 51, 38],
+	"천풍": [149, 386, 52, 38],
+	"설경": [201, 386, 48, 38],
+	"화룡": [249, 386, 55, 38],
+	"뇌룡": [304, 386, 49, 38],
+	"진혼곡": [353, 386, 68, 38],
+	"필살": [421, 386, 49, 38],
+	"기회!": [0, 424, 57, 38],
+	"단죄": [57, 424, 50, 38],
+	"월하일섬": [107, 424, 92, 38],
+	"비결을 고르세요": [199, 424, 173, 38],
+	"무념": [0, 0, 60, 46],
+	"달 가르기": [60, 0, 129, 46],
+	"십자월": [189, 0, 89, 46],
+	"사계": [278, 0, 70, 46],
+	"태풍의 눈": [348, 0, 138, 46],
+	"만년설": [0, 46, 98, 46],
+	"홍염": [98, 46, 59, 46],
+	"뇌신": [157, 46, 57, 46],
+	"산 무너뜨리기": [214, 46, 179, 46],
+	"달맞이 합주": [0, 92, 145, 46],
+	"천화난무": [145, 92, 123, 46],
+	"달빛 대숲": [0, 184, 118, 42],
+	"안개 고개": [118, 184, 128, 42],
+	"망국의 여왕": [246, 184, 143, 42],
+	"불타는 성하": [0, 226, 148, 42],
+	"구름 위 신사": [148, 226, 143, 42],
+	"달을 삼킨 자": [291, 226, 157, 42],
+	"잠깐 쉼표": [268, 92, 127, 46],
+	"박자 맞추기": [0, 138, 150, 46],
+	"달이 돌아왔다": [150, 138, 185, 46],
+	"가락이 끊겼다": [335, 138, 174, 46],
+	"흥이 오른다": [145, 462, 94, 30],
+	"가락을 탄다": [239, 462, 94, 30],
+	"신명이 난다": [333, 462, 95, 30],
+	"무아지경": [428, 462, 72, 30],
+	"완벽한 쳐내기!": [0, 496, 118, 30],
+	"쳐내기!": [118, 496, 63, 30],
+	"반향벽!": [181, 496, 63, 30],
+	"격노! 쉬지 않고 몰아친다": [244, 496, 184, 30],
+	"방패 파괴": [0, 526, 86, 30],
+	"자세 붕괴! 몰아쳐라": [86, 526, 166, 30],
+	"베었다": [252, 526, 60, 30],
+	"헛손질": [312, 526, 57, 30],
+	"마음대로 쳐라": [0, 462, 145, 34],
+	"망국의 여왕*": [0, 268, 143, 42],
+	"달을 삼킨 자*": [143, 268, 157, 42],
+}
+
+## 표에 있는 이름이면 그림으로 그리고 true. y 는 글자 칸의 아래, z 는 배율, was 는 글꼴로 쓰던 크기(글자 겹침 시험용)
+func ink_name(s: String, x: float, y: float, c, al := "center", o = "#0b0a14", z := 1.0, was := 2.0) -> bool:
+	if not NM.has(s) or I.get("names") == null:
+		return false
+	var r: Array = NM[s]
+	var ww: float = r[2] * .75 * z
+	var hh: float = r[3] * .75 * z
+	var x0 := jr((x - (ww / 2 if al == "center" else 0.0)) * S)
+	var y0 := jr((y - hh) * S)
+	X.image(I["names"], r[0], r[1] + NMH, r[2], r[3], x0, y0, ww * S, hh * S, Gfx.C(o))
+	X.image(I["names"], r[0], r[1], r[2], r[3], x0, y0, ww * S, hh * S, Gfx.C(c))
+	if text_log != null and X.alpha > .3:
+		text_log.append([s, Rect2(x0 + 2 * S, y0 + 2 * S, (ww - 4) * S, (hh - 4) * S), was])
+	return true
+
 # ---------- 화면: 글자와 악보
 func keycap(k: String, x: float, y: float, s := 1.0, a := 1.0, fil := 1) -> void:
 	var ga := X.alpha
@@ -557,31 +644,38 @@ func hud(t: float) -> void:
 		X.alpha = 1
 	if g.u != null and g.u.kind == null:
 		var q := cl((g.u.end - t) / (g.u.end - g.u.t0))
-		text("마음대로 쳐라", 240, 46, "#ffe27a", 1.7, "center")
-		box(160, 54, 160, 4, "#0b0a14")
-		box(161, 55, 158 * q, 2, "#ffe27a")
+		var by := 8.0 if bs != null else 0.0 # 보스 이름·약점 줄 아래로
+		if not ink_name("마음대로 쳐라", 240, 53.5 + by, "#ffe27a"):
+			text("마음대로 쳐라", 240, 46 + by, "#ffe27a", 1.7, "center")
+		box(160, 54 + by, 160, 4, "#0b0a14")
+		box(161, 55 + by, 158 * q, 2, "#ffe27a")
 		var ks: Array = g.u.keys.slice(-16)
 		for i in range(ks.size()):
-			keycap(ks[i].k, 240 + (i - (ks.size() - 1) / 2.0) * 15, 72, 1)
+			keycap(ks[i].k, 240 + (i - (ks.size() - 1) / 2.0) * 15, 72 + by, 1)
 	if ultN != null and g.u != null and g.u.kind != null:
 		var q: float = vt - ultN.t
 		var z := 2.6 + maxf(0, 1 - q * 7) * 1.6
-		text(ultN.s, 240, 58, ultN.c, z, "center", "#f4ecd8" if ultN.dark else "#0b0a14")
-		text(("새 필살기!  " if ultN.nw else "") + ultN.how + "   %d / 11" % ultN.n, 240, 76, "#15101c" if ultN.dark else "#ffe27a" if ultN.nw else "#d9d2e6", .95, "center", "#f4ecd8" if ultN.dark else "#0b0a14")
+		var by := 10.0 if bs != null else 0.0
+		var nz := snappedf(minf(z / 2.6, 1.25), .25)
+		if not ink_name(ultN.s, 240, 64 + by + (nz - 1) * 17, ultN.c, "center", "#f4ecd8" if ultN.dark else "#0b0a14", nz):
+			text(ultN.s, 240, 58 + by, ultN.c, z, "center", "#f4ecd8" if ultN.dark else "#0b0a14")
+		text(("새 필살기!  " if ultN.nw else "") + ultN.how + "   %d / 11" % ultN.n, 240, 76 + by, "#15101c" if ultN.dark else "#ffe27a" if ultN.nw else "#d9d2e6", .95, "center", "#f4ecd8" if ultN.dark else "#0b0a14")
 	if fmsg != null and g.u == null and vt - fmsg.t < .9 and not (cut != null and fmsg.get("big")) and not qte.get("go", false):
 		var q: float = (vt - fmsg.t) / .9
 		X.alpha = cl(3 - q * 3)
 		var big = fmsg.get("big")
 		var z := 2 + maxf(0, 1 - q * 8) * .8 if big else 1.15
-		text(fmsg.s, 196, 96 if big else 112, fmsg.c, z, "center")
+		if not ink_name(fmsg.s, 118 if big else 196, 101.5 if big else 116, fmsg.c, "center", "#0b0a14", snappedf(minf(z / 2, 1.25), .25) if big else 1.0, 2.0 if big else 1.15):
+			text(fmsg.s, 118 if big else 196, 96 if big else 112, fmsg.c, z, "center")
 		if big and fmsg.get("fl"):
-			text("완벽한 악구", 196, 110, "#ffe27a", .9, "center")
+			text("완벽한 악구", 118, 110, "#ffe27a", .9, "center") # 쿠노이치 머리 위(sprites_auto/이름붓글씨 나)
 		X.alpha = 1
 	if banner != null and vt - banner.t < banner.T:
 		var q: float = (vt - banner.t) / banner.T
 		X.alpha = cl(minf(q * 6, (1 - q) * 5))
 		box(0, 112, W, 38, "rgba(6,4,14,.78)")
-		text(banner.a, 240, 137, "#f4ecd8", 1.7, "center")
+		if not ink_name(banner.a, 240, 146, "#f4ecd8"):
+			text(banner.a, 240, 137, "#f4ecd8", 1.7, "center")
 		text(banner.b, 240, 122 - 14, "#ffd75e", .86, "center")
 		# 스테이지 문장(sprites_auto/문장): 이름 양옆, 띠 안에
 		var ew: float = font.get_string_size(banner.a, HORIZONTAL_ALIGNMENT_LEFT, -1, int(jr(12 * 1.7 * S))).x / S / 2 + 12
@@ -617,7 +711,8 @@ func qte_ui(t: float) -> void:
 		X.begin_path()
 		X.arc((x0 + qte.i * 34) * S, 86 * S, (13 + maxf(0, d) / b * 16) * S, 0, 7)
 		X.stroke("#fff3cf", 1.5 * S)
-	text("발도", 240, 44, "#f4ecd8", 2.0, "center")
+	if not ink_name("발도", 240, 49, "#f4ecd8"):
+		text("발도", 240, 44, "#f4ecd8", 2.0, "center")
 	text("박자에 맞춰 차례로", 240, 60, "#d9d2e6", .9, "center")
 	for i in range(QTE_N):
 		var x := x0 + i * 34
@@ -653,7 +748,8 @@ func cutin() -> void:
 	X.line_to(W * S, (y + h / 2 - sl) * S)
 	X.stroke(cut.c, 2.5 * S)
 	X.alpha = o
-	text(cut.name, 24 if cut.get("boss") else 22, y + 12, "#fff", 2.2 if cut.get("boss") else 2.0, "left")
+	if not ink_name(cut.name + ("*" if cut.get("boss") else ""), 18, y + (24 if cut.get("boss") else 21), "#fff", "left", "#0b0a14", 4.0 / 3): # 컷인 그림과 같은 점 크기
+		text(cut.name, 24 if cut.get("boss") else 22, y + 12, "#fff", 2.2 if cut.get("boss") else 2.0, "left")
 	X.alpha = 1
 
 static func wrapw(s: String, n: int) -> Array:
@@ -673,7 +769,8 @@ func upgrade() -> void:
 	X.image(I["rest"], 0, clampi(g.stage, 0, 4) * 270, 480, 270, 0, 0, W * S, H * S)
 	X.alpha = 1
 	box(0, 0, W, H, Color(.024, .016, .055, .72 - .3 * ra))
-	text("비결을 고르세요", 120, 30, "#f4ecd8", 1.3, "center")
+	if not ink_name("비결을 고르세요", 120, 33.5, "#f4ecd8", "center", "#0b0a14", 1.0, 1.3):
+		text("비결을 고르세요", 120, 30, "#f4ecd8", 1.3, "center")
 	if learned.size():
 		text("새로 익힌 악구", 254, 17, "#6fe3ff", .9)
 		for i in range(learned.size()):
@@ -798,7 +895,8 @@ func result(win: bool) -> void:
 	var rk := "S" if ac > .93 else "A" if ac > .85 else "B" if ac > .72 else "C"
 	if win and newDeep:
 		text("더 깊은 밤이 열렸다 (깊이 %d)" % deepMax, 240, 88, "#c9b6ff", .95, "center")
-	text("달이 돌아왔다" if win else "가락이 끊겼다", 240, 54, "#ffe27a" if win else "#ff6b7c", 2.1, "center")
+	if not ink_name("달이 돌아왔다" if win else "가락이 끊겼다", 240, 60, "#ffe27a" if win else "#ff6b7c"):
+		text("달이 돌아왔다" if win else "가락이 끊겼다", 240, 54, "#ffe27a" if win else "#ff6b7c", 2.1, "center")
 	text("%d / 6  %s" % [g.stage + 1, Core.STAGES[g.stage].name], 240, 74, "#d9d2e6", 1, "center")
 	# 등급: 달이 찬 만큼(S 보름달 → C 초승달) 위에 붓글씨
 	X.image(I["res_rank"], ["S", "A", "B", "C"].find(rk) * 64, 0, 64, 64, 68 * S, 111 * S, 48 * S, 48 * S)
