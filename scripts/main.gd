@@ -134,6 +134,8 @@ func num_box(n: Dictionary) -> Vector2:
 
 ## 피해 숫자 자리(sprites_auto/글자자리): 아직 떠 있는 숫자, 첫 스테이지의 약점 글쇠와 겹치지 않는 가장 가까운 빈자리로 옮긴다
 const NUM_AT := [[0, 0], [0, -9], [13, 0], [-13, 0], [13, -9], [-13, -9], [0, 9], [13, 9], [-13, 9], [0, -18], [26, 0], [-26, 0], [13, -18], [-13, -18], [26, -9], [-26, -9], [26, 9], [-26, 9], [39, 0], [-39, 0], [39, -9], [-39, -9]]
+var dmg_made := 0 # 시험용: 난 피해 숫자의 합 / 화면에 띄운 숫자의 합(합쳐 띄워도 같아야 한다)
+var dmg_shown := 0
 func place_num(n: Dictionary) -> void:
 	var b := num_box(n)
 	var ult: bool = g.u != null and g.u.kind != null
@@ -141,7 +143,7 @@ func place_num(n: Dictionary) -> void:
 	var top := VY + ((92.0 if g.foes.any(func(f): return f.d.has("boss")) else 82.0) if ult else 76.0) / 1.5 + 14 / 1.5 + b.y
 	var top_r := top if ult else VY + 104 / 1.5 + 14 / 1.5 + b.y
 	n.y = maxf(n.y, top_r if n.x + b.x / 2 > 246 else top)
-	var keys: Array = g.alive().filter(func(f): return f.has("px")) if g.stage == 0 and g.u == null else []
+	var keys: Array = g.alive().filter(func(f): return f.has("px")) if (g.stage == 0 or keyAll) and g.u == null else [] # keyAll: 246
 	for o in NUM_AT:
 		var x: float = n.x + o[0]
 		var y: float = n.y + o[1]
@@ -233,8 +235,24 @@ func handle() -> void:
 				var x: float = foeX.get(e.f.id, 210.0) + rnd(-8, 8)
 				var big: bool = e.src == "fin"
 				var c = KC[e.el] if e.weak else "#ffe27a" if e.src == "parry" else "#ff9b4a" if e.src == "burn" else "#fff" if big else "#cfd3e6"
-				nums.append({"x": x, "y": GY - MAN[e.f.k].top - 6 - (26 if e.f.d.has("air") else 0) + rnd(-5, 5), "s": maxi(1, int(jr(e.d))), "t": 0.0, "c": c, "big": big or e.weak, "wk": e.weak and big})
-				place_num(nums.back()) # 겹치지 않는 자리로(sprites_auto/글자자리)
+				var ny: float = GY - MAN[e.f.k].top - 6 - (26 if e.f.d.has("air") else 0) + rnd(-5, 5)
+				var v: int = maxi(1, int(jr(e.d)))
+				dmg_made += v
+				dmg_shown += v
+				# 필살기 동안 같은 적에게 잇달아 들어가는 비슷한 크기의 피해는 아직 떠 있는 숫자 하나에 더한다(TODO 247 —
+				# 천화난무에서 '38'이 열 개 넘게 흩어져 읽을 수 없었다). 마지막 큰 한 방(1.6배 넘게 큰 것)은 따로 띄운다
+				var into = null
+				if e.src == "ult":
+					for n in nums:
+						if n.get("uf", -1) == e.f.id and n.t < .33 and n.c == c and v < n.get("last", 0) * 1.6:
+							into = n
+				if into != null:
+					into.s += v
+					into.last = v
+					into.hold = .25 # 잇달아 맞는 동안은 흐려지지 않고 그 자리에 머문다(0.25초 동안 나이를 먹지 않음)
+				else:
+					nums.append({"x": x, "y": ny, "s": v, "t": 0.0, "c": c, "big": big or e.weak, "wk": e.weak and big, "uf": e.f.id if e.src == "ult" else -1, "last": v})
+					place_num(nums.back()) # 겹치지 않는 자리로(sprites_auto/글자자리)
 				if e.weak and big and vt - seen.get("wk", 0.0) > .3:
 					seen.wk = vt
 					snd.weak(e.t)
@@ -1516,7 +1534,12 @@ func _frame(delta: float) -> void:
 				var cs: Array = ["#ffe9a0", "#f4ecd8", "#c9a94a"] if fa.k == "king" else ["#d6b8ff", "#f4ecd8", "#8a5cc8"]
 				puff(fa.x + rnd(-m.w * .35, m.w * .35), fa.y - rnd(4, m.top), 1, cs, 30, -50, rnd(.6, 1.2), 1.0)
 	falls = falls.filter(func(fa): fa.t += dt; return fa.t < MAN[fa.k].an.death[1] * fa.get("F", FALL_F) + fa.get("E", FALL_END))
-	nums = nums.filter(func(n): n.t += dt; return n.t < .7)
+	nums = nums.filter(func(n):
+		if n.get("hold", 0.0) > 0: # 합쳐 띄운 필살기 숫자(TODO 247)
+			n.hold -= dt
+		else:
+			n.t += dt
+		return n.t < .7)
 	X.begin()
 	w.begin()
 	if font_flush:

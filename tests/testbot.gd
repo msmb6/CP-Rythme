@@ -436,6 +436,8 @@ func _finish() -> void:
 	finished = true
 	if A.has("textbox"):
 		report.append("글자 겹침 %d쌍 %s" % [tb_pairs.size(), "TEXTOK" if tb_pairs.is_empty() else "TEXTBAD"])
+	if A.has("numlog"):
+		report.append("NUMS 필살기 동안 피해 숫자 겹친 프레임 %d / %d, 한 프레임 최대 %d쌍, 떠 있는 숫자 최대 %d개·평균 %.1f개, 띄운 피해 합 %d / 난 피해 합 %d %s" % [nl_bad, nl_frames, nl_max, nl_vis_max, float(nl_vis_sum) / maxi(1, nl_frames), int(m.get("dmg_shown") if m.get("dmg_shown") != null else -1), int(m.get("dmg_made") if m.get("dmg_made") != null else -1), "SUMOK" if m.get("dmg_shown") != null and m.get("dmg_shown") == m.get("dmg_made") else "SUMBAD"])
 	if A.has("hintlog") and m.g != null:
 		var parts: Array = []
 		for k in hint_sec:
@@ -1399,6 +1401,8 @@ func _step() -> void:
 			else:
 				m.key(k, now())
 	elif m.mode == "play" and g != null:
+		if A.has("numlog"):
+			_numlog(g)
 		if A.has("fx"):
 			_fx(g)
 			return
@@ -1588,6 +1592,35 @@ func _pause_test(g) -> void:
 			b += r[1]
 		report.append("pause before mean|dt|=%.1fms after=%.1fms" % [a / pz_before.size() * 1000, b / pz_after.size() * 1000])
 		_finish()
+
+## numlog: 필살기 동안 떠 있는 피해 숫자끼리 겹치는 쌍을 센다(TODO 247). 끝날 때 NUMS 줄
+var nl_frames := 0
+var nl_bad := 0
+var nl_max := 0
+var nl_vis_max := 0 # 필살기 동안 한 프레임에 떠 있는(t<0.5) 피해 숫자 수의 최대
+var nl_vis_sum := 0
+func _numlog(g) -> void:
+	if g.u == null:
+		return
+	nl_frames += 1
+	var L: Array = m.nums.filter(func(n): return n.t < .5)
+	var pairs := 0
+	for i in range(L.size()):
+		var a: Dictionary = L[i]
+		var ba: Vector2 = m.num_box(a)
+		var ya: float = a.y - m.ez(a.t * 2) * 14 / 1.5
+		for j in range(i + 1, L.size()):
+			var b: Dictionary = L[j]
+			var bb: Vector2 = m.num_box(b)
+			var yb: float = b.y - m.ez(b.t * 2) * 14 / 1.5
+			if absf(a.x - b.x) < (ba.x + bb.x) / 2 - 1 and absf(ya - yb) < (ba.y + bb.y) / 2 - 1:
+				pairs += 1
+	if pairs > 0:
+		nl_bad += 1
+	nl_max = maxi(nl_max, pairs)
+	var vis: int = m.nums.filter(func(n): return n.t < .5).size()
+	nl_vis_max = maxi(nl_vis_max, vis)
+	nl_vis_sum += vis
 
 ## pausephrase: 악구 직후 쉼표 화면을 찍고(pause_phrase.png) 다시 이어 치는지 본다(TODO 244)
 var pp_state := 0
