@@ -351,10 +351,11 @@ func gust_blow(x: float, i: int, L: bool, tg: Array, c) -> void:
 			v = [230.0, 250.0, 270.0, 360.0][mini(i, 3)]
 			sc = 2.2 if L else 1.1 + i * .2
 			T = .9 if L else .55
+	var gr: int = 3 if id == "typhoon" and L else 1 if id == "twin" and i > 0 else {"whirl": 2, "typhoon": 2, "requiem": 4}.get(id, 0) # 회오리 모양(sprites_auto/악구연출)
 	var arr: Array = tg if tg.size() else []
 	for f in arr:
 		var fx: float = foeX.get(f.id, x)
-		slashes.append({"gust": 1, "x": fx, "t": 0.0, "T": T, "c": c, "sc": sc})
+		slashes.append({"gust": 1, "x": fx, "t": 0.0, "T": T, "c": c, "sc": sc, "gr": gr})
 		puff(fx, GY - 2, int(10 * sc), ["#7dea8c", "#d8ffe0"], 70 * sc, -220, .5)
 		if f.d.has("boss"):
 			continue
@@ -366,7 +367,7 @@ func gust_blow(x: float, i: int, L: bool, tg: Array, c) -> void:
 			var ly: float = f.get("ly", 0.0)
 			f.lv = -minf(v, sqrt(maxf(0.0, 85.0 + ly) * 1240.0))
 	if arr.is_empty():
-		slashes.append({"gust": 1, "x": x, "t": 0.0, "T": T, "c": c, "sc": sc})
+		slashes.append({"gust": 1, "x": x, "t": 0.0, "T": T, "c": c, "sc": sc, "gr": gr})
 
 func fx_blow(k: String, x: float, i: int, L: bool, tg: Array, el) -> void:
 	var y := GY - 28
@@ -377,6 +378,10 @@ func fx_blow(k: String, x: float, i: int, L: bool, tg: Array, el) -> void:
 			for j in range(7):
 				slashes.append({"shard": 1, "x": fx - 18 + j * 6, "h": 12 + ((j * 7) % 5) * 6, "t": -j * .012, "T": .5, "c": "#74d8ff" if j % 2 else "#dff6ff"})
 			f.ice = vt
+	var bst := -1 # 화룡·뇌룡·불새 그림은 넣지 않음. 넣으려면 바꾸기 스크립트 뒤에 용새
+	if bst >= 0: # 초승달과 벼락 대신 화룡·뇌룡·불새가 덮친다
+		slashes = slashes.filter(func(q): return not q.has("beast"))
+		slashes.append({"beast": bst, "p": i, "x": x, "t": 0.0, "T": bt() * 1.1, "c": c})
 	if k == "dash":
 		slashes.append({"line": 1, "x": x - 120, "x2": x + 130, "y": y + 2, "t": 0.0, "T": .34, "c": c})
 		for j in range(4):
@@ -385,15 +390,21 @@ func fx_blow(k: String, x: float, i: int, L: bool, tg: Array, el) -> void:
 			impact = .06
 	elif k == "moon" or k == "wind":
 		gust_blow(x, i, L, tg, c if el != null else "#7dea8c")
-	elif k == "bolt":
+	elif k == "bolt" and (bst < 0 or L):
 		var arr: Array = tg if tg.size() else [null]
 		for f in arr:
 			slashes.append({"bolt": 1, "x": foeX.get(f.id, x) if f != null else x, "t": 0.0, "T": .28, "c": c, "seed": randf() * 99})
 	elif k == "petal":
 		cres(x + rnd(-10, 10), y + rnd(-12, 8), 26 + i * 5, rnd(-3, 3), rnd(-3, 3) + 2.4, 9, c, .22)
 		puff(x, y, 10, ["#ffb0c8", "#ff7aa2", "#fff"], 90, 40, .9)
-	else:
-		cres(x - 6, y, 40, -2, 1.6, 14, c, .25)
+	elif bst < 0: # 불은 불꽃으로, 얼음은 연꽃·창·기둥으로(sprites_auto/악구연출)
+		var sid: String = hero.fx.get("id", "") if hero.fx != null else ""
+		for f in tg:
+			var tx: float = foeX.get(f.id, x)
+			if k == "fire":
+				slashes.append({"flame": 1 if sid == "inferno" else 0, "x": tx, "t": 0.0, "T": .55, "c": c})
+			else:
+				slashes.append({"frost": {"frost": 0, "icicle": 4, "glacier": 1, "snow": 2}.get(sid, 3), "x": tx, "t": 0.0, "T": .5, "c": c})
 	if k == "fire":
 		for f in tg:
 			puff(foeX.get(f.id, x), y, 14, ["#ff9b4a", "#ffd75e", "#ff4d2e"], 70, -80, .7)
@@ -932,6 +943,13 @@ func world(_dt: float, t: float) -> void:
 # ---------- 화면: 배우들
 func actors(dt: float, t: float) -> void:
 	var b := bt()
+	for s in slashes: # 화룡·뇌룡·불새는 캐릭터 뒤로 지나간다(sprites_auto/악구연출). 타격마다 자리를 옮기고 사이를 잇는 장은 없다
+		if s.has("beast"):
+			var bf: int = 2 if s.t / s.T > .62 else int(s.p) % 2 # 두 자세를 번갈아, 끝에는 흩어짐
+			var bp: Vector2 = [[Vector2(-52, -42), Vector2(4, -46), Vector2(44, -42), Vector2(60, -42)], [Vector2(-50, -78), Vector2(-4, -50), Vector2(32, -58), Vector2(62, -48)], [Vector2(-20, -44), Vector2(2, -66), Vector2(8, -76), Vector2(8, -76)]][s.beast][mini(s.p, 3)]
+			w.use(null)
+			w.alpha = 1
+			w.image(I["fx_beast"], bf * 160, int(s.beast) * 100, 160, 100, roundf(s.x + bp.x) - 80, roundf(GY + bp.y) - 50, 160, 100)
 	if g != null:
 		var al: Array = g.foes.filter(func(f): return f.hp > 0)
 		var cx := 184.0
@@ -1024,12 +1042,14 @@ func actors(dt: float, t: float) -> void:
 				spr(w, f.k, fan, ffr, x + dx, y, true, tinted(f.k, "#fff", .85, sy))
 			if f.has("ice") and vt - f.ice < .6:
 				spr(w, f.k, fan, ffr, x + dx, y, true, tinted(f.k, "#74d8ff", .6 * (1 - (vt - f.ice) / .6), sy))
-			if f.burn > 0 and randf() < .4:
-				puff(x + rnd(-8, 8), y - rnd(5, 30), 1, ["#ff9b4a", "#ffd75e"], 20, -90, .5)
+			if f.burn > 0: # 붙은 불: 불티 대신 발치에서 작은 불 두 개가 탄다
+				w.use(null)
+				for q in range(2):
+					w.image(I["fx_fire"], (int(t / b * 6 + q * 2 + int(f.id)) % 4) * 40, 312, 40, 56, roundf((x + dx + (-9 if q else 8)) * 2) / 2 - 10, y - 27 + q * 2, 20, 28)
 			f.px = x + dx
 			f.py = y
 	for q in ghosts:
-		spr(w, "hero", q.an, q.f, q.x, GY + q.get("y", hero.y), q.get("flip", false), tinted("hero", q.c, cl(q.t * 2.4, 0, .6)))
+		spr(w, "hero", q.an, q.f, q.x, GY + q.get("y", hero.y), q.get("flip", false), {"img": I.hero_b if q.has("body") else I.hero, "mat": TINT, "col": Gfx.C(q.c), "a": cl(q.t * 2.4, 0, .6)})
 	w.use(null)
 	var an := "run"
 	var fr := fposmod(t / b * 4, 8)
@@ -1142,11 +1162,14 @@ func actors(dt: float, t: float) -> void:
 					if k >= 0 and k <= 1:
 						sw = true
 						var ex: float = P[2] + (P[3] - P[2]) * ez(k)
-						ghosts.append({"x": ex, "y": 0.0, "an": "atk1", "f": 5.0, "t": .22, "c": "#7dea8c", "flip": P[4]})
+						var gk := "g%d" % plan.find(P) # 바람 분신은 서른 걸음마다 하나씩, 몸만(궤적까지 겹치면 초록 얼룩이 된다)
+						if absf(ex - F.get(gk, -999.0)) > 30:
+							F[gk] = ex
+							ghosts.append({"x": ex, "y": 0.0, "an": "atk1", "f": 5.0, "t": .24, "c": "#7dea8c", "flip": P[4], "body": 1})
 						var ck := "c%d" % plan.find(P)
 						if not F.has(ck):
 							F[ck] = 1
-							slashes.append({"line": 1, "x": P[2], "x2": P[3], "y": GY - 6, "t": 0.0, "T": .3, "c": "#7dea8c"})
+							slashes.append({"line": 1, "x": P[2], "x2": P[3], "y": GY - 6, "t": 0.0, "T": .3, "c": "#7dea8c", "th": 1.5})
 				an = "atk2" if u < .2 else "atk1" if sw and u > .3 else "idle"
 				fr = 4.0 + (1 if fmod(u, .25) > .12 else 0) if an != "idle" else fmod(t / b * 4, 8)
 			elif F.k == "petal":
@@ -1174,7 +1197,7 @@ func actors(dt: float, t: float) -> void:
 				fr = 4 if k < .5 else 5
 			var pxv: float = F.get("px", hx)
 			if absf(hx - pxv) > 9:
-				ghosts.append({"x": (hx + pxv) / 2, "y": hy - GY, "an": an, "f": fr, "t": .16, "c": "#ff5b6b", "flip": fl})
+				ghosts.append({"x": (hx + pxv) / 2, "y": hy - GY, "an": an, "f": fr, "t": .16, "c": "#ff5b6b", "flip": fl, "body": 1})
 			F.px = hx
 			F.lx = hx
 			F.ly2 = hy
@@ -1251,42 +1274,42 @@ func actors(dt: float, t: float) -> void:
 			w.restore()
 		w.use(null)
 	for s in slashes:
-		if s.t < 0:
+		if s.t < 0 or s.has("beast"):
 			continue
 		var k: float = s.t / s.T
 		var r := 1 - k
 		w.alpha = cl(r * 1.5)
 		if s.has("shard"):
 			var hh: float = s.h * ez(k * 5) * (1 - (k - .6) * 2 if k > .6 else 1.0)
-			w.begin_path()
-			w.move_to(s.x - 3, GY + 1)
-			w.line_to(s.x + 1, GY - hh)
-			w.line_to(s.x + 4, GY + 1)
-			w.fill(s.c)
+			var ih := roundf(hh * 2) # 도트 얼음 가시: 끝부터 솟는다. 점 하나가 0.5단위
+			w.image(I["fx_ice"], clampi(int(s.h / 6) - 2, 0, 4) * 20, 0, 20, ih, roundf(s.x * 2) / 2 - 4.5, GY + 1 - ih / 2, 10, ih / 2, Color.WHITE if s.c == "#dff6ff" else Color(.8, .88, 1))
 		elif s.has("gust"):
-			# 땅에서 위로 감아 오르는 바람 고리 + 세로 바람줄
-			var sc: float = s.get("sc", 1.0)
-			for j in range(int(round(5 * sc))):
-				var yy: float = GY - 4 - j * 13 - k * 46 * sc
-				var rr: float = (9 + j * 4 + k * 6) * sqrt(sc)
-				w.alpha = cl((1 - k) * 1.4) * maxf(.15, 1 - j * .12)
-				w.begin_path()
-				w.ellipse(s.x + sin(k * 9 + j) * 3, yy, rr, rr * .28, 0, 0, 7)
-				w.stroke(s.c if j % 2 == 0 else "#d8ffe0", 2.0 - j * .2)
-			for j in range(4):
-				var lx: float = s.x + (-14 + j * 9) * sqrt(sc)
-				var top: float = GY - 20 - k * 90 * sc - j * 6
-				w.alpha = cl((1 - k) * 1.2) * .8
-				w.begin_path()
-				w.move_to(lx, GY - k * 30)
-				w.line_to(lx + 1, top)
-				w.stroke("#d8ffe0" if j % 2 else s.c, 1.0)
+			# 도트 회오리: 좌우로 뒤집히며 돌다가 점으로 흩어진다. 점 하나가 0.5단위
+			var gf: int = 3 if k > .86 else 2 if k > .68 else int(s.t * 14) % 2
+			w.alpha = .9
+			w.image(I["fx_wind"], gf * 152, int(s.get("gr", 0)) * 232, 152, 232, roundf(s.x * 2) / 2 - 38, GY - 115, 76, 116)
+			w.alpha = 1
+		elif s.has("flame"): # 도트 불꽃 세 장을 돌리다가 흩어진다
+			var ff: int = 4 if k > .88 else 3 if k > .72 else int(s.t * 11) % 3
+			w.alpha = .95
+			w.image(I["fx_fire"], ff * 140, int(s.flame) * 156, 140, 156, roundf(s.x * 2) / 2 - 35, GY - 77, 70, 78)
+			w.alpha = 1
+		elif s.has("frost"): # 도트 얼음: 땅에서 솟아 서 있다가 꺼진다. 얼음 창은 위에서 떨어져 박힌다
+			var fq: int = s.frost
+			var fu := (1.0 if fq == 4 else ez(minf(1, k * 6))) * (1.0 if k < .74 else 1 - (k - .74) / .26)
+			var ft: float = [94, 144, 124, 98, 218][fq]
+			var fh := roundf(ft * fu)
+			var fw := (.45 if k < .06 else .75 if k < .13 else 1.0) if fq == 0 else 1.0 # 연꽃은 세 박자로 벌어진다
+			var fy := (-110.0 if k < .07 else -46.0 if k < .14 else 0.0) if fq == 4 else 0.0
+			w.alpha = .95
+			w.image(I["fx_frost"], fq * 144, 224 - ft, 144, fh, roundf(s.x * 2) / 2 - 36 * fw, GY + 1 - fh / 2 + fy, 72 * fw, fh / 2)
 			w.alpha = 1
 		elif s.has("line"):
-			var hh := maxf(.6, 7 * r * r)
+			var hh := maxf(.6, s.get("th", 7.0) * r * r)
 			var aa := ez(k * 2.5)
 			var x1: float = s.x + (s.x2 - s.x) * maxf(0, k * 1.2 - .3)
 			var x2: float = s.x + (s.x2 - s.x) * aa
+			hh = minf(hh, absf(x2 - x1) * .03 + .6) # 막 긋기 시작한 순간 마름모로 보이지 않게
 			var tl: float = s.get("tilt", 0.0)
 			w.begin_path()
 			w.move_to(x1, s.y - tl)
@@ -1295,23 +1318,14 @@ func actors(dt: float, t: float) -> void:
 			w.line_to((x1 + x2) / 2, s.y + hh)
 			w.fill(s.c)
 		elif s.has("bolt"):
-			w.begin_path()
-			var y := 0.0
-			var x: float = s.x
-			w.move_to(x, 0)
-			var i := 0
-			while y < GY:
-				y += 18
-				x = s.x + sin(s.seed + i * 7.3) * 11
-				w.line_to(x, y)
-				i += 1
-			w.stroke(s.c, 1 + r * 4)
-			w.fill_rect(s.x - 18 * r, GY - 2, 36 * r, 3, s.c)
+			w.alpha = 1 # 가지 치는 도트 벼락: 내리침 → 가늘어짐 → 끊어짐
+			w.image(I["fx_bolt"], ((int(s.seed) % 4) * 3 + (0 if k < .36 else 1 if k < .7 else 2)) * 144, 0, 144, 418, roundf(s.x * 2) / 2 - 36, GY + 3 - 209, 72, 209)
 		else:
 			var a1: float = s.a0 + (s.a1 - s.a0) * ez(k * 3)
+			var sq: float = s.th * cl(absf(a1 - s.a0) * .7) # 짧은 호가 네모 조각으로 보이지 않게
 			w.begin_path()
 			w.arc(s.x, s.y, s.r, s.a0, a1, s.a1 < s.a0)
-			w.arc(s.x - s.th * .35, s.y, maxf(1, s.r - s.th * r), a1, s.a0, s.a1 > s.a0)
+			w.arc(s.x - sq * .35, s.y, maxf(1, s.r - sq * r), a1, s.a0, s.a1 > s.a0)
 			w.fill(s.c)
 		w.alpha = 1
 	for p in parts:
