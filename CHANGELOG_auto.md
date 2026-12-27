@@ -234,3 +234,4 @@
 | 193 | 261 | scripts/book.gd: READ 표와 다섯째 종류. 글꼴에 11자. testbot.gd book이 다섯 종류를 모두 봄, booktab=N. 267의 L 약점 색도 이 커밋에 함께 | scripts/book.gd, font/Galmuri.ttf, tests/testbot.gd, docs/도감/261_읽는법.jpg | 027c341 | `git revert 027c341` |
 | 194 | 267 | 코드는 261 커밋에 함께(scripts/book.gd tint) | scripts/book.gd | c7c3170 | `git revert c7c3170` |
 | 195 | 266 | tools/test_all.sh 제한 시간(259 커밋), testbot.gd book의 머무는 시간(261 커밋) | tools/test_all.sh, tests/testbot.gd | 2c22ea6 | `git revert 2c22ea6` |
+| 196 | 268 | 게임 코드 변경 없음. HANDOFF 웹 시험 칸에 잰 값과 묶음 안 크기 | HANDOFF.md | 1022a9d | `git revert 1022a9d` |
