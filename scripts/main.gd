@@ -287,6 +287,9 @@ func handle() -> void:
 				dmg_made += v
 				dmg_shown += v
 				hit_juice(e)
+				if e.src == "slash" and e.f.guard:
+					seen.gn = seen.get("gn", 0) + 1
+					seen.gt = vt
 				# 필살기 동안 같은 적에게 잇달아 들어가는 비슷한 크기의 피해는 아직 떠 있는 숫자 하나에 더한다(TODO 247 —
 				# 천화난무에서 '38'이 열 개 넘게 흩어져 읽을 수 없었다). 마지막 큰 한 방(1.6배 넘게 큰 것)은 따로 띄운다
 				var into = null
@@ -385,6 +388,8 @@ func handle() -> void:
 				trauma = .7
 				snd.hurt()
 			"guard":
+				if mode != "book":
+					sset("guarded", true) # 방패 안내는 한 번 깨 보면 그만(TODO 264)
 				puff(foeX.get(e.f.id, 200.0) - 10, GY - 26, 14, ["#c9d2e8", "#8b93ad"], 140, 260, .6)
 				say("방패 파괴", "#c9d2e8")
 			"shift":
@@ -406,6 +411,7 @@ func handle() -> void:
 			"kill":
 				kill(e)
 			"posture":
+				sset("broke", true) # 자세 안내는 한 번 무너뜨려 보면 그만(TODO 263)
 				impact = .08
 				say("자세 붕괴! 몰아쳐라", "#ffd75e")
 				snd.finish(e.t, 2, true)
@@ -428,6 +434,12 @@ func handle() -> void:
 			"dead":
 				mode = "dead"
 				endAt = vt
+				# 완주하지 못해도 가장 멀리 간 곳과 그때 점수를 남긴다(TODO 262)
+				var far := far_best()
+				newRec = false
+				if g.stage + 1 > far[0] or (g.stage + 1 == far[0] and g.score > far[1]):
+					newRec = far[0] > 0
+					sset("far", [g.stage + 1, g.score])
 				snd.muffle(true)
 				hero.an = "death"
 				hero.t = vt
@@ -640,6 +652,12 @@ func fin_step(dt: float) -> void:
 func set_full(on: bool) -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 
+## 처음 화면에서 설정이 무엇인지 한 줄로 2.5초 보여 준다(TODO 251·265)
+func tip(s: String, on: bool) -> void:
+	tipT = vt
+	tipS = s
+	tipC = "#9dffb0" if on else "#d9d2e6"
+
 var last_key := "" # 시험용: 마지막으로 들어온 키
 
 func key(k: String, ts: int) -> void:
@@ -665,10 +683,12 @@ func key(k: String, ts: int) -> void:
 			easy = not easy
 			sset("easy", easy)
 			snd.ui(1)
+			tip("쉬움: 적 체력 75%, 맞는 피해 절반, 넉넉한 박자" if easy else "보통: 적의 체력과 피해가 그대로예요", easy)
 		elif k == "N" and deepMax:
 			depth = (depth + 1) % (deepMax + 1)
 			sset("depth", depth)
 			snd.ui(1)
+			tip("깊이 %d: 적 체력 +%d%%, 맞는 피해 +%d%%" % [depth, depth * 15, depth * 10] if depth else "깊이 0: 더해지는 것 없이 달려요", depth > 0)
 		elif k == "C":
 			mode = "calib"
 			calib = []
@@ -678,7 +698,7 @@ func key(k: String, ts: int) -> void:
 			guide = not guide
 			sset("guide", guide)
 			snd.ui(1)
-			tipT = vt # 무엇인지 한 줄로 잠깐 보여 준다(TODO 251)
+			tip("추천 음표: 칠 만한 악구를 악보에 흐리게 보여 줘요", guide)
 		elif k == "V":
 			shakeOn = not shakeOn
 			sset("shake", shakeOn)
@@ -824,11 +844,11 @@ func vol_step(k: String) -> void:
 func text_w(s: String, sz: float) -> float:
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(jr(12 * sz * S))).x / S
 
-## 이어 붙인 글(parts) 가운데 x 가 닿은 것의 번호. 없으면 -1. cx 는 가운데 맞춤의 중심
-func seg_at(parts: Array, x: float, cx: float, sz: float) -> int:
-	var at := cx - text_w("".join(parts), sz) / 2
-	for i in range(parts.size()):
-		var ww := text_w(parts[i], sz)
+## 이어 붙인 글(segs) 가운데 x 가 닿은 것의 번호. 없으면 -1. cx 는 가운데 맞춤의 중심
+func seg_at(segs: Array, x: float, cx: float, sz: float) -> int:
+	var at := cx - text_w("".join(segs), sz) / 2
+	for i in range(segs.size()):
+		var ww := text_w(segs[i], sz)
 		if x >= at - 3 and x < at + ww - 3:
 			return i
 		at += ww
@@ -1621,7 +1641,9 @@ func _frame(delta: float) -> void:
 				sset("deep", deepMax)
 				depth = deepMax
 				sset("depth", depth)
-			if g.score > sget("best", 0):
+			var b0: int = sget("best", 0)
+			newRec = b0 > 0 and g.score > b0
+			if g.score > b0:
 				sset("best", g.score)
 			start_ed()
 		else:
@@ -1765,9 +1787,9 @@ func _draw_frame(dt: float, t: float) -> void:
 			vol_ui(30, 196, "left")
 			if not touch: # 약점을 색만으로 가리기 어려우면 켠다(기본은 첫 스테이지에만 글쇠)
 				text("X 약점 글쇠 늘 보이기 " + ("켬" if keyAll else "끔"), 30, 212, "#9dffb0" if keyAll else "#b8b0c8", .9)
-			if vt - tipT < 2.5: # G를 누른 뒤 2.5초: 시작 글 자리에 추천 음표 설명
+			if vt - tipT < 2.5: # G·E·N을 누른 뒤 2.5초: 시작 글 자리에 무엇인지 한 줄
 				X.alpha = cl((2.5 - (vt - tipT)) * 4)
-				text("추천 음표: 칠 만한 악구를 악보에 흐리게 보여 줘요", 302, 210, "#9dffb0" if guide else "#d9d2e6", .9, "center") # 왼쪽 X 줄과 겹치지 않게 오른쪽으로
+				text(tipS, 302, 210, tipC, .9, "center") # 왼쪽 X 줄과 겹치지 않게 오른쪽으로
 				X.alpha = 1
 			else:
 				text("화면을 눌러 시작" if touch else "J 를 눌러 시작", 240, 212, "#fff3cf", 1.2 + b * .08, "center")
@@ -1783,8 +1805,11 @@ func _draw_frame(dt: float, t: float) -> void:
 			if uk.size():
 				text("필살기 %d / 11" % uk.size(), 30, 148, "#ffe27a", .95)
 			var bsv: int = sget("best", 0)
+			var far := far_best()
 			if bsv:
 				text("최고 " + num(bsv), 30, 116, "#ffe27a", .9)
+			elif far[0] > 0: # 아직 완주하지 못했으면 가장 멀리 간 곳(TODO 262)
+				text("최고 %d스테이지  %s점" % [far[0], num(far[1])], 30, 116, "#ffe27a", .9)
 			if deepMax:
 				text("N 밤의 깊이 %d / %d" % [depth, deepMax], 30, 132, "#c9b6ff", .95)
 		return

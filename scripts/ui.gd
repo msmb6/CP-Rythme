@@ -117,7 +117,10 @@ var learned: Array = []
 var cal := 0.0
 var picks := 1
 var guide := true
-var tipT := -9.0 # 처음 화면 G 설명을 띄운 때(TODO 251)
+var tipT := -9.0 # 처음 화면 G·E·N 설명을 띄운 때(TODO 251·265)
+var tipS := ""
+var tipC := "#d9d2e6"
+var newRec := false # 이번 판이 최고 기록을 넘었는지(TODO 262)
 var keyAll := false # 약점 글쇠를 모든 스테이지에서 적 머리 위에(색만으로 가리기 어려운 사람을 위해, 처음 화면 X. TODO 246)
 var newDeep := 0
 var booting := false
@@ -146,6 +149,11 @@ func sset(k: String, v) -> void:
 	if not nosave:
 		cfg.save("user://save.cfg")
 
+
+## 완주하지 못한 판 가운데 가장 멀리 간 [스테이지, 점수]. 저장 파일이 이상하면 없는 것으로
+func far_best() -> Array:
+	var a: Array = sget("far", [0, 0])
+	return a if a.size() == 2 and typeof(a[0]) == TYPE_INT and typeof(a[1]) == TYPE_INT else [0, 0]
 
 static func cl(x: float, a := 0.0, b := 1.0) -> float:
 	return maxf(a, minf(b, x))
@@ -746,6 +754,10 @@ func hud(t: float) -> void:
 			text(msg, 160, 76, "#fff3cf", .9, "center")
 		"color":
 			text("적의 색이 약점! 악보에서 같은 색을 골라 치세요", 164, 76, "#ffe9a8", .9, "center")
+		"guard":
+			text("방패는 강공 K나 악구 마무리로 깨요", 160, 76, "#c9d2e8", .9, "center")
+		"posture":
+			text("쳐내면 금빛 막대가 차고, 가득 차면 보스가 무너져요", 164, 76, "#ffd75e", .9, "center")
 		"parry":
 			text("아래 줄 붉은 표시가 칸에 들어오면 " + ("쳐내기 단추" if touch else "스페이스바"), 160, 76, "#ff9aa6", .9, "center")
 
@@ -763,6 +775,17 @@ func hint_pick(t: float) -> String:
 		var lead: float = bt() * 3
 		if g.strikes.any(func(s): return s.done == null and s.foe.hp > 0 and s.T - t < lead and s.T - t > -bt() * .25):
 			return "parry"
+	if cut == null and seen.get("gn", 0) >= 3 and vt - seen.get("gt", -9.0) < 2.5 and not sget("guarded", false):
+		return "guard" # 방패를 약공·속성 음으로만 세 번 넘게 칠 때(TODO 264)
+	if cut == null and g.break_until < t and not sget("broke", false):
+		for s in g.strikes: # 보스의 공격이 3박 안에 올 때, 한 판에 네 번까지. 자세를 한 번 무너뜨려 봤으면 안 나온다(TODO 263)
+			if s.done == null and s.foe.hp > 0 and s.foe.d.has("boss") and s.T - t < bt() * 3 and s.T - t > -bt() * .25:
+				if seen.get("pT", -1.0) != s.T and seen.get("pN", 0) < 4:
+					seen.pT = s.T
+					seen.pN = seen.get("pN", 0) + 1
+				if seen.get("pT", -1.0) == s.T:
+					return "posture"
+				break
 	if g.stage == 0 and g.st.songs < 3 and g.alive().size() and cut == null:
 		return "basic"
 	if g.stage < 2 and g.st.songs < 9 and g.alive().size() and cut == null and not (fmsg != null and fmsg.get("big") and vt - fmsg.t < .9):
@@ -1026,7 +1049,7 @@ func result(win: bool) -> void:
 	var wl := wrapw(" ".join(bn) if bn.size() else "없음", 14)
 	for i in range(mini(4, wl.size())):
 		text(wl[i], 300, 156 + i * 14, "#fff", .92)
-	text("점수 " + num(g.score), 240, 214, "#ffe27a", 1.3, "center")
+	text("점수 " + num(g.score) + ("   새 기록" if newRec else ""), 240, 214, "#ffe27a", 1.3, "center")
 	if not win:
 		text(result_tip(), 248, 230, "#9fe8ff", .85, "center")
 	if vt - endAt > 1.1:

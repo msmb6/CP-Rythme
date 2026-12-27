@@ -13,6 +13,7 @@
 ##   hintlog      화면 위 안내 글이 무엇이 얼마나 떴는지(HINT 줄·HINTSUM), noparry 쳐내기를 하지 않음(TODO 242)
 ##   pausephrase  악구 직후 쉼표 화면을 찍고(pause_pre·pause_phrase) 다시 이어 치는지(PAUSEPHRASE, TODO 244)
 ##   pausev       pausephrase와 함께: 쉼표에서 V로 흔들림·번쩍임을 바꾸는지(PAUSEVOK, TODO 249)
+##   hints        방패 안내·보스 자세 안내가 처음에만 나오는지(HINTSOK, TODO 263·264)
 ##   mouse        처음 화면·쉼표 화면의 글을 마우스로 눌러 보는지(MOUSEOK, TODO 259·260)
 ##   deadtip      쓰러진 화면의 도움말 한 줄이 그 판의 기록에 맞는지 여섯 가지(DEADTIPOK, TODO 252)
 ##   book         처음 화면 B 도감: 적·컷인·필살기·악구 모든 칸을 하나씩 튼 뒤 처음 화면 → 새 판(BOOKOK, TODO 255). bookfull 적마다 모든 동작, bookbg 종류마다 배경도 바꿈
@@ -1297,6 +1298,8 @@ func _step() -> void:
 		report.append("글꼴 대체: '가' 폭 %.0f, Galmuri에 없는 '뷁' 폭 %.0f, '漢' 폭 %.0f" % [f.get_string_size("가", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, f.get_string_size("뷁", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x, f.get_string_size("漢", HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x])
 		_finish()
 		return
+	if A.has("hints") and _hints():
+		return
 	if A.has("mouse") and _mouse():
 		return
 	if A.has("deadtip") and m.mode != "load" and m.mode != "open":
@@ -1312,9 +1315,25 @@ func _step() -> void:
 			gt_t = sim
 		elif gt_state == 1 and sim > gt_t + .5:
 			_shot_go("title_g")
+			gt_state = 10
+		elif gt_state == 10 and sim > gt_t + .8: # E·N 설명(TODO 265)
+			m.key("E", now())
+			gt_state = 11
+		elif gt_state == 11 and sim > gt_t + 1.3:
+			_shot_go("title_e")
+			_expect(m.tipS.begins_with("쉬움" if m.easy else "보통") and m.vt - m.tipT < 1.0, "E → " + m.tipS)
+			m.deepMax = 3
+			gt_state = 12
+		elif gt_state == 12 and sim > gt_t + 1.6:
+			m.key("N", now())
+			_expect(m.tipS.begins_with("깊이 1") and m.tipS.contains("+15%") and m.tipS.contains("+10%"), "N → " + m.tipS)
+			gt_state = 13
+		elif gt_state == 13 and sim > gt_t + 2.1:
+			_shot_go("title_n")
 			gt_state = 2
+			gt_t = sim
 		elif gt_state == 2 and sim > gt_t + 3.2:
-			report.append("GTIP G → 추천 음표 %s → %s, 설명 뜬 때 %.1f초 전, 지금 시작 글 %s %s" % [gt_g0, m.guide, sim - gt_t, "보임" if m.vt - m.tipT >= 2.5 else "안 보임", "GTIPOK" if gt_g0 != m.guide and m.vt - m.tipT >= 2.5 else "GTIPBAD"])
+			report.append("GTIP G → 추천 음표 %s → %s, 설명 뜬 때 %.1f초 전, 지금 시작 글 %s %s" % [gt_g0, m.guide, sim - gt_t, "보임" if m.vt - m.tipT >= 2.5 else "안 보임", "GTIPOK" if gt_g0 != m.guide and m.vt - m.tipT >= 2.5 and fl_ok == 0 else "GTIPBAD"])
 			_shot_go("title_back")
 			gt_state = 3
 			gt_t = sim
@@ -1655,6 +1674,80 @@ func _numlog(g) -> void:
 var gt_state := 0
 var gt_t := 0.0
 var gt_g0 := true
+## hints: 방패 안내(TODO 264)와 보스 자세 안내(TODO 263)가 처음에만 나오고, 해 보면 안 나오는지
+var hn_i := 0
+var hn_t := 0.0
+var hn_seen := {}
+func _hints() -> bool:
+	if m.mode == "load" or m.mode == "open" or sim < 1.0:
+		return false
+	if m.g != null and m.mode == "play":
+		m.g.hp = m.g.maxhp
+		var h: String = m.hint_pick(m.st() - m.cal)
+		if h != "" and not hn_seen.has(h):
+			hn_seen[h] = true
+			if dir != "":
+				_shot_go("hint_" + h + "_%d" % hn_i)
+	var t: float = m.st() - m.cal if m.snd.cur != null else 0.0
+	match hn_i:
+		0:
+			m.sset("parried", true)
+			m.new_run()
+			m.start_stage(1)
+			hn_i = 1
+			hn_t = -1.0
+		1, 3: # 방패 든 적을 약공으로만 친다 → 안내, K로 깨면 저장
+			var f = m.g.here(t)[0] if m.g.here(t).size() else null
+			if f == null or not f.guard:
+				return true
+			f.hp = f.max
+			if hn_t < 0:
+				hn_t = m.g.grid_up(t + .2, 2)
+				hn_seen = {}
+			if t >= hn_t:
+				hn_t += m.g.beat
+				m.g.phrase = null
+				m.g.press("J", hn_t - m.g.beat)
+				m.handle()
+				f.n = f.get("n", 0) + 1
+				if f.n >= 5:
+					_expect(hn_seen.has("guard") == (hn_i == 1), "방패 안내 %s (%s)" % [hn_seen.has("guard"), "처음" if hn_i == 1 else "깨 본 뒤"])
+					if hn_i == 3:
+						m.start_stage(2)
+						hn_t = -1.0
+						hn_seen = {}
+						hn_i = 4
+						return true
+					m.g.phrase = null
+					m.g.press("K", hn_t - m.g.beat)
+					m.handle()
+					_expect(m.sget("guarded", false), "방패를 깨면 저장")
+					hn_i = 2
+		2:
+			m.start_stage(1)
+			hn_t = -1.0
+			hn_i = 3
+		4, 5: # 보스: 공격이 올 때 안내, 자세를 무너뜨리면 저장되어 안 나옴
+			for f in m.g.alive():
+				f.hp = f.max
+			for s in m.g.strikes:
+				if s.done == null and absf(s.T - t) < .02:
+					if hn_i == 4 and m.g.st.parry >= 5:
+						m.g.posture = 99.0
+					m.key(" ", now())
+					if hn_i == 4 and m.sget("broke", false):
+						_expect(hn_seen.has("posture"), "보스 자세 안내가 나옴")
+						_expect(m.seen.get("pN", 0) <= 4, "안내는 네 번까지(%d)" % m.seen.get("pN", 0))
+						hn_i = 5
+						hn_seen = {}
+						hn_t = sim
+					break
+			if hn_i == 5 and sim > hn_t + 20:
+				_expect(not hn_seen.has("posture"), "한 번 무너뜨린 뒤에는 안 나옴")
+				report.append("안내 %s" % ("HINTSOK" if fl_ok == 0 else "HINTSBAD"))
+				_finish()
+	return true
+
 ## mouse: 처음 화면·쉼표 화면의 글을 마우스로 눌러 그 키와 같은 일이 되는지(TODO 259·260). 누를 자리는 화면에 그려진 글 상자에서 잰다
 var ms_i := 0
 var ms_t := 0.0
@@ -1748,16 +1841,17 @@ var dt_i := -1
 var dt_t := 0.0
 var dt_shot := true
 func _deadtip() -> void:
-	# [이름, 넣을 기록, 게이지, 쉬움, 나와야 하는 말]
-	var L := [["쳐내기없음", {"perfect": 20, "parry": 0, "hurt": 6, "songs": 8, "weak": 6}, 40, false, "SPACE"],
-		["엇나감", {"perfect": 6, "off": 14, "parry": 3, "hurt": 6, "songs": 5, "weak": 4}, 40, false, "C 박자"],
-		["필살안씀", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 6}, 100, false, "L을"],
-		["약점모름", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 1}, 40, false, "1.6배"],
-		["보통난이도", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 6}, 40, false, "쉬움"],
-		["쉬움", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 6}, 40, true, ""]]
+	# [이름, 넣을 기록, 게이지, 쉬움, 나와야 하는 말, 새 기록인지, 점수] — 점수로 최고 기록 남기기(TODO 262)도 함께 본다
+	var L := [["쳐내기없음", {"perfect": 20, "parry": 0, "hurt": 6, "songs": 8, "weak": 6}, 40, false, "SPACE", false, 100],
+		["엇나감", {"perfect": 6, "off": 14, "parry": 3, "hurt": 6, "songs": 5, "weak": 4}, 40, false, "C 박자", true, 250],
+		["필살안씀", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 6}, 100, false, "L을", false, 200],
+		["약점모름", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 1}, 40, false, "1.6배", false, 250],
+		["보통난이도", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 6}, 40, false, "쉬움", true, 900],
+		["쉬움", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 6}, 40, true, "", false, 10]]
 	if dt_i >= 0 and not dt_shot and sim > dt_t + 1.6:
 		dt_shot = true
 		var tip: String = m.result_tip()
+		_expect(m.newRec == L[dt_i][5], "새 기록 표시 %s (점수 %d)" % [m.newRec, m.g.score])
 		_expect(m.mode == "dead" and (tip.contains(L[dt_i][4]) if L[dt_i][4] != "" else tip == ""), "%s → \"%s\"" % [L[dt_i][0], tip])
 		if dir != "":
 			_shot_go("dead_%s" % L[dt_i][0])
@@ -1767,6 +1861,7 @@ func _deadtip() -> void:
 		return
 	dt_i += 1
 	if dt_i >= L.size():
+		_expect(m.far_best() == [1, 900], "가장 멀리 간 기록 %s" % str(m.far_best()))
 		report.append("쓰러진 화면 도움말 %s" % ("DEADTIPOK" if fl_ok == 0 else "DEADTIPBAD"))
 		_finish()
 		return
@@ -1774,6 +1869,7 @@ func _deadtip() -> void:
 	m.new_run()
 	m.g.st.merge(L[dt_i][1], true)
 	m.g.ult = L[dt_i][2]
+	m.g.score = L[dt_i][6]
 	m.g.state = "dead"
 	m.g.emit("dead", {"t": m.st()})
 	dt_shot = false

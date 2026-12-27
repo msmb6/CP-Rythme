@@ -75,6 +75,10 @@ call :has "%T%\title2.log" "title2 FLOWFAIL=0" "처음 화면 N/E/C"
 call :run book fixed book textbox quit=290
 call :has "%T%\book.log" "BOOKOK" "도감 (모든 칸)"
 call :has "%T%\book.log" "TEXTOK" "도감 글자 겹침 없음"
+call :run hints fixed hints textbox quit=200
+call :has "%T%\hints.log" "HINTSOK" "방패·보스 자세 안내"
+call :run gtip fixed gtip textbox quit=30
+call :has "%T%\gtip.log" "GTIPOK" "처음 화면 G·E·N 설명"
 call :run mouse fixed mouse quit=60
 call :has "%T%\mouse.log" "MOUSEOK" "처음 화면·쉼표 마우스"
 call :run deadtip fixed deadtip textbox quit=60
