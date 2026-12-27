@@ -113,6 +113,7 @@ var learned: Array = []
 var cal := 0.0
 var picks := 1
 var guide := true
+var keyAll := false # 약점 글쇠를 모든 스테이지에서 적 머리 위에(색만으로 가리기 어려운 사람을 위해, 처음 화면 X. TODO 246)
 var newDeep := 0
 var booting := false
 var opBuf := false
@@ -639,7 +640,7 @@ func hud(t: float) -> void:
 		var en := maxi(1, roundi((27 if f.guard else 32) * cl(f.hp / f.max)))
 		X.image(I["ic_ebar"], 0, 7 if f.guard else 0, 36, 7, ex * S, ey * S, 27 * S, 5.25 * S)
 		X.image(I["ic_ebar"], 0, 17 if f.guard else 14, en, 3, (ex + (5.25 if f.guard else 1.5)) * S, (ey + 1.5) * S, en * .75 * S, 2.25 * S)
-		if g.u == null and g.stage == 0 and f.get("ly", 0.0) > -6:
+		if g.u == null and (g.stage == 0 or keyAll) and f.get("ly", 0.0) > -6:
 			keycap(f.weak, x, y - 10, 1.1) # 바람에 떠오른 적은 뺀다: 떠오른 약점 키가 첫 판 안내 글자·악보 위로 올라가 겹쳤다
 	if bs != null:
 		var y := 40.0

@@ -28,6 +28,7 @@ func _setup() -> void:
 	shakeOn = sget("shake", true)
 	cal = clampf(sget("cal", 0.0), -.2, .2)
 	guide = sget("guide", true)
+	keyAll = sget("keyall", false)
 	mvol = clampf(sget("mvol", 1.0), 0.0, 1.0)
 	svol = clampf(sget("svol", 1.0), 0.0, 1.0)
 	if sget("full", false) and not OS.get_cmdline_user_args().has("bot"):
@@ -610,6 +611,10 @@ func key(k: String, ts: int) -> void:
 		elif k == "V":
 			shakeOn = not shakeOn
 			sset("shake", shakeOn)
+		elif k == "X":
+			keyAll = not keyAll
+			sset("keyall", keyAll)
+			snd.ui(1)
 		elif k == "M" or k == "F":
 			vol_step(k)
 		return
@@ -1599,6 +1604,8 @@ func _draw_frame(dt: float, t: float) -> void:
 			if not touch:
 				text("ESC 쉼표 · F11 전체 화면", 30, 180, "#b8b0c8", .9) # 오른쪽은 새 타이틀 그림의 주인공 자리
 			vol_ui(30, 196, "left")
+			if not touch: # 약점을 색만으로 가리기 어려우면 켠다(기본은 첫 스테이지에만 글쇠)
+				text("X 약점 글쇠 늘 보이기 " + ("켬" if keyAll else "끔"), 30, 212, "#9dffb0" if keyAll else "#b8b0c8", .9)
 			text("화면을 눌러 시작" if touch else "J 를 눌러 시작", 240, 212, "#fff3cf", 1.2 + b * .08, "center")
 			var opts := [["E 난이도 " + ("쉬움" if easy else "보통"), 58, easy], ["G 추천 음표 " + ("켬" if guide else "끔"), 148, false], ["C 박자 맞추기 %s%dms" % ["+" if cal >= 0 else "", int(jr(cal * 1000))], 272, false], ["V 흔들림·번쩍임 " + ("켬" if shakeOn else "끔"), 406, false]]
 			for o in opts:

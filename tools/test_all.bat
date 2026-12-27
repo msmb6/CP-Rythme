@@ -99,7 +99,7 @@ call :run calib calib quit=60
 call :hasr "%T%\calib.log" "cal=+3[5-9] cal=+4[0-5]" "박자 맞추기"
 call :run save1 save1 quit=40
 call :run save2 save2 quit=40
-call :has "%T%\save2.log" "game easy=true guide=false shake=false" "저장 유지"
+call :has "%T%\save2.log" "game easy=true guide=false shake=false keyall=true" "저장 유지"
 mkdir "%T%\play"
 call :run play "shots=%T%\play" quit=120
 call :has "%T%\play.log" "" "자동 연주 2분"

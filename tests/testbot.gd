@@ -586,17 +586,18 @@ func _save_test() -> bool:
 		m.key("E", now())
 		m.key("G", now())
 		m.key("V", now())
+		m.key("X", now())
 		var u: Dictionary = m.sget("ult", {})
 		u["band"] = u.get("band", 0) + 1
 		m.sset("ult", u)
 		m.sset("best", 4321)
-		report.append("save1 easy=%s guide=%s shake=%s" % [m.easy, m.guide, m.shakeOn])
+		report.append("save1 easy=%s guide=%s shake=%s keyall=%s" % [m.easy, m.guide, m.shakeOn, m.keyAll])
 		_finish()
 		return true
 	if A.has("save2"):
 		var c := ConfigFile.new()
 		c.load("user://save.cfg")
-		report.append("save2 easy=%s guide=%s shake=%s best=%s ult=%s | game easy=%s guide=%s shake=%s" % [c.get_value("cp", "easy", null), c.get_value("cp", "guide", null), c.get_value("cp", "shake", null), c.get_value("cp", "best", null), c.get_value("cp", "ult", null), m.easy, m.guide, m.shakeOn])
+		report.append("save2 easy=%s guide=%s shake=%s best=%s ult=%s | game easy=%s guide=%s shake=%s keyall=%s" % [c.get_value("cp", "easy", null), c.get_value("cp", "guide", null), c.get_value("cp", "shake", null), c.get_value("cp", "best", null), c.get_value("cp", "ult", null), m.easy, m.guide, m.shakeOn, m.keyAll])
 		_finish()
 		return true
 	return false
@@ -1371,6 +1372,8 @@ func _step() -> void:
 			m.shakeOn = false
 		if A.has("noguide"):
 			m.guide = false
+		if A.has("keyall"):
+			m.keyAll = true
 		m.key("J", now())
 		for a in A:
 			if a.begins_with("stage="):
