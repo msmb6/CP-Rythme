@@ -449,7 +449,7 @@ func sheet_starts(x0: float, ww: float) -> void:
 		text(k, kx, ky + kb * .66, "#14101f", kb * .146, "center", null)
 		X.image(I["ic_elem"], ["W", "A", "S", "D", "J", "K"].find(k) * 16, 0, 16, 16, x0 * S + 24.5 * S, roundf((y + 2.7) / .75) * .75 * S, 12 * S, 12 * S) # 속성 그림(sprites_auto/표와막대)
 		text(EN[k], x0 + 40, y + rh / 2 + 3.4, KC[k] if wk else "#d9d2e6", .86, "left", null)
-		text("악구 %d개" % ids.size(), x0 + ww - 6, y + rh / 2 + 3, "#8b8398", .66, "right", null)
+		text("악구 %d개" % ids.size(), x0 + ww - 6, y + rh / 2 + 3, "#a49cb6", .66, "right", null) # 바탕과 대비 4.5:1 넘게(예전 #8b8398은 3.8~4.4:1, TODO 248)
 		y += rh
 
 func lane(t: float) -> void:
