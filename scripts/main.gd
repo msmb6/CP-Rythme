@@ -164,6 +164,35 @@ func place_num(n: Dictionary) -> void:
 		n.y = y
 		return
 
+## 맞은 세기(1 가벼움 · 2 강공·쳐내기 · 3 악구·필살기의 마지막)에 따라 적의 떨림·눌림·밀림, 화면 밀림, 곡 비킴을 정한다(TODO 257).
+## 쿠노이치의 베는 자세·재생 시간이 늘어나지 않게 멈칫(freeze)은 더하지 않는다
+func hit_juice(e: Dictionary) -> void:
+	var f: Dictionary = e.f
+	if e.src == "burn" or e.src == "debug":
+		f.push = 0.0
+		return
+	var p := 1.0
+	if e.src == "parry" or (e.src == "slash" and heavy_key):
+		p = 2.0
+	elif (e.src == "fin" or e.src == "ult") and e.big:
+		p = 3.0
+	elif e.src == "fin":
+		p = 1.5
+	if e.weak and p < 3.0:
+		p += .5
+	if f.guard: # 방패로 막으면 거의 밀리지 않는다
+		p = minf(p, 1.0) * .5
+	if not f.has("lag") or (now_ms - f.get("jt", -1e9)) / 1000.0 > .3:
+		f.lag = maxf(float(f.get("lag", 0.0)), cl((f.hp + e.d) / f.max))
+	f.jt = now_ms
+	f.jw = p
+	f.push = 4.0 + p * 4.0
+	kick = maxf(kick, p * 1.3)
+	if p >= 2.0:
+		kzoom = maxf(kzoom, .006 * p)
+	if p >= 3.0:
+		snd.dip() # 마지막 한 방이 들리게 곡이 잠깐 비켜선다
+
 func handle() -> void:
 	for e in g.drain():
 		match e.type:
@@ -180,6 +209,7 @@ func handle() -> void:
 				var ec = KC[e.el] if e.el != null else KC.K if e.key == "K" else "#ffd9df"
 				var col = ec
 				var hv: bool = e.key == "K"
+				heavy_key = hv
 				hero.an = "atk1" if hv else "atk2"
 				hero.el = e.el
 				if Core.ELEM.has(e.key):
@@ -239,6 +269,7 @@ func handle() -> void:
 				var v: int = maxi(1, int(jr(e.d)))
 				dmg_made += v
 				dmg_shown += v
+				hit_juice(e)
 				# 필살기 동안 같은 적에게 잇달아 들어가는 비슷한 크기의 피해는 아직 떠 있는 숫자 하나에 더한다(TODO 247 —
 				# 천화난무에서 '38'이 열 개 넘게 흩어져 읽을 수 없었다). 마지막 큰 한 방(1.6배 넘게 큰 것)은 따로 띄운다
 				var into = null
@@ -249,9 +280,10 @@ func handle() -> void:
 				if into != null:
 					into.s += v
 					into.last = v
+					into.born = now_ms
 					into.hold = .25 # 잇달아 맞는 동안은 흐려지지 않고 그 자리에 머문다(0.25초 동안 나이를 먹지 않음)
 				else:
-					nums.append({"x": x, "y": ny, "s": v, "t": 0.0, "c": c, "big": big or e.weak, "wk": e.weak and big, "uf": e.f.id if e.src == "ult" else -1, "last": v})
+					nums.append({"x": x, "y": ny, "s": v, "t": 0.0, "c": c, "big": big or e.weak, "wk": e.weak and big, "uf": e.f.id if e.src == "ult" else -1, "last": v, "born": now_ms if big or e.weak or e.src == "ult" else -1e9})
 					place_num(nums.back()) # 겹치지 않는 자리로(sprites_auto/글자자리)
 				if e.weak and big and vt - seen.get("wk", 0.0) > .3:
 					seen.wk = vt
@@ -1056,7 +1088,7 @@ func actors(dt: float, t: float) -> void:
 			if f.hitT != f.get("_h", null):
 				f._h = f.hitT
 				f.hx = vt
-				x += 3 if boss else 7
+				x += float(f.get("push", 7.0)) * (.4 if boss else 1.0) # 세게 맞을수록 멀리 밀린다(TODO 257)
 			foeX[f.id] = x
 			var nx = null
 			for s in g.strikes:
@@ -1118,9 +1150,15 @@ func actors(dt: float, t: float) -> void:
 			elif f.guard:
 				fan = "guard"
 			dx = minf(dx, f.get("dx0", 0.0) + dt * 420) # 물러설 때 한 장에 훌쩍 건너뛰지 않게(sprites_auto/고침)
-			f.dx0 = dx
+			f.dx0 = dx # 떨림(아래)은 여기 넣지 않는다
 			var y: float = GY + f.get("ly", 0.0) - ((26 + sin(t / b * 3.14) * 4) if f.d.has("air") else 0.0) + (-absf(sin(t / b * 3.14)) * 10 if (k < 1 and f.k == "shroom") else 0.0)
 			var sy := 1 - pow(1 - fposmod(t / b, 1.0), 3) * .05
+			var ja: float = (now_ms - f.get("jt", -1e9)) / 1000.0 # 맞은 뒤 지난 진짜 시간(멈칫하는 동안에도 떨린다)
+			if ja < .16 and not paused:
+				var jk: float = float(f.jw) * (1 - ja / .16)
+				if shakeOn:
+					dx += roundf(jk * (.6 if boss else 1.0)) * (1 if int(ja * 60) % 4 < 2 else -1)
+				sy -= .035 * jk # 맞은 순간 윗몸이 눌렸다 펴진다
 			w.use(null)
 			w.begin_path()
 			# 발밑 그림자: 적 v15는 때릴 때 두 발을 크게 벌려, 그때는 그림자를 넓힌다(여왕 치마는 서 있을 때도 넓다) — 스프라이트 대화 v15 README의 한 줄
@@ -1469,6 +1507,14 @@ func _frame(delta: float) -> void:
 		freeze -= dt
 		dt *= .08
 	vt += dt
+	if not paused: # 밀린 화면은 멈칫하는 동안에도 진짜 시간으로 돌아온다
+		kick *= exp(-delta / .07)
+		kzoom *= exp(-delta / .1)
+		if g != null:
+			for f in g.foes:
+				var r: float = cl(f.hp / f.max)
+				if (now_ms - f.get("jt", -1e9)) / 1000.0 > .3:
+					f.lag = maxf(r, float(f.get("lag", r)) - delta * .9)
 	var t := st() if snd.cur != null else 0.0
 	if g != null and mode == "play" and not paused:
 		dbg.before_tick(self)
@@ -1666,7 +1712,9 @@ func _draw_frame(dt: float, t: float) -> void:
 	var q := trauma * trauma if shakeOn else 0.0
 	var sx := q * 9 * sin(now_ms * .071)
 	var sy := q * 7 * sin(now_ms * .093 + 1)
-	var z: float = 1 + (.006 if g.level() >= 3 else .003) * pow(1 - fposmod(t / bt(), 1.0), 3) + (.02 if dim > .6 else 0.0)
+	if shakeOn:
+		sx += kick
+	var z: float = 1 + (kzoom if shakeOn else 0.0) + (.006 if g.level() >= 3 else .003) * pow(1 - fposmod(t / bt(), 1.0), 3) + (.02 if dim > .6 else 0.0)
 	tone += ((([.6, .38, .18, 0, 0][g.level()]) if mode == "play" else .3) - tone) * minf(1, dt * 2.5) # 몰입할수록 색이 돌아온다
 	X.rect_px(0, 0, W * S, H * S, Gfx.C("#04030a"))
 	if impact > 0:

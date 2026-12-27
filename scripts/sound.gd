@@ -32,6 +32,7 @@ var so := false
 var mus := .78
 var mus_t := .78
 var mus_tau := .08
+var dipv := 0.0 # 묵직한 한 방에 곡이 잠깐 비켜서는 크기(0~1, TODO 257)
 var lp := 20000.0
 var lp_t := 20000.0
 var lp_tau := .12
@@ -249,7 +250,8 @@ func _process(delta: float) -> void:
 		ducks[i] = f.call(ducks[i], duck_t[i], duck_tau[i])
 		players[i].volume_db = linear_to_db(maxf(1e-5, gains[i] * ducks[i]))
 	mus = f.call(mus, mus_t, mus_tau)
-	AudioServer.set_bus_volume_db(1, linear_to_db(maxf(1e-5, mus * user_mus)))
+	dipv *= exp(-delta / .12)
+	AudioServer.set_bus_volume_db(1, linear_to_db(maxf(1e-5, mus * user_mus * (1.0 - dipv))))
 	if lp_sweep >= 0:
 		lp_sweep += delta
 		lp = 700.0 * pow(20000.0 / 700.0, minf(1.0, lp_sweep / .45))
@@ -363,6 +365,9 @@ func muffle(on: bool) -> void:
 	lp_sweep = -1
 	lp_t = 520.0 if on else 20000.0
 	lp_tau = .12
+
+func dip() -> void:
+	dipv = .45
 
 func set_mus(v: float, tau: float) -> void:
 	mus_t = v

@@ -24,6 +24,7 @@
 ##   fallshot     보스를 벤 뒤 QTE·발도·쓰러짐 동안 매 프레임 찍기(fallshot=n 이면 n프레임마다, shots=폴더) — tools/boss_preview.sh
 ##   finresize    먹 화면 동안 창 크기·세로 창·F11 (shots=폴더에 fr_big·fr_tall·fr_back)
 ##   finshots     발도 장면 넷(iai_qte·iai_ink·iai_back·iai_fail)을 shots=폴더에    noshake 흔들림 끔    noguide 추천 음표 끔
+##   keyall       약점 글쇠 늘 보이기를 켜고(TODO 246)
 ##   flow         화면 흐름 12가지 (FLOWFAIL=0)    title2    처음 화면 N/E/C (FLOWFAIL=0)
 ##   clock        곡 전환 20회 시계 (bad=0)        pause     쉼표 전후 판정 (pausefull: 쉼표 중 F11·창 크기, liveresize: 연주 중 창 크기 LIVEOK)
 ##   focus        포커스 잃으면 쉼표              calib     박자 맞추기 +40ms 입력

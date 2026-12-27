@@ -4,7 +4,7 @@
 - 작업 위치: git 저장소, 브랜치 `auto-work` (항목마다 커밋). main 은 웹 배포용이라 사용자가 말할 때만
 - 항목을 끝내면: `python tools/auto/rec.py <TODO번호> <CHANGELOG번호> "<커밋 제목>" "<결과>" "<바꾼 내용>" "<바꾼 파일>"` — [x] 로 바꾸고 결과를 붙여 `TODO_완료.md`로 옮긴 뒤 커밋, CHANGELOG 한 줄을 더해 다시 커밋
 - 같은 문제로 세 번 실패하면 작업 전으로 되돌리고(`git checkout -- .` 또는 `git reset --hard <작업 전 커밋>`) `python tools/auto/rec.py --skip <번호> "<이유>"`
-- 새 번호: 이 파일과 `TODO_완료.md`에서 가장 큰 번호 + 1 (12/27 23시 50분 기준 TODO 257, CHANGELOG 182)
+- 새 번호: 이 파일과 `TODO_완료.md`에서 가장 큰 번호 + 1 (12/27 23시 50분 기준 TODO 258, CHANGELOG 184)
 - 표시: [ ] 할 일 · [x] 끝 · [~] 되돌림(이유 적음)
 
 ## 남은 작업 (위에서부터 차례로)
