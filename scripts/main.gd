@@ -281,6 +281,8 @@ func handle() -> void:
 				say("헛손질", "#8a8498")
 			"parry":
 				parT = vt
+				if g.st.parry >= 2 and not sget("parried", false):
+					sset("parried", true) # 쳐내기를 두 번 해냈으면 다음 판부터 쳐내기 안내를 띄우지 않는다
 				snd.parry(e.e)
 				say("완벽한 쳐내기!" if e.p else "쳐내기!", "#fff" if e.p else "#ffe27a")
 				judge = {"g": "perfect" if e.p else "great", "dt": e.dt, "t": vt}

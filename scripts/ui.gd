@@ -712,19 +712,36 @@ func hud(t: float) -> void:
 		X.alpha = 1
 	if g.ult >= 100 and g.u == null and sget("ult", {}).is_empty() and g.alive().size() and cut == null:
 		text("L 단추를 누르고, 그다음엔 아무 단추나 마음대로" if touch else "L 을 누르고, 그다음엔 아무 키나 마음대로", 164, 90, "#ffe27a", 1, "center")
-	if g.u != null:
-		pass
-	elif vt - mashT < 2:
-		box(52, 84, 230, 36, "rgba(6,4,14,.85)")
-		text("연타하면 비틀거려요", 167, 100, "#ffe27a", 1.1, "center")
-		text("손을 떼고, 북소리에 맞춰 하나씩", 167, 114, "#f4ecd8", .95, "center")
-	elif g.stage == 0 and g.st.songs < 3 and g.alive().size() and cut == null:
-		var msg := "흘러오는 글자가 동그라미에 겹칠 때 누르세요" if (g.st.songs == 0 and g.phrase == null) else "이어지는 글자를 박자에 맞춰!" if g.phrase != null else "좋아요! 오른쪽 위 시작 키를 누르면 이어질 악구가 나와요"
-		text(msg, 160, 76, "#fff3cf", .9, "center")
-	elif g.stage < 2 and g.st.songs < 9 and g.alive().size() and cut == null and not (fmsg != null and fmsg.get("big") and vt - fmsg.t < .9):
-		text("적의 색이 약점! 악보에서 같은 색을 골라 치세요", 164, 76, "#ffe9a8", .9, "center")
-	elif g.st.parry + g.st.hurt < 3 and g.strikes.any(func(s): return s.done == null) and cut == null:
-		text("아래 줄 붉은 표시가 칸에 들어오면 " + ("쳐내기 단추" if touch else "스페이스바"), 160, 76, "#ff9aa6", .9, "center")
+	match hint_pick(t):
+		"mash":
+			box(52, 84, 230, 36, "rgba(6,4,14,.85)")
+			text("연타하면 비틀거려요", 167, 100, "#ffe27a", 1.1, "center")
+			text("손을 떼고, 북소리에 맞춰 하나씩", 167, 114, "#f4ecd8", .95, "center")
+		"basic":
+			var msg := "흘러오는 글자가 동그라미에 겹칠 때 누르세요" if (g.st.songs == 0 and g.phrase == null) else "이어지는 글자를 박자에 맞춰!" if g.phrase != null else "좋아요! 오른쪽 위 시작 키를 누르면 이어질 악구가 나와요"
+			text(msg, 160, 76, "#fff3cf", .9, "center")
+		"color":
+			text("적의 색이 약점! 악보에서 같은 색을 골라 치세요", 164, 76, "#ffe9a8", .9, "center")
+		"parry":
+			text("아래 줄 붉은 표시가 칸에 들어오면 " + ("쳐내기 단추" if touch else "스페이스바"), 160, 76, "#ff9aa6", .9, "center")
+
+## 화면 위 안내 글 하나를 고른다(연타 경고 > 쳐내기 > 첫 스테이지 기본 > 약점 색). 봇이 기록할 수 있게 따로 둔다
+## 쳐내기 안내는 공격이 곧 올 때(3박 안)만, 쳐내기를 아직 두 번 해 본 적 없을 때만 앞에 나온다(TODO 242 —
+## 예전에는 기본·약점 색 안내 뒤에 있어서, 처음 하는 사람이 첫 스테이지에서 맞는 동안 한 번도 못 보고 지나갔다)
+func hint_pick(t: float) -> String:
+	if g == null or g.u != null:
+		return ""
+	if vt - mashT < 2:
+		return "mash"
+	if cut == null and g.st.parry < 2 and g.st.hurt < 6 and not sget("parried", false):
+		var lead: float = bt() * 3
+		if g.strikes.any(func(s): return s.done == null and s.foe.hp > 0 and s.T - t < lead and s.T - t > -bt() * .25):
+			return "parry"
+	if g.stage == 0 and g.st.songs < 3 and g.alive().size() and cut == null:
+		return "basic"
+	if g.stage < 2 and g.st.songs < 9 and g.alive().size() and cut == null and not (fmsg != null and fmsg.get("big") and vt - fmsg.t < .9):
+		return "color"
+	return ""
 
 ## 발도 QTE: 화면을 어둡게 하고 키 넷을 늘어놓는다. 지금 칠 키에는 박자에 맞춰 줄어드는 고리
 func qte_ui(t: float) -> void:

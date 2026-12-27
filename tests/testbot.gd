@@ -420,6 +420,10 @@ func _process(delta: float) -> void:
 		print("LOG t=%.2f mode=%s stage=%d hp=%.0f foes=%d" % [m.st(), m.mode, m.g.stage, m.g.hp, m.g.alive().size()])
 
 var poly_max := 0
+var hint_last := "?" # hintlog: 지금 화면 위 안내 글
+var hint_sec := {} # hintlog: 안내 글마다 보인 시간(초)
+var hint_parry_strikes := 0 # hintlog: 쳐내기 안내가 떠 있는 동안 다가온 공격 수
+var hint_seen_strikes := {}
 
 var finished := false
 
@@ -430,6 +434,11 @@ func _finish() -> void:
 	finished = true
 	if A.has("textbox"):
 		report.append("글자 겹침 %d쌍 %s" % [tb_pairs.size(), "TEXTOK" if tb_pairs.is_empty() else "TEXTBAD"])
+	if A.has("hintlog") and m.g != null:
+		var parts: Array = []
+		for k in hint_sec:
+			parts.append("%s=%.1fs" % [k if k != "" else "없음", hint_sec[k]])
+		report.append("HINTSUM %s | 쳐내기 안내 중 다가온 공격 %d | songs=%d parry=%d hurt=%d stage=%d parried저장=%s" % [" ".join(parts), hint_parry_strikes, m.g.st.songs, m.g.st.parry, m.g.st.hurt, m.g.stage, str(m.sget("parried", false))])
 	if A.has("voices"):
 		report.append("효과음 동시 최대 %d / %d, 끊긴 소리 %d" % [poly_max, m.snd.pool.size(), m.snd.steals])
 	for k in pf:
@@ -1416,9 +1425,22 @@ func _step() -> void:
 				if f.hp > 400:
 					f.hp = 400
 					f.max = 400
+		if A.has("hintlog"):
+			var hk: String = m.hint_pick(tt)
+			hint_sec[hk] = hint_sec.get(hk, 0.0) + 1.0 / 60.0
+			if hk != hint_last:
+				print("HINT t=%.2f %s -> %s songs=%d parry=%d hurt=%d wave=%d" % [tt, hint_last, hk if hk != "" else "없음", g.st.songs, g.st.parry, g.st.hurt, g.wave])
+				hint_last = hk
+			if hk == "parry":
+				for s in g.strikes:
+					if s.done == null and s.T - tt < m.bt() * 1.5 and not hint_seen_strikes.has(str(s.T)):
+						hint_seen_strikes[str(s.T)] = true
+						hint_parry_strikes += 1
 		if A.has("die"):
 			return
 		for s in g.strikes:
+			if A.has("noparry"):
+				break
 			if s.done == null and absf(s.T - tt) < .02:
 				m.key(" ", now())
 				break
