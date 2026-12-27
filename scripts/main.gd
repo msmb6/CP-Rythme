@@ -920,7 +920,7 @@ func world(_dt: float, t: float) -> void:
 		w.use(null)
 		w.restore()
 	if ult_on and mode != "up":
-		UltFX.back(w, g.u, t, b, VX, VY, GY)
+		UltFX.back(w, g.u, t, b, VX, VY, GY, g.stage)
 	elif ink != null:
 		var u: float = (t - ink.e) / b
 		if u > 2.6:

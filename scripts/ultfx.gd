@@ -18,6 +18,7 @@ static func R(n: float) -> float:
 # 배경: 필살기마다 다른 풍경(sprites_auto/필살기배경). 풍경 → 달 → 달 앞의 산·나무·불
 static var MOON: Texture2D = load("res://art/ult_moon.png")
 static var SCENE: Texture2D = load("res://art/ult_scene.png")
+static var FIELD: Texture2D = load("res://art/ult_field.png")
 static var ICE: Texture2D = load("res://art/ult_ice.png")
 static var FIRE: Texture2D = load("res://art/ult_fire.png")
 const ICE_H := [143, 120, 107, 90, 88, 71, 65] # 얼음 가시 일곱 가지의 키(점)
@@ -32,13 +33,17 @@ static func ice(h: float) -> int: # 바라는 키(단위)에 가장 가까운 �
 			v = i
 	return v
 
-static func back(w: Gfx, u: Dictionary, t: float, b: float, _VX: float, VY: float, GY: float) -> void:
+static func back(w: Gfx, u: Dictionary, t: float, b: float, _VX: float, VY: float, GY: float, st := -1) -> void:
 	var k = u.kind
+	var sc := SCENE
 	var row := maxi(0, SCENES.find(k)) if k != null else 0
+	if k == null and st >= 0 and st < 6: # 입력하는 동안은 스테이지마다 다른 풍경(sprites_auto/입력배경)
+		sc = FIELD
+		row = st
 	w.save()
 	w.set_transform(2, 0, 0, 2, 0, 0)
 	w.alpha = 1
-	w.image(SCENE, 0, row * 180, 320, 180, 0, 0, 320, 180)
+	w.image(sc, 0, row * 180, 320, 180, 0, 0, 320, 180)
 	var q: float = (t - u.fin) / b if k != null else (t - u.t0) / (u.end - u.t0)
 	var mr: float = (30 + q * 18 if k == "void" else 46.0) if k != null else 26 + q * 18
 	var mc := "#fff" if k == "void" else "#ffb347" if k == "S" else "#fff7b0" if k == "D" else "#ff8a9c" if k == "crush" else "#f4ecd8"
@@ -48,7 +53,7 @@ static func back(w: Gfx, u: Dictionary, t: float, b: float, _VX: float, VY: floa
 	w.alpha = .25 if k == "issen" else 1.0
 	w.image(MOON, mi * 136, 0, 136, 136, 108, -2, 136, 136, Color(mc) if k != null and k != "issen" else Color.WHITE)
 	w.alpha = 1
-	w.image(SCENE, 320, row * 180, 320, 180, 0, 0, 320, 180)
+	w.image(sc, 320, row * 180, 320, 180, 0, 0, 320, 180)
 	w.alpha = .8 # 발밑: 풍경의 땅과 물이 어렴풋이 비친다
 	w.fill_rect(0, GY - VY, 320, 180, "#8b8474" if k == "void" else "#05030a")
 	w.alpha = 1
