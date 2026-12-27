@@ -14,8 +14,9 @@
 ##   pausephrase  악구 직후 쉼표 화면을 찍고(pause_pre·pause_phrase) 다시 이어 치는지(PAUSEPHRASE, TODO 244)
 ##   pausev       pausephrase와 함께: 쉼표에서 V로 흔들림·번쩍임을 바꾸는지(PAUSEVOK, TODO 249)
 ##   hints        방패 안내·보스 자세 안내가 처음에만 나오는지(HINTSOK, TODO 263·264)
+##   novice=n     처음 하는 사람을 흉내 내 n판: 늦고 고르지 않게 치고(±70ms) 가끔 빼먹거나 틀린 키, 쳐내기는 두 번 맞은 뒤부터 가끔 — 판마다 언제 어디서 왜 쓰러졌는지(NOVICE 줄). nseed=난수, nskill=1 조금 익숙한 사람, --headless --fixed-fps 60 으로 빨리
 ##   mouse        처음 화면·쉼표 화면의 글을 마우스로 눌러 보는지(MOUSEOK, TODO 259·260)
-##   deadtip      쓰러진 화면의 도움말 한 줄이 그 판의 기록에 맞는지 여섯 가지(DEADTIPOK, TODO 252)
+##   deadtip      쓰러진 화면의 도움말 한 줄이 그 판의 기록에 맞고 바로 앞 것과 다른지 아홉 가지(DEADTIPOK, TODO 252·275)
 ##   book         처음 화면 B 도감: 적·컷인·필살기·악구·읽는 법 모든 칸을 하나씩 튼 뒤 처음 화면 → 새 판(BOOKOK, TODO 255). booktab=N N번째 종류부터, bookfull 적마다 모든 동작, bookbg 종류마다 배경도 바꿈
 ##   gtip         처음 화면에서 G를 누르면 설명 한 줄이 잠깐 뜨고 시작 글이 돌아오는지(GTIPOK, TODO 251)
 ##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름, qtetouch 휴대폰처럼 화면의 터치 단추로 침) — 없으면 맞게 친다
@@ -86,6 +87,12 @@ func _ready() -> void:
 			fs_every = maxi(1, int(a.substr(9)))
 		if a.begins_with("quit="):
 			quit_at = float(a.substr(5))
+		if a.begins_with("novice="):
+			nov_n = int(a.substr(7))
+		elif a.begins_with("nseed="):
+			seed(int(a.substr(6)))
+		elif a.begins_with("nskill="):
+			nov_skill = int(a.substr(7))
 
 func now() -> int:
 	return Time.get_ticks_usec()
@@ -1508,6 +1515,9 @@ func _step() -> void:
 					if s.done == null and s.T - tt < m.bt() * 1.5 and not hint_seen_strikes.has(str(s.T)):
 						hint_seen_strikes[str(s.T)] = true
 						hint_parry_strikes += 1
+		if nov_n > 0:
+			_novice(g, tt)
+			return
 		if A.has("die"):
 			return
 		for s in g.strikes:
@@ -1527,6 +1537,8 @@ func _step() -> void:
 	elif m.mode == "up" and m.vt > m.upAt + 1.0:
 		m.key("J", now())
 	elif (m.mode == "dead" or m.mode == "win") and m.vt > m.endAt + 2.0:
+		if nov_n > 0 and _novice_end():
+			return
 		m.key("J", now())
 	if A.has("soak"):
 		if not m.fin.is_empty() and not soak_fin_on:
@@ -1843,15 +1855,19 @@ var dt_t := 0.0
 var dt_shot := true
 func _deadtip() -> void:
 	# [이름, 넣을 기록, 게이지, 쉬움, 나와야 하는 말, 새 기록인지, 점수] — 점수로 최고 기록 남기기(TODO 262)도 함께 본다
-	var L := [["쳐내기없음", {"perfect": 20, "parry": 0, "hurt": 6, "songs": 8, "weak": 6}, 40, false, "SPACE", false, 100],
-		["엇나감", {"perfect": 6, "off": 14, "parry": 3, "hurt": 6, "songs": 5, "weak": 4}, 40, false, "C 박자", true, 250],
-		["필살안씀", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 6}, 100, false, "L을", false, 200],
-		["약점모름", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 1}, 40, false, "1.6배", false, 250],
-		["보통난이도", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 6}, 40, false, "쉬움", true, 900],
-		["쉬움", {"perfect": 20, "parry": 3, "hurt": 6, "songs": 8, "weak": 6}, 40, true, "", false, 10]]
+	# 바로 앞에서 본 도움말은 건너뛰므로(TODO 275) 같은 기록을 두 번 넣으면 다음 것이 나온다. 마지막 칸은 몇 번째 스테이지로 시작할지
+	var L := [["쳐내기없음", {"perfect": 20, "parry": 0, "hurt": 6, "songs": 8, "weak": 6}, 40, false, "SPACE", false, 100, 0],
+		["엇나감", {"perfect": 6, "off": 14, "parry": 3, "hurt": 6, "songs": 5, "weak": 4}, 40, false, "C 박자", true, 250, 0],
+		["필살안씀", {"perfect": 20, "parry": 13, "hurt": 6, "songs": 8, "weak": 6}, 100, false, "L을", false, 200, 0],
+		["약점모름", {"perfect": 20, "parry": 13, "hurt": 6, "songs": 8, "weak": 1}, 40, false, "1.6배", false, 250, 0],
+		["헛손질", {"perfect": 20, "parry": 6, "hurt": 6, "songs": 8, "weak": 6, "whiff": 9}, 40, false, "빈 곳에서", false, 240, 0],
+		["반만막음", {"perfect": 20, "parry": 4, "hurt": 6, "songs": 8, "weak": 6}, 40, false, "10번 가운데 4번", false, 230, 0],
+		["보통난이도", {"perfect": 20, "parry": 4, "hurt": 6, "songs": 8, "weak": 6}, 40, false, "쉬움", true, 900, 0],
+		["쉬움", {"perfect": 20, "parry": 13, "hurt": 6, "songs": 8, "weak": 6}, 40, true, "읽는 법", false, 10, 0],
+		["보스", {"perfect": 20, "parry": 13, "hurt": 6, "songs": 8, "weak": 6}, 40, true, "금빛 막대", true, 0, 2]]
 	if dt_i >= 0 and not dt_shot and sim > dt_t + 1.6:
 		dt_shot = true
-		var tip: String = m.result_tip()
+		var tip: String = m.deadTip
 		_expect(m.newRec == L[dt_i][5], "새 기록 표시 %s (점수 %d)" % [m.newRec, m.g.score])
 		_expect(m.mode == "dead" and (tip.contains(L[dt_i][4]) if L[dt_i][4] != "" else tip == ""), "%s → \"%s\"" % [L[dt_i][0], tip])
 		if dir != "":
@@ -1862,7 +1878,7 @@ func _deadtip() -> void:
 		return
 	dt_i += 1
 	if dt_i >= L.size():
-		_expect(m.far_best() == [1, 900], "가장 멀리 간 기록 %s" % str(m.far_best()))
+		_expect(m.far_best() == [3, 0], "가장 멀리 간 기록 %s" % str(m.far_best()))
 		report.append("쓰러진 화면 도움말 %s" % ("DEADTIPOK" if fl_ok == 0 else "DEADTIPBAD"))
 		_finish()
 		return
@@ -1871,6 +1887,9 @@ func _deadtip() -> void:
 	m.g.st.merge(L[dt_i][1], true)
 	m.g.ult = L[dt_i][2]
 	m.g.score = L[dt_i][6]
+	if L[dt_i][7]: # 보스가 서 있는 채로
+		m.g.start_stage(L[dt_i][7], m.st())
+		m.g.spawn(m.st())
 	m.g.state = "dead"
 	m.g.emit("dead", {"t": m.st()})
 	dt_shot = false
@@ -2084,3 +2103,100 @@ func _ultfx(g) -> void:
 		report.append("ult plan=%s kind=%s %s" % [ult_plan[ult_i], g.u.kind, "ULTOK" if ult_plan[ult_i] == g.u.kind else "ULTBAD"])
 		if dir != "":
 			_shot_go("ult_%02d_%s" % [ult_i, g.u.kind])
+
+# ---------- novice: 처음 하는 사람 흉내
+var nov_n := 0
+var nov_skill := 0
+var nov_i := 0
+var nov_t0 := -1.0
+var nov_e := -9.0       # 지금 치려는 음의 시각
+var nov_at := INF       # 실제로 누를 시각
+var nov_key := ""
+var nov_ps := {}        # 공격 시각 → 스페이스를 누를 시각
+var nov_ult := -1.0
+var nov_hint := {}
+var nov_first_hurt := -1.0
+var nov_stage_t := {}
+var nov_miss := 0
+
+func _novice(g, tt: float) -> void:
+	if nov_t0 < 0:
+		nov_t0 = sim
+		nov_e = -9.0
+		nov_at = INF
+		nov_ps = {}
+		nov_ult = -1.0
+		nov_hint = {}
+		nov_first_hurt = -1.0
+		nov_stage_t = {}
+		nov_miss = 0
+	var el: float = sim - nov_t0
+	if not nov_stage_t.has(g.stage):
+		nov_stage_t[g.stage] = el
+	if g.st.hurt > 0 and nov_first_hurt < 0:
+		nov_first_hurt = el
+	var hk: String = m.hint_pick(tt)
+	nov_hint[hk] = nov_hint.get(hk, 0.0) + 1.0 / 60.0
+	var sd: float = [.07, .045][nov_skill]
+	# 쳐내기: 두 번 맞은 뒤에야 알아차리고, 그 뒤에도 절반쯤만
+	for s in g.strikes:
+		if s.done == null and not nov_ps.has(s.T):
+			var p: float = [.0 if g.st.hurt < 2 else .5, .75][nov_skill]
+			nov_ps[s.T] = s.T + randfn(.015, sd) if randf() < p else INF
+		if s.done == null and tt >= nov_ps.get(s.T, INF):
+			nov_ps[s.T] = INF
+			m.key(" ", now())
+	# 필살: 찬 뒤 한참 있다가 누르고 아무 키나 마구
+	if g.ult >= 100 and g.u == null and g.alive().size():
+		if nov_ult < 0:
+			nov_ult = el
+		elif el - nov_ult > [6.0, 2.0][nov_skill]:
+			m.key("L", now())
+			nov_ult = -1.0
+			return
+	if g.u != null:
+		if g.u.kind == null and randf() < .1:
+			m.key("WASDJK"[randi() % 6], now())
+		return
+	# 음: 제안된 악구를 따라가되 늦고 고르지 않게
+	var id = null
+	var t0 := 0.0
+	var n := 0
+	if g.phrase != null:
+		id = g.phrase.c[0]
+		t0 = g.phrase.t0
+		n = g.phrase.n
+	elif g.sug != null:
+		id = g.sug.id
+		t0 = g.sug.t0
+	if id != null:
+		var so: Dictionary = Core.SONGS[id]
+		if n < so.keys.length():
+			var e: float = t0 + so.slots[n] * g.e8
+			if absf(e - nov_e) > .001 and e - tt < .35:
+				nov_e = e
+				var miss: bool = randf() < [.15, .06][nov_skill]
+				nov_at = INF if miss else e + randfn(.015, sd)
+				nov_miss += 1 if miss else 0
+				nov_key = so.keys[n] if randf() > [.06, .02][nov_skill] else "WASDJK"[randi() % 6]
+	if tt >= nov_at:
+		nov_at = INF
+		m.key(nov_key, now())
+
+func _novice_end() -> bool:
+	var g = m.g
+	var s: Dictionary = g.st
+	var L: Array = []
+	for k in nov_hint:
+		L.append("%s=%.0f" % [k if k != "" else "없음", nov_hint[k]])
+	nov_i += 1
+	report.append("NOVICE %d판 %s %.0f초 %d스테이지 웨이브 %d 점수 %d | 완벽 %d·좋음 %d·보통 %d·엇나감 %d·빼먹음 %d | 악구 %d 쳐내기 %d 맞음 %d(처음 %.0f초) | 스테이지 시각 %s | 안내(초) %s | 도움말 %s" % [
+		nov_i, m.mode, sim - nov_t0, g.stage + 1, g.wave + 1, g.score, s.perfect, s.great, s.good, s.off, nov_miss, s.songs, s.parry, s.hurt, nov_first_hurt,
+		str(nov_stage_t.values().map(func(x): return int(x))), " ".join(L), m.deadTip if m.mode == "dead" else "-"])
+	print("REPORT ", report[-1])
+	nov_t0 = -1.0
+	if nov_i >= nov_n:
+		report = report.slice(0, 0)
+		_finish()
+		return true
+	return false

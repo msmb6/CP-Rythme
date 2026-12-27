@@ -351,6 +351,7 @@ func handle() -> void:
 				snd.ult_out()
 				dim = 0
 			"whiff":
+				g.st.whiff = g.st.get("whiff", 0) + 1 # 쓰러진 화면 도움말에 쓴다(TODO 275)
 				hero.an = "atk2"
 				hero.t = vt - .09
 				say("헛손질", "#8a8498")
@@ -414,6 +415,7 @@ func handle() -> void:
 				kill(e)
 			"posture":
 				sset("broke", true) # 자세 안내는 한 번 무너뜨려 보면 그만(TODO 263)
+				g.st.broke = g.st.get("broke", 0) + 1
 				impact = .08
 				say("자세 붕괴! 몰아쳐라", "#ffd75e")
 				snd.finish(e.t, 2, true)
@@ -442,6 +444,7 @@ func handle() -> void:
 				if g.stage + 1 > far[0] or (g.stage + 1 == far[0] and g.score > far[1]):
 					newRec = far[0] > 0
 					sset("far", [g.stage + 1, g.score])
+				pick_tip()
 				snd.muffle(true)
 				hero.an = "death"
 				hero.t = vt

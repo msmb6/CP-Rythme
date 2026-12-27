@@ -1003,21 +1003,42 @@ func upgrade() -> void:
 	if not g.dare:
 		text("카드를 두 번 누르면 결정" if touch else "A · D 이동    J 결정    또는 1 2 3", 240, 232, "#b8b0c8", .92, "center")
 
-## 쓰러졌을 때, 그 판의 기록으로 고른 도움말 한 줄(TODO 252). 도울 말이 없으면 빈 글
-func result_tip() -> String:
+## 쓰러졌을 때 할 말 후보(TODO 252·275): 그 판의 기록에 맞는 것만, 급한 것부터 [이름, 글]
+func tip_list() -> Array:
 	var s: Dictionary = g.st
 	var n: int = s.perfect + s.great + s.good + s.off
+	var key := "쳐내기를" if touch else "SPACE를"
+	var L: Array = []
 	if s.parry == 0 and s.hurt > 0:
-		return "붉은 표시가 칸에 들어올 때 %s 누르면 막아요" % ("쳐내기를" if touch else "SPACE를")
+		L.append(["parry0", "붉은 표시가 칸에 들어올 때 %s 누르면 막아요" % key])
 	if n >= 12 and s.off > n * .3:
-		return "자꾸 엇나가면 처음 화면에서 C 박자 맞추기를 해 보세요"
+		L.append(["off", "자꾸 엇나가면 처음 화면에서 C 박자 맞추기를 해 보세요"])
+	if s.get("whiff", 0) >= 5 and s.get("whiff", 0) > s.parry:
+		L.append(["whiff", "빈 곳에서 %s 누르면 잠깐 막지 못해요" % key])
 	if s.get("ults", 0) == 0 and g.ult >= 100:
-		return "필살 게이지가 다 차면 L을 누르고 마음대로 쳐 보세요"
+		L.append(["ult", "필살 게이지가 다 차면 L을 누르고 마음대로 쳐 보세요"])
 	if s.songs >= 4 and s.get("weak", 0) < s.songs * .4:
-		return "적의 색과 같은 속성으로 치면 피해가 1.6배예요"
+		L.append(["weak", "적의 색과 같은 속성으로 치면 피해가 1.6배예요"])
+	if g.foes.any(func(f): return f.d.has("boss") and f.hp > 0) and s.get("broke", 0) == 0:
+		L.append(["boss", "보스 공격을 쳐내면 금빛 막대가 차고, 가득 차면 무너져요"])
+	if s.parry > 0 and s.hurt >= 4 and s.parry < s.hurt * 2:
+		L.append(["half", "공격 %d번 가운데 %d번 막았어요. 더 막을수록 오래 달려요" % [s.parry + s.hurt, s.parry]])
 	if not easy:
-		return "처음 화면에서 E로 난이도를 쉬움으로 바꿀 수 있어요"
-	return ""
+		L.append(["easy", "처음 화면에서 E로 난이도를 쉬움으로 바꿀 수 있어요"])
+	L.append(["book", "처음 화면 B 도감의 '읽는 법'에 화면 보는 법이 있어요"])
+	return L
+
+var deadTip := "" # 이번에 쓰러진 화면의 도움말
+
+## 바로 앞 판에서 본 것은 건너뛰고 고른다(TODO 275 — 여러 번 쓰러지는 사람이 늘 같은 말만 보던 것)
+func pick_tip() -> void:
+	var L := tip_list()
+	var last: String = sget("deadtip", "")
+	for q in L:
+		if q[0] != last:
+			deadTip = q[1]
+			sset("deadtip", q[0])
+			return
 
 func result(win: bool) -> void:
 	var a := cl((vt - endAt - .4) * 2)
@@ -1067,7 +1088,7 @@ func result(win: bool) -> void:
 		text(wl[i], 300, 156 + i * 14, "#fff", .92)
 	text("점수 " + num(g.score) + ("   새 기록" if newRec else ""), 240, 214, "#ffe27a", 1.3, "center")
 	if not win:
-		text(result_tip(), 248, 230, "#9fe8ff", .85, "center")
+		text(deadTip, 248, 230, "#9fe8ff", .85, "center")
 	if vt - endAt > 1.1:
 		text("눌러서 다시 달리기" if touch else "J 다시 달리기    Q 처음 화면", 240, 242 if win else 248, "#d9d2e6", .95, "center")
 	X.alpha = 1
