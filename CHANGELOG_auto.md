@@ -216,3 +216,4 @@
 | 175 | 253 | ui.gd: sheet_starts()의 지역 변수 NM → EN(상수 NM과 겹침), 악구 이름 붓글씨 자리의 삼항 값 116 → 116.0 | scripts/ui.gd | 6f4c02f | `git revert 6f4c02f` |
 | 176 | 248 | ui.gd sheet_starts(): '악구 N개' 글자색 한 곳 | scripts/ui.gd, tests/golden(18장), docs/점검10/248_악구N개_대비_전후.png | 4d33b4b | `git revert 4d33b4b` |
 | 177 | 249 | main.gd: 쉼표 중 V 키(shakeOn 바꾸고 sset shake), 쉼표 화면에 V 줄(240, 186). testbot.gd: pausev 선택지(PAUSEVOK, 바뀐 화면 pause_v.png) | scripts/main.gd, tests/testbot.gd, docs/점검10/249_쉼표_V.jpg | 41624a6 | `git revert 41624a6` |
+| 178 | 250 | main.gd: 쉼표 중 ArrowLeft·ArrowRight로 cal ±5ms(±200ms 안, sset cal), 쉼표 화면 V 줄에 '← → 박자 +Nms'와 안내 한 줄. font/Galmuri.ttf: ← 쇠 두 글자(같은 Galmuri11 Bold 판, tools/add_glyphs.py). testbot.gd: pausev에 PAUSECAL | scripts/main.gd, font/Galmuri.ttf, tests/testbot.gd, tests/golden/e_title.png, docs/점검10/250_쉼표_박자보정.jpg, docs/점검10/250_글쇠_글꼴_전후.png | dfabdfc | `git revert dfabdfc` |
