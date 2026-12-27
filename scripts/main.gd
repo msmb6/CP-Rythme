@@ -144,7 +144,7 @@ func say(s: String, c := "#fff") -> void:
 ## 피해 숫자 하나가 차지하는 폭과 높이(세계 단위). 약점 숫자는 위에 '약점' 글이 붙는다
 func num_box(n: Dictionary) -> Vector2:
 	var r: int = 2 if n.wk else 1 if n.big else 0
-	return Vector2(maxf([4.5, 5.5, 7.0][r] * str(n.s).length() + 2, 15.0 if n.wk else 0.0), [6.5, 9.0, 17.0][r])
+	return Vector2(maxf([4.5, 5.5, 7.0][r] * str(n.s).length() + 5, 15.0 if n.wk else 0.0), [6.5, 9.0, 17.0][r])
 
 ## 피해 숫자 자리(sprites_auto/글자자리): 아직 떠 있는 숫자, 첫 스테이지의 약점 글쇠와 겹치지 않는 가장 가까운 빈자리로 옮긴다
 const NUM_AT := [[0, 0], [0, -9], [13, 0], [-13, 0], [13, -9], [-13, -9], [0, 9], [13, 9], [-13, 9], [0, -18], [26, 0], [-26, 0], [13, -18], [-13, -18], [26, -9], [-26, -9], [26, 9], [-26, 9], [39, 0], [-39, 0], [39, -9], [-39, -9]]
@@ -158,7 +158,7 @@ func place_num(n: Dictionary) -> void:
 	var rows := ["W", "A", "S", "D", "J", "K"].filter(func(k): return g.songs.any(func(id): return Core.SONGS[id].keys[0] == k)).size()
 	var top_r := top if ult else VY + (9.0 + 19 * rows) / 1.5 + 14 / 1.5 + b.y # 악보가 여섯 줄이면 그 아래에서(sprites_auto/띠자리)
 	if cut != null and (vt - cut.t) / cut.T < .85: # 컷인 그림을 덮지 않게 띠 아래에서(sprites_auto/컷인자리)
-		var lo := VY + ((112.0 if not cut.get("boss") else 151.0) + 14) / 1.5 + b.y
+		var lo := VY + (cut_yh().x + cut_yh().y / 2 + 6 - ux(n.x) / W * 16.8 + 14) / 1.5 + b.y # 띠마다 제 아랫줄 밑에서(sprites_auto/글쇠글자)
 		top = maxf(top, lo)
 		top_r = maxf(top_r, lo)
 	n.y = maxf(n.y, top_r if n.x + b.x / 2 > 246 else top)

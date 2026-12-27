@@ -713,6 +713,10 @@ func hud(t: float) -> void:
 		var y := uy(s.foe.py - MAN[s.foe.k].top * .55)
 		ring(x, y, 10 + q * 34, Gfx.rgba(255, 60, 80, 1 - q * .6))
 	for n in ([] if paused else nums): # 쉼표 동안 멈춘 피해 숫자도 쉼표 제목과 겹쳐 그리지 않는다(TODO 244)
+		var nb := cut_band(ux(n.x))
+		var nby := uy(n.y) - ez(n.t * 2) * 14
+		if nby > nb.x and nby - (24.0 if n.wk else 12.0 if n.big else 9.0) < nb.y: # 컷인 띠가 앞을 지나가는 동안은 숨긴다(sprites_auto/글쇠글자)
+			continue
 		X.alpha = cl(2 - n.t * 3)
 		# 큰 피해·약점·합쳐진 필살기 숫자는 크게 찍혔다 제 크기로(도트가 뭉개지지 않게 1/4 단위로만, TODO 257)
 		var age: float = (now_ms - n.get("born", -1e9)) / 1000.0
@@ -748,7 +752,7 @@ func hud(t: float) -> void:
 		X.alpha = cl(3 - q * 3)
 		var big = fmsg.get("big")
 		var z := 2 + maxf(0, 1 - q * 8) * .8 if big else 1.15
-		if not ink_name(fmsg.s, 118, 101.5 if big else clampf(cut_band(118).y + 19, 116, 150), fmsg.c, "center", "#0b0a14", snappedf(minf(z / 2, 1.25), .25) if big else 1.0, 2.0 if big else 1.15):
+		if not ink_name(fmsg.s, 118, 101.5 if big else say_y(), fmsg.c, "center", "#0b0a14", snappedf(minf(z / 2, 1.25), .25) if big else 1.0, 2.0 if big else 1.15):
 			text(fmsg.s, 118, 96 if big else 112, fmsg.c, z, "center") # 알림 글도 쿠노이치 머리 위에(sprites_auto/글자자리)
 		if big and fmsg.get("fl"):
 			text("완벽한 악구", 118, 110, "#ffe27a", .9, "center") # 쿠노이치 머리 위(sprites_auto/이름붓글씨 나)
@@ -847,6 +851,11 @@ func qte_ui(t: float) -> void:
 			keycap(k, x, 86, 1.9)
 		else:
 			keycap(k, x, 86, 1.7, .7)
+
+## 알림 글의 아래 자리. 컷인 띠가 지나가면 그 아랫줄 밑, 높은 보스 띠에서는 윗줄 위(sprites_auto/글쇠글자)
+func say_y() -> float:
+	var b := cut_band(118)
+	return 116.0 if b == Vector2.ZERO else 67.5 if cut.get("boss") else clampf(b.y + 25.7, 116, 150)
 
 ## 컷인 띠의 위·아래 가장자리(화면 단위, 그 x 에서). 띠가 없으면 빈 벡터(sprites_auto/컷인자리)
 func cut_band(x: float) -> Vector2:
@@ -1057,6 +1066,8 @@ func pick_tip() -> void:
 
 func result(win: bool) -> void:
 	var a := cl((vt - endAt - .4) * 2)
+	if win: # 엔딩의 까만 끝에서 바로 이어지게. 싸우던 곳과 삼켜진 달이 다시 비치지 않는다(sprites_auto/글쇠글자)
+		box(0, 0, W, H, "#000")
 	box(0, 0, W, H, Color(6 / 255.0, 4 / 255.0, 14 / 255.0, a * .8))
 	X.alpha = a
 	# 결과 장면(sprites_auto/결과화면): 배경 → 달 쪽 테 → 쿠노이치(이김: 뒷모습, 짐: 칼을 짚고 주저앉음) → 앞쪽 풀

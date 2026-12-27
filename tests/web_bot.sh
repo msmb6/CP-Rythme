@@ -6,7 +6,11 @@
 G=${1:-godot}; shift
 P=$(cd "$(dirname "$0")/.." && pwd); T=${TMPDIR:-/tmp}/cp_webbot_$$
 mkdir -p "$T/p" "$T/web" "$T/srv"
-(cd "$P" && git archive HEAD | tar -x -C "$T/p") || exit 1
+if [ -d "$P/.git" ]; then
+  (cd "$P" && git archive HEAD | tar -x -C "$T/p") || exit 1
+else # zip을 푼 폴더처럼 git이 없으면 그대로 복사한다
+  (cd "$P" && tar --exclude=./.godot -cf - . | tar -x -C "$T/p") || exit 1
+fi
 cp -r "$P/audio" "$T/p/" 2>/dev/null
 cp "$P"/scripts/*.gd "$T/p/scripts/"; cp "$P"/tests/*.gd "$T/p/tests/" # 커밋하지 않은 고침도 넣는다
 cd "$T/p" || exit 1
