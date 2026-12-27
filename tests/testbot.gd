@@ -16,7 +16,7 @@
 ##   hints        방패 안내·보스 자세 안내가 처음에만 나오는지(HINTSOK, TODO 263·264)
 ##   mouse        처음 화면·쉼표 화면의 글을 마우스로 눌러 보는지(MOUSEOK, TODO 259·260)
 ##   deadtip      쓰러진 화면의 도움말 한 줄이 그 판의 기록에 맞는지 여섯 가지(DEADTIPOK, TODO 252)
-##   book         처음 화면 B 도감: 적·컷인·필살기·악구 모든 칸을 하나씩 튼 뒤 처음 화면 → 새 판(BOOKOK, TODO 255). bookfull 적마다 모든 동작, bookbg 종류마다 배경도 바꿈
+##   book         처음 화면 B 도감: 적·컷인·필살기·악구·읽는 법 모든 칸을 하나씩 튼 뒤 처음 화면 → 새 판(BOOKOK, TODO 255). booktab=N N번째 종류부터, bookfull 적마다 모든 동작, bookbg 종류마다 배경도 바꿈
 ##   gtip         처음 화면에서 G를 누르면 설명 한 줄이 잠깐 뜨고 시작 글이 돌아오는지(GTIPOK, TODO 251)
 ##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름, qtetouch 휴대폰처럼 화면의 터치 단추로 침) — 없으면 맞게 친다
 ##   qtequit      발도 도중 쉼표 → Q(late면 연출 중 Q, retry면 연출 중 R) → qte·fin·falls 정리 (QTEQUITOK)
@@ -1875,7 +1875,7 @@ func _deadtip() -> void:
 	dt_shot = false
 	dt_t = sim
 
-## book: 처음 화면 B로 도감에 들어가 네 종류의 모든 칸을 하나씩 튼다. 끝나면 처음 화면 → 새 판이 멀쩡한지(BOOKOK)
+## book: 처음 화면 B로 도감에 들어가 다섯 종류의 모든 칸을 하나씩 튼다. 끝나면 처음 화면 → 새 판이 멀쩡한지(BOOKOK)
 var bk_state := 0
 var bk_t := 0.0
 var bk_i := 0
@@ -1889,6 +1889,12 @@ func _book() -> bool:
 				bk_ult = str(m.sget("ult", {}))
 				m.key("B", now())
 				_expect(m.mode == "book", "B로 도감에 들어감")
+				for a in A:
+					if a.begins_with("booktab="): # 그 종류부터 본다(그림만 찍을 때)
+						bk.tab = int(a.substr(8))
+						bk.pick(m)
+						for i in range(bk.tab):
+							bk_i += bk.count(i)
 				bk_state = 1
 				bk_t = sim
 			return m.mode == "title"
@@ -1896,12 +1902,17 @@ func _book() -> bool:
 			var k: String = bk.FOES[bk.sel[0]]
 			var full: bool = bk.tab == 0 and (k == "skull" or (k == "king" and dir != "") or A.has("bookfull"))
 			var q: float = 1.0 if dir != "" else .5 # 그림을 찍지 않을 때는 빨리
-			var stay: float = (15.5 if full else 3.2 * q) if bk.tab == 0 else 1.8 * q if bk.tab == 1 else (4.0 if dir != "" else 2.8) if bk.tab == 2 else 2.6 * q
-			var when: float = 2.4 if bk.tab == 0 else 1.5 if bk.tab == 1 else 2.1 if bk.tab == 2 else 1.15
+			var stay: float = (15.5 if full else 3.2 * q) if bk.tab == 0 else (1.8 if dir != "" else .5) if bk.tab == 1 else (4.0 if dir != "" else 2.6) if bk.tab == 2 else (2.6 if dir != "" else .9) if bk.tab == 3 else .5
+			var when: float = 2.4 if bk.tab == 0 else 1.5 if bk.tab == 1 else 2.1 if bk.tab == 2 else 1.15 if bk.tab == 3 else .3
 			if full and dir != "" and int((sim - bk_t) / .5) != int((sim - bk_t - 1.0 / 60) / .5):
 				_shot_go("book_0%s_%04.1f" % [k, sim - bk_t])
 			if not bk_shot and sim > bk_t + when:
 				bk_shot = true
+				if bk.tab == 0: # 약점 색을 바꿔 본다(TODO 267)
+					var w0: String = m.g.foes[0].weak
+					m.key("L", now())
+					if m.g.foes[0].weak == w0:
+						_expect(false, k + " L로 색이 바뀌지 않음")
 				if dir != "":
 					_shot_go("book_%d_%02d" % [bk.tab, bk.sel[bk.tab]])
 			if sim < bk_t + stay:

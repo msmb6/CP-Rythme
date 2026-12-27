@@ -5,7 +5,7 @@
 class_name BookMode
 extends RefCounted
 
-const TABS := ["적", "컷인", "필살기", "악구"]
+const TABS := ["적", "컷인", "필살기", "악구", "읽는 법"]
 const FOES := ["goblin", "eye", "skull", "shroom", "spear", "ronin", "king", "sorcerer"]
 ## 규칙(core.gd)에 있는 특징만 적는다
 const TRAIT := {
@@ -33,11 +33,26 @@ const CUTS := [
 	["p_sorcerer", "#c77dff", "달을 삼킨 자", "6스테이지 보스가 나올 때", {"boss": 1}],
 ]
 const CUT_NAME := ["눈매 하나", "눈매 둘", "눈매 셋", "눈매 넷", "바람", "얼음", "불", "번개", "필살기", "망국의 여왕", "달을 삼킨 자"]
+## 화면에 나오는 것이 무엇인지(TODO 261): [이름, 어디에 보이는지, 설명]. 규칙(core.gd)에 있는 사실만 적는다
+const READ := [
+	["체력", "왼쪽 위 첫째 막대", "적의 공격을 막지 못하면 줄어요. 스테이지를 깨면 최대 체력의 30%까지 되찾아요."],
+	["흥", "왼쪽 위 둘째 막대 (음표)", "박자에 맞게 칠수록 차고, 엇나가거나 맞으면 줄어요. 흥, 가락, 신명, 무아지경으로 오를 때마다 위력이 12%씩 세지고 반주가 하나씩 쌓여요."],
+	["필살", "왼쪽 위 셋째 막대 (달)", "치고, 쳐내고, 약점을 맞히면 차요. 가득 차면 L을 누르고 마음대로 치세요. 어떻게 쳤는지에 따라 필살기 열한 가지가 나와요."],
+	["판정", "악보 줄 왼쪽", "PERFECT 1.5배, GREAT 1.2배, GOOD 1배, 엇나감 0.4배로 베요. 엇나가도 악구는 이어지지만 잠깐 비틀거려요."],
+	["악구", "오른쪽 위 표", "정해진 키를 박자에 맞춰 끝까지 치면 마무리 기술이 나가요. W A S D로 시작하면 그 속성이에요. 모두 GREAT 이상이고 절반이 PERFECT면 1.3배."],
+	["약점", "적의 몸 색", "같은 속성의 악구로 마무리하면 피해가 1.6배예요. 보스는 네 마디마다 색이 바뀌어요."],
+	["쳐내기", "맨 아랫줄", "붉은 표시가 칸에 들어올 때 SPACE를 누르면 막으면서 되받아쳐요. 흥과 필살도 차요."],
+	["방패", "도깨비가면의 무사", "방패를 들고 있으면 한 번 칠 때의 피해가 4분의 1이에요. 강공 K나 악구 마무리로 깨요."],
+	["보스 자세", "보스 체력 아래 금빛 막대", "보스의 공격을 쳐내면 차요. 가득 차면 두 마디 남짓 무너져서 피해가 1.8배로 들어가요."],
+	["달의 시험", "강화를 고르는 화면", "W로 켜면 다음 스테이지 적의 체력이 1.3배가 되고 더 자주 공격해요. 대신 깨면 강화를 두 번 골라요."],
+	["밤의 깊이", "처음 화면 (끝까지 깨면 열림)", "한 칸 깊어질 때마다 적 체력이 15%, 맞는 피해가 10%씩 늘어요."],
+]
 const ELN := {"W": "바람", "A": "얼음", "S": "불", "D": "번개"}
 const ROWS := 11
 
 var tab := 0
-var sel := [0, 0, 0, 0]
+var sel := [0, 0, 0, 0, 0]
+var tint := "" # 적 칸에서 L로 바꿔 보는 약점 색(빈 글이면 기본)
 var bg := 0
 var at := -1.0      # 이 시각(vt)이 되면 고른 것을 튼다
 var plan: Array = [] # 적: [이름, 할 일, 몇 박]
@@ -51,7 +66,7 @@ func ults() -> Array:
 	return Core.ULT.keys()
 
 func count(i: int) -> int:
-	return [FOES.size(), CUTS.size(), Core.ULT.size(), Core.SONG_ORDER.size()][i]
+	return [FOES.size(), CUTS.size(), Core.ULT.size(), Core.SONG_ORDER.size(), READ.size()][i]
 
 func open(m) -> void:
 	m.reset_run()
@@ -95,14 +110,14 @@ func pick(m) -> void:
 	step_t = -INF
 	if tab == 0:
 		plan = foe_plan(m, FOES[sel[0]])
-	elif tab >= 2:
+	elif tab == 2 or tab == 3:
 		for k in ["goblin", "spear"]:
 			m.g.foes.append(foe(m, k, m.g.foes.size(), m.st() - 9))
 
 func foe(_m, k: String, i: int, born: float) -> Dictionary:
 	var d: Dictionary = Core.FOE[k]
 	ids += 1
-	return {"k": k, "id": ids, "hp": 1e6, "max": 1e6, "d": d, "born": born, "arrive": born + 1.0, "i": i, "weak": d.weak, "guard": d.has("guard"), "burn": 0, "hitT": -9.0}
+	return {"k": k, "id": ids, "hp": 1e6, "max": 1e6, "d": d, "born": born, "arrive": born + 1.0, "i": i, "weak": tint if tint != "" and tab == 0 else d.weak, "guard": d.has("guard"), "burn": 0, "hitT": -9.0}
 
 func foe_plan(m, k: String) -> Array:
 	var r := [["나타남", "in", 3.0], ["기다림", "idle", 3.0], ["공격", "atk", 4.0]]
@@ -129,6 +144,16 @@ func key(m, k: String) -> void:
 			sel[tab] = posmod(sel[tab] - 1, n)
 		"S", "ArrowDown":
 			sel[tab] = posmod(sel[tab] + 1, n)
+		"L": # 다른 약점 색: 보통 적은 4스테이지부터 네 색, 보스는 도는 색(TODO 267)
+			if tab != 0:
+				return
+			var cyc: String = Core.FOE[FOES[sel[0]]].get("cyc", "WASD")
+			tint = cyc[(cyc.find(tint if tint != "" else Core.FOE[FOES[sel[0]]].weak) + 1) % cyc.length()]
+			for f in m.g.foes:
+				f.weak = tint
+				f.sh = m.vt
+			m.snd.ui(2)
+			return
 		"K":
 			bg = (bg + 1) % Core.STAGES.size()
 			m.g.stage = bg
@@ -146,6 +171,7 @@ func key(m, k: String) -> void:
 			return
 		_:
 			return
+	tint = ""
 	m.snd.ui(0)
 	pick(m)
 
@@ -156,12 +182,14 @@ func click(m, x: float, y: float) -> void:
 			key(m, "Escape")
 		elif x < 60 + 58 * TABS.size():
 			tab = clampi(int((x - 60) / 58), 0, TABS.size() - 1)
+			tint = ""
 			m.snd.ui(0)
 			pick(m)
 	elif x > 366 and y > 30 and y < 30 + 8 + ROWS * 16:
 		var i := top() + int((y - 34) / 16)
 		if i < count(tab):
 			sel[tab] = i
+			tint = ""
 			m.snd.ui(0)
 			pick(m)
 	else:
@@ -192,7 +220,7 @@ func step(m, t: float) -> void:
 		shown += 1
 		if tab == 2:
 			play_ult(g, t, ults()[sel[2]])
-		else:
+		elif tab == 3:
 			play_song(g, t, Core.SONG_ORDER[sel[3]])
 	for s in g.strikes: # 칼이 지나가는 순간 끝난 것으로 해 두면 휘두른 뒤 동작만 보이고 맞지는 않는다
 		if s.done == null and t >= s.T:
@@ -281,6 +309,7 @@ func item(m, i: int) -> String:
 		0: return m.FOE_NAME[FOES[i]]
 		1: return CUT_NAME[i]
 		2: return Core.ULT[ults()[i]].name
+		4: return READ[i][0]
 	return Core.SONGS[Core.SONG_ORDER[i]].name
 
 func draw(m, _t: float) -> void:
@@ -295,6 +324,13 @@ func draw(m, _t: float) -> void:
 		if i == tab:
 			m.box(x - 20, 21, 40, 1.5, "#ffe27a")
 	m.text("배경  " + Core.STAGES[bg].name, 470, 16, "#b8b0c8", .85, "right")
+	if tab == 4: # 가운데: 읽는 법
+		m.box(24, 44, 330, 112, "rgba(6,4,14,.8)")
+		m.box(24, 44, 2, 112, "#ffe27a")
+		m.text(READ[sel[4]][0], 38, 66, "#ffe27a", 1.35)
+		var ls: Array = m.wrapw(READ[sel[4]][2], 28)
+		for i in range(ls.size()):
+			m.text(ls[i], 38, 88 + i * 16, "#f4ecd8", .95)
 	# 오른쪽: 고르기
 	var n := count(tab)
 	var a := top()
@@ -324,9 +360,11 @@ func draw(m, _t: float) -> void:
 				if Core.STAGES[i].waves.any(func(q): return q.has(k)):
 					on.append(str(i + 1))
 			m.text("약점", x0, 249, "#b8b0c8", .85)
-			var cyc: String = Core.FOE[k].get("cyc", Core.FOE[k].weak)
+			var cyc: String = Core.FOE[k].get("cyc", tint if tint != "" else Core.FOE[k].weak)
 			for i in range(cyc.length()):
 				m.keycap(cyc[i], x0 + 32 + i * 14, 245, .85)
+			if tint != "" and not Core.FOE[k].has("cyc"):
+				m.text("4스테이지부터는 네 색 가운데 하나로도 나와요", 12, 54, "#d9d2e6", .85)
 			m.text("나오는 곳 %s스테이지" % "·".join(on), x0 + 98, 249, "#b8b0c8", .85)
 			if step_i >= 0:
 				m.text(plan[step_i][0], 12, 40, "#ffe27a", .95)
@@ -345,4 +383,6 @@ func draw(m, _t: float) -> void:
 			for i in range(S.keys.length()): # 여덟 칸(한 마디) 안에서 치는 자리
 				m.keycap(S.keys[i], x0 + 7 + S.slots[i] * 15, 245, .85)
 			m.text("%d단" % S.tier, x0 + 124, 249, "#b8b0c8", .85)
-	m.text("A D 종류    W S 고르기    J %s    K 배경    ESC 처음 화면" % ("다음 동작" if tab == 0 else "다시 보기"), 240, 265, "#8b83a0", .8, "center")
+		4:
+			m.text("어디에: " + READ[sel[4]][1], x0, 234, "#d9d2e6", .9)
+	m.text("A D 종류    W S 고르기    %sK 배경    ESC 처음 화면" % ("J 다음 동작    L 약점 색    " if tab == 0 else "" if tab == 4 else "J 다시 보기    "), 240, 265, "#8b83a0", .8, "center")
