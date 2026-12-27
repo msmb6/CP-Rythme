@@ -451,10 +451,30 @@ func lane(t: float) -> void:
 		var k: float = (vt - judge.t) / .5
 		var m: Array = {"perfect": ["PERFECT", "#ffe27a"], "great": ["GREAT", "#9fe8ff"], "good": ["GOOD", "#b8f5b0"], "off": ["엇나감", "#9a94a8"], "late": ["놓침", "#9a94a8"], "wrong": ["악구 끊김", "#9a94a8"]}[judge.g]
 		X.alpha = 1 - k * k
-		text(m[0], LX, LY - 18 - ez(k * 2) * 5, m[1], 1.15 if judge.g == "perfect" else 1.0, "center")
+		var ji: int = ["perfect", "great", "good"].find(judge.g)
+		if ji < 0:
+			text(m[0], LX - 47, LY + 5 - ez(k * 2) * 2, m[1], 1.0, "center")
+		else: # 판정 글자 그림(sprites_auto/작은표시 나). 쿠노이치 발을 가리지 않게 악보 줄 왼쪽에. 점 하나(.75)씩 떠오른다
+			var jy := LY - 6 - roundf(ez(k * 2) * 2.25 / .75) * .75
+			X.image(I["judge"], 0, ji * 20, 92, 20, (LX - 81.75) * S, jy * S, 69 * S, 15 * S)
+			if text_log != null and X.alpha > .3:
+				text_log.append([m[0], Rect2((LX - 47 - [32, 24, 19][ji]) * S, jy * S, [64, 48, 38][ji] * S, 15 * S), 1.0])
 		if ["great", "good", "off"].has(judge.g):
-			text("빠름" if judge.dt < 0 else "느림", LX + 36, LY - 20, "#cfc8dc", .7, "left")
+			text("빠름" if judge.dt < 0 else "느림", LX - 102, LY + 4, "#cfc8dc", .7, "left")
 		X.alpha = 1
+
+## 숫자 그림(sprites_auto/작은표시). r: 0 작음, 1 보통, 2 큼. y 는 글자 아랫선. 테두리를 모두 깐 뒤 글자를 얹는다
+func digits(s: String, x: float, y: float, c, r: int, mid: bool, z := 1.0) -> void:
+	var dh: float = ([10, 15, 20][r] + 3) * .75 * z
+	var adv: float = [9, 11, 14][r] * .75 * z
+	var x0 := x - 2.25 * z - (adv * s.length() / 2 if mid else 0.0)
+	for q in [3, 0]:
+		for i in range(s.length()):
+			var d := s.unicode_at(i) - 48
+			if d >= 0 and d <= 9:
+				X.image(I["digits"], d * 24, (r + q) * 26, 24, 26, jr((x0 + i * adv) * S), jr((y - dh) * S), 18 * z * S, 19.5 * z * S, Gfx.C("#0b0a14") if q else Gfx.C(c))
+	if text_log != null and X.alpha > .3:
+		text_log.append([s, Rect2((x0 + 1.5 * z) * S, (y - dh + 1.5 * z) * S, (adv * s.length() + 3) * S, (dh - z) * S), z])
 
 func ux(x: float) -> float:
 	return (x - VX) * 1.5
@@ -488,7 +508,7 @@ func hud(t: float) -> void:
 	X.image(I["ic_hud"], 20, 0, 10, 10, .5 * S, 31.25 * S, 7.5 * S, 7.5 * S, Color(1.3, 1.3, 1.3) if p > .5 else Color.WHITE)
 	if g.combo > 4:
 		var pp := cl(1 - (vt - judge.t) * 6) if judge != null else 0.0
-		text(g.combo, 8, 62 + pp, "#fff", 1.4 + pp * .25)
+		digits(str(g.combo), 8, 62.0 if pp <= .5 else 60.0, "#fff", 2, false) # 칠 때마다 한 번 튀어 오른다
 		text("연속", 10 + str(g.combo).length() * 11, 62, "#cfc8dc", .8)
 	var bs = null
 	for f in g.foes:
@@ -531,7 +551,7 @@ func hud(t: float) -> void:
 		X.stroke(Gfx.rgba(255, 60, 80, 1 - q * .6), 2 * S)
 	for n in nums:
 		X.alpha = cl(2 - n.t * 3)
-		text(n.s, ux(n.x), uy(n.y) - ez(n.t * 2) * 14, n.c, 1.7 if n.wk else 1.2 if n.big else .8, "center")
+		digits(str(n.s), ux(n.x), uy(n.y) - ez(n.t * 2) * 14, n.c, 2 if n.wk else 1 if n.big else 0, true)
 		if n.wk:
 			text("약점", ux(n.x), uy(n.y) - ez(n.t * 2) * 14 - 15, n.c, .8, "center")
 		X.alpha = 1
@@ -712,9 +732,10 @@ func upgrade() -> void:
 	var nx: Dictionary = Core.STAGES[g.stage + 1]
 	var bsN: bool = Core.FOE[nx.waves[0][0]].has("boss")
 	if not bsN:
-		box(392, 243, 80, 19, "#3a1626" if g.dare else "#130f20")
-		frame(392, 243, 80, 19, "#ff5b6b" if g.dare else "#3c3350")
-		text("W 달의 시험", 432, 256, "#ff8fa3" if g.dare else "#9b93ad", .9, "center")
+		box(380, 243, 92, 19, "#3a1626" if g.dare else "#130f20")
+		frame(380, 243, 92, 19, "#ff5b6b" if g.dare else "#3c3350")
+		X.image(I["ic_dare"], 14 if g.dare else 0, 0, 14, 14, 385 * S, 247.25 * S, 10.5 * S, 10.5 * S)
+		text("W 달의 시험", 433, 256, "#ff8fa3" if g.dare else "#9b93ad", .9, "center")
 	if g.dare:
 		text("적이 더 강하고 자주 공격합니다. 깨면 강화 두 번", 240, 232, "#ff8fa3", .86, "center")
 	var ty: Array = []
