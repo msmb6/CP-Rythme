@@ -197,3 +197,4 @@
 | 156 | 225 | **그림**: 악구·필살기·스테이지·보스 이름, 화면 제목, 짧은 외침 67개를 붓글씨 도트로(악구 이름은 쿠노이치 머리 위) | `art/names.png`(새 파일), `scripts/ui.gd`, `scripts/main.gd`, `HANDOFF.md`, TODO.md | 0f09026 | `git revert 0f09026` |
 | 157 | 226 | **그림(연출)**: 칠 때 남는 잔상을 몸·궤적 한 색 얼룩에서 궤적 한 줄이 세 단계로 옅어지는 것으로, 완벽한 쳐내기의 흰 C 자를 가는 칼빛과 별로(시간·자리 그대로) | `art/fx_parry.png`(새 파일), `scripts/main.gd`, `HANDOFF.md`, TODO.md | 1701d54 | `git revert 1701d54` |
 | 158 | 227 | **그림**: 보스 발도·스테이지를 깬 순간에 비어 있던 화면 아래쪽에 스테이지마다 다른 어두운 땅(먹 화면은 그대로) | `art/ground.png`(새 파일), `scripts/main.gd`, `HANDOFF.md`, TODO.md | b85eee7 | `git revert b85eee7` |
+| 159 | 228 | **그림**: 엔딩 마지막 그림의 쿠노이치 옷차림을 게임 속과 같게(흰 사라시·붉은 띠·긴 장갑·칼 하나, 가) | `art/ed3.png`, `HANDOFF.md`, TODO.md | b41c1ca | `git revert b41c1ca` |
