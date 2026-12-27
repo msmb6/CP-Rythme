@@ -1512,9 +1512,13 @@ func actors(dt: float, t: float) -> void:
 		for h in range(2):
 			w.save()
 			w.alpha = cl(2.2 - k * 2.4)
-			w.translate(s.x + (-1 if h else 1) * k * 34 + k * 20, s.y + (k * k * 40 if h else -sin(minf(1, k * 1.6) * 2.6) * 16 + k * k * 70))
-			w.translate(s.cx, s.cy)
-			w.rotate((-1 if h else 1) * k * .7 * (.4 if s.boss else 1.0))
+			if h: # 아래쪽 반: 발을 땅에 둔 채(떠 있었으면 땅까지 떨어져) 뒤로 넘어간다(sprites_auto/반쪽)
+				w.translate(s.x - k * 14 + s.cx, minf(s.y + k * k * 70, GY - m.ay) + m.ay)
+				w.rotate(-k * .9 * (.4 if s.boss else 1.0))
+				w.translate(0, s.cy - m.ay)
+			else: # 위쪽 반: 튀어 올랐다가 땅에 떨어져 멈춘다
+				w.translate(s.x + k * 54 + s.cx, minf(s.y + s.cy - sin(minf(1, k * 1.6) * 2.6) * 16 + k * k * 70, GY - 9))
+				w.rotate(k * .7 * (.4 if s.boss else 1.0))
 			var y0: float = s.kk * 80
 			var poly := PackedVector2Array([Vector2(-120, -y0), Vector2(120, y0), Vector2(120, 200), Vector2(-120, 200)]) if h else PackedVector2Array([Vector2(-120, -y0), Vector2(120, y0), Vector2(120, -200), Vector2(-120, -200)])
 			# 시트 칸은 sw·sh(새 적 시트는 게임 픽셀의 2배 밀도). w·h로 읽으면 엉뚱한 부분이 두 배 크기로 나왔다

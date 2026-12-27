@@ -481,7 +481,8 @@ func lane(t: float) -> void:
 	while i < t / b + 7:
 		var x: float = xs.call(i * b)
 		var B := posmod(i, 4) == 0
-		box(x - .5, LY - (13 if B else 5), 1.4 if B else 1.0, 26 if B else 10, "rgba(255,235,190,.55)" if B else "rgba(255,235,190,.28)")
+		if x > LX - 10: # 판정 고리에서 사라진다. 왼쪽 판정 글자 위로 지나가지 않게(sprites_auto/반쪽)
+			box(x - .5, LY - (13 if B else 5), 1.4 if B else 1.0, 26 if B else 10, "rgba(255,235,190,.55)" if B else "rgba(255,235,190,.28)")
 		i += 1
 	# 아래 줄: 쳐내기 전용
 	var D := DY
@@ -493,7 +494,8 @@ func lane(t: float) -> void:
 	while i < t / b + 7:
 		var x: float = xs.call(i * b)
 		var B := posmod(i, 4) == 0
-		box(x - .5, D - (10 if B else 4), 1.4 if B else 1.0, 20 if B else 8, "rgba(255,150,160,.4)" if B else "rgba(255,150,160,.2)")
+		if x > LX - 14:
+			box(x - .5, D - (10 if B else 4), 1.4 if B else 1.0, 20 if B else 8, "rgba(255,150,160,.4)" if B else "rgba(255,150,160,.2)")
 		i += 1
 	text("쳐내기", 8, D + 4, "#ff9aa6", .86, "left", null)
 	text("SPACE", 44, D + 4, "#c96a78", .8, "left", null)
