@@ -54,7 +54,7 @@
 ##   dare         달의 시험 (DAREOK)               save1/save2  저장 유지 (두 번 실행)
 ##   full         F11 전체 화면                    resize    창 크기 4가지 터치 좌표
 ##   sync         효과음 박자 녹음 — tests/sync_analyze.py 로 분석(실제 오디오 장치 필요, syncafter=초: 곡이 돈 뒤에)
-##   voices       효과음 동시 재생 수·끊긴 소리    perf      프레임 준비 시간·그리기 항목
+##   voices       효과음 동시 재생 수·끊긴 소리·많이 되풀이된 소리    perf      프레임 준비 시간·그리기 항목
 ##   first        첫 25초 프레임 준비 최대          soak      긴 연주 중 메모리·예약 큐
 ##   startup      시작 시간                        boottime  곡·효과음 불러오기 시간
 ##   mem          텍스처 메모리                    fontchk   대체 글꼴    winchk  최소 창 크기
@@ -405,6 +405,10 @@ var ci_t := 0.0
 var ci_ticks: Array = []
 var ci_st := 0.0
 var ci_off := []
+var ci_pre := -1
+func _judged() -> int:
+	return m.g.st.perfect + m.g.st.great + m.g.st.good + m.g.st.off
+
 func _countin() -> bool: # 참이면 이 프레임은 봇이 치지 않는다
 	if dir != "" and m.mode == "play" and m.now_ms - m.open_ms < 610 and int(sim * 60) % 4 == 0:
 		_shot_go("start_%04d" % int(m.now_ms - m.open_ms))
@@ -438,6 +442,13 @@ func _countin() -> bool: # 참이면 이 프레임은 봇이 치지 않는다
 				ci_state = 3
 				ci_t = sim
 				return true
+			if ci_state == 4 and ci_pre < 0 and m.count_to > 0 and m.count_to - m.now_ms < 60: # 이어지기 바로 앞에 친 키(TODO 304)
+				ci_pre = _judged()
+				m.key("J", now())
+				_expect(_judged() == ci_pre, "세는 중에는 아직 판정하지 않음")
+			elif ci_pre >= 0 and m.count_to == 0.0:
+				_expect(_judged() == ci_pre + 1, "이어지기 바로 앞(60ms 안)에 친 키가 이어진 뒤 판정됨")
+				ci_pre = -2
 			if m.count_to > 0:
 				_expect(absf(m.st() - ci_st) < .02, "세는 동안 곡이 멈춰 있음 (%.3f)" % (m.st() - ci_st)) if m.count_n == 1 and ci_ticks[-1] == m.now_ms else null
 				return true
@@ -641,6 +652,17 @@ func _process(delta: float) -> void:
 			if p.playing:
 				n += 1
 		poly_max = maxi(poly_max, n)
+		if m.snd.slog == null:
+			m.snd.slog = []
+		for e in m.snd.slog: # 같은 소리가 얼마나 되풀이되는지(TODO 304)
+			var nm: String = e.get_slice(" ", 0)
+			var v: Array = vo.get(nm, [0, 0, -9.0])
+			v[0] += 1
+			if sim - v[2] < .7:
+				v[1] += 1
+			v[2] = sim
+			vo[nm] = v
+		m.snd.slog.clear()
 	if mk_on:
 		_monkey(delta)
 	if quit_at > 0 and sim > quit_at:
@@ -655,6 +677,7 @@ func _process(delta: float) -> void:
 		print("LOG t=%.2f mode=%s stage=%d hp=%.0f foes=%d" % [m.st(), m.mode, m.g.stage, m.g.hp, m.g.alive().size()])
 
 var poly_max := 0
+var vo := {} # 소리 이름 → [몇 번, 0.7초 안에 되풀이된 번, 마지막 때]
 var hint_last := "?" # hintlog: 지금 화면 위 안내 글
 var hint_sec := {} # hintlog: 안내 글마다 보인 시간(초)
 var hint_parry_strikes := 0 # hintlog: 쳐내기 안내가 떠 있는 동안 다가온 공격 수
@@ -682,6 +705,9 @@ func _finish() -> void:
 		report.append("HINTSUM %s | 쳐내기 안내 중 다가온 공격 %d | songs=%d parry=%d hurt=%d stage=%d parried저장=%s" % [" ".join(parts), hint_parry_strikes, m.g.st.songs, m.g.st.parry, m.g.st.hurt, m.g.stage, str(m.sget("parried", false))])
 	if A.has("voices"):
 		report.append("효과음 동시 최대 %d / %d, 끊긴 소리 %d" % [poly_max, m.snd.pool.size(), m.snd.steals])
+		var ks := vo.keys()
+		ks.sort_custom(func(a, b): return vo[a][0] > vo[b][0])
+		report.append("되풀이(%.0f초): %s" % [sim, " · ".join(ks.slice(0, 24).map(func(k): return "%s %d번(잇달아 %d)" % [k, vo[k][0], vo[k][1]]))])
 	for k in pf:
 		var r: Dictionary = pf[k]
 		report.append("perf %-6s 프레임 %4d  준비 평균 %.2fms 최대 %.2fms  그리기 호출 평균 %.0f 최대 %.0f  캔버스 항목 평균 %.1f 최대 %d  프레임 간격 최대 %.1fms" % [k, r.n, r.pt / r.n, r.ptmax, r.dc / r.n, r.dcmax, r.it / r.n, r.itmax, r.get("gapmax", 0.0)])
@@ -772,6 +798,9 @@ func _shot(nm: String) -> void:
 	img.save_png("%s/%s.png" % [dir, nm])
 
 var sync_on := false
+var sync_key := 0
+var sync_pre := 0
+var sync_pt := 0.0
 var web_sync := OS.has_feature("web")
 var sync_list: Array = []
 var rec_m: AudioEffectRecord
@@ -783,6 +812,20 @@ func _sync() -> void:
 	var snd = m.snd
 	var bar: float = 4 * 60.0 / 112.0
 	if not sync_on:
+		# syncpause: 재기 전에 쉼표를 세 번 걸었다 푼다. synctape: 재기 전에 곡이 한 번 늘어진다(TODO 304)
+		if A.has("syncpause") and sync_pre < 6:
+			if snd.now_song() > .5 and sim > sync_pt:
+				sync_pre += 1
+				sync_pt = sim + .5 + randf() * .3
+				snd.pause(sync_pre % 2 == 1)
+			return
+		if A.has("synctape") and sync_pre < 2:
+			if snd.now_song() > .5 and sim > sync_pt:
+				sync_pre += 1
+				sync_pt = sim + 2.5
+				if sync_pre == 1:
+					snd.tape()
+			return
 		# syncafter=초: 곡이 그만큼 돈 뒤에 녹음을 시작한다(곡이 여러 번 돈 뒤에도 박자가 맞는지)
 		for a in A:
 			if a.begins_with("syncafter=") and snd.now_song() < float(a.substr(10)):
@@ -813,6 +856,10 @@ func _sync() -> void:
 		f.close()
 		return
 	var ns: float = snd.now_song()
+	snd.web_raw = A.has("rawkey")
+	if web_sync and m.last_key == "V" and m.last_ts != sync_key: # 브라우저가 보낸 키(tests/web_sync.js)를 언제 누른 것으로 아는지
+		sync_key = m.last_ts
+		print("SYNCKEY %.3f" % (float(JavaScriptBridge.eval("performance.now()")) - (Time.get_ticks_usec() - m.last_ts) / 1000.0))
 	if web_sync and Engine.get_process_frames() % 5 == 0: # 브라우저의 소리 시계와 게임이 아는 곡 시각을 나란히
 		print("SYNCCLK %s %.5f %.5f %.5f" % [str(JavaScriptBridge.eval("window.__ctx ? window.__ctx.currentTime : 0")), snd.now_song(), snd.mix_pos(), snd.time()])
 	for e in sync_list:

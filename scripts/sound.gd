@@ -72,6 +72,7 @@ var web_t0 := 0.0 # 곡이 시작된 브라우저 소리 시계(초)
 var web_hold := 0.0 # 쉼표를 건 곡 시각
 var web_lat := .04 # 귀에 늦게 들리는 시간. 1초마다 다시 읽는다
 var web_lat_n := 0
+var web_raw := false # 시험용: 예전처럼 키가 전해진 때를 누른 때로
 var web_op := 0.0 # 오프닝·엔딩이 시작된 소리 시계
 var web_q: Array = [] # 미리 풀어 둘 음원
 var web_idle := false # 연주 중이 아닐 때만 조금씩 푼다(main이 알려 줌)
@@ -168,6 +169,14 @@ func prep(nm: String) -> void:
 		return
 	for i in range(3, -1, -1):
 		web_q.push_front(stems[nm][i])
+
+## 웹판: 키를 누른 바로 그때. 화면을 그리느라 바쁘면 게임에는 늦게 전해진다(TODO 304)
+func key_ts(pk: int, ts: int) -> int:
+	if web == null or web_raw:
+		return ts
+	var c := "Space" if pk == KEY_SPACE else "Key" + char(pk) if pk >= KEY_A and pk <= KEY_Z else ""
+	var age: float = float(web.cpAge(c)) if c != "" else -1.0
+	return ts - int(age * 1000) if age >= 0 and age < 200 else ts
 
 func _web_song() -> float:
 	return web_hold if paused else float(web.cpNow()) - web_t0

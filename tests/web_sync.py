@@ -29,6 +29,10 @@ for j, nm in ((1, 'now_song(소리 낼 때 기준)'), (2, 'mix_pos(효과음 시
     print('%-22s − 실제: 가운데 %+.1f ms, 흔들림(표준편차) %.1f, 범위 %+.1f ~ %+.1f' % (nm, M[-1], e.std(), e.min(), e.max()))
 lat = (I['base'] + I['outl']) * 1000 + 6
 at_err = max(abs(e) for e, x in zip(E, P) if x['kind'] == 'at') # 미리 예약한 소리. 'near'는 느린 컴퓨터에서 프레임이 박을 지나쳐 부르면 늦을 수 있다
-ok = len(E) >= 9 and at_err < 5 and abs(M[1]) < 5 and abs(M[2] + lat) < 8
-print('WEBSYNC 예약한 소리 최대 %.1f ms, 곡 시계 %+.1f ms, 판정 시계 %+.1f ms(들리는 때는 %+.1f) %s' % (at_err, M[1], M[2], -lat, 'WEBSYNCOK' if ok else 'WEBSYNCBAD'))
+K = [] # 키(TODO 304): 게임이 그 키를 눌렀다고 아는 때 − 정말 누른 때(브라우저 시계, ms)
+for v in I.get('keys', []):
+    d0 = np.array(I['down']); K.append(v - d0[np.argmin(np.abs(d0 - v))])
+if K: print('누른 키 %d번: 게임이 아는 때 − 정말 누른 때 평균 %+.1f ms, 흔들림(표준편차) %.1f, 범위 %+.1f ~ %+.1f' % (len(K), np.mean(K), np.std(K), min(K), max(K)))
+ok = len(E) >= 9 and at_err < 5 and abs(M[1]) < 5 and abs(M[2] + lat) < 8 and len(K) > 20 and abs(np.mean(K)) < 3
+print('WEBSYNC 예약한 소리 최대 %.1f ms, 곡 시계 %+.1f ms, 판정 시계 %+.1f ms(들리는 때는 %+.1f), 누른 키 %+.1f ms %s' % (at_err, M[1], M[2], -lat, np.mean(K) if K else 999, 'WEBSYNCOK' if ok else 'WEBSYNCBAD'))
 sys.exit(0 if ok else 1)

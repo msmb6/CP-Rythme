@@ -828,9 +828,12 @@ func tip(s: String, on: bool) -> void:
 	tipC = "#9dffb0" if on else "#d9d2e6"
 
 var last_key := "" # 시험용: 마지막으로 들어온 키
+var last_ts := 0 # 시험용: 그 키를 누른 때
+var count_keys: Array = [] # 박을 세는 동안, 이어지기 바로 앞에 친 키 [키, 친 때]
 
 func key(k: String, ts: int) -> void:
 	last_key = k
+	last_ts = ts
 	if dbg.key(self, k): # 디버그 모드(` 키) — 켤 수 있을 때만 키를 가져간다
 		return
 	if k == "F11": # 전체 화면 (어느 화면에서나)
@@ -922,7 +925,9 @@ func key(k: String, ts: int) -> void:
 			pause(false, true)
 			to_title()
 		return
-	if count_to > 0: # 쉼표에서 돌아와 박을 세는 동안(ESC로 다시 쉴 수만 있다)
+	if count_to > 0: # 쉼표에서 돌아와 박을 세는 동안(ESC로 다시 쉴 수만 있다). 이어지기 바로 앞에 친 키는 이어진 뒤에, 친 때 그대로 판정한다(TODO 304)
+		if mode == "play" and count_to - now_ms < 150 and k.length() == 1 and " WASDJKL".contains(k):
+			count_keys.append([k, ts])
 		return
 	if (mode == "play" or mode == "cleared") and (qte.get("go", false) or not fin.is_empty()):
 		if qte.get("go", false) and k.length() == 1 and "WASDJK".contains(k):
@@ -998,6 +1003,7 @@ func count_in() -> void:
 	count_ms = now_ms + 150
 	count_to = count_ms + (3 * b - (ceil(st() / b) * b - st())) * 1000
 	count_n = 0
+	count_keys = []
 
 ## 세는 중이면 참. 다 세면 소리를 이어 튼다
 func count_step() -> bool:
@@ -1007,6 +1013,9 @@ func count_step() -> bool:
 		count_to = 0.0
 		if mode != "book":
 			snd.pause(false)
+			for x in count_keys:
+				key(x[0], x[1])
+			count_keys = []
 		return false
 	var n := int((now_ms - count_ms) / (bt() * 1000)) + 1 if now_ms >= count_ms else 0
 	if n > count_n and n <= 3:
@@ -1145,6 +1154,7 @@ func _input(ev: InputEvent) -> void:
 			return
 		if ev.ctrl_pressed or ev.meta_pressed or ev.alt_pressed:
 			return
+		ts = snd.key_ts(ev.physical_keycode, ts)
 		var k := _keyname(ev)
 		get_viewport().set_input_as_handled()
 		boot()

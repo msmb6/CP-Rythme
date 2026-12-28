@@ -4,7 +4,7 @@
 const { chromium } = require(process.env.PW || 'playwright'); const fs = require('fs');
 (async () => {
   const [url, out] = [process.argv[2], process.argv[3]]; fs.mkdirSync(out, { recursive: true });
-  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', ...(process.env.POLICY ? [] : ['--autoplay-policy=no-user-gesture-required'])] }); // POLICY=1: 진짜 브라우저처럼 첫 키를 눌러야 소리가 켜진다
   const p = await b.newPage({ viewport: { width: 640, height: 360 } });
   if (process.env.SR) await p.addInitScript(r => { const A = window.AudioContext; window.AudioContext = class extends A { constructor(o) { super({ ...o, sampleRate: r }); } }; }, +process.env.SR); // 소리 장치의 표본 수를 바꿔 본다
   await p.addInitScript(() => {
@@ -20,12 +20,14 @@ const { chromium } = require(process.env.PW || 'playwright'); const fs = require
       return C.apply(this, arguments);
     };
   });
-  let done = false; const clk = [];
-  p.on('console', m => { const t = m.text(); if (t.startsWith('SYNCPLAN ')) fs.writeFileSync(out + '/plan.json', t.slice(9)); else if (t.startsWith('SYNCCLK ')) clk.push(t.slice(8).split(' ').map(Number)); else if (/SYNCEND/.test(t)) done = true; else if (/ERROR/.test(t)) console.log(t); });
+  let done = false; const clk = [], keys = [];
+  p.on('console', m => { const t = m.text(); if (t.startsWith('SYNCKEY ')) keys.push(+t.slice(8)); else if (t.startsWith('SYNCPLAN ')) fs.writeFileSync(out + '/plan.json', t.slice(9)); else if (t.startsWith('SYNCCLK ')) clk.push(t.slice(8).split(' ').map(Number)); else if (/SYNCEND/.test(t)) done = true; else if (/ERROR/.test(t)) console.log(t); });
   await p.goto(url); const t0 = Date.now();
-  while (!done && Date.now() - t0 < 180000) await p.waitForTimeout(500);
+  await p.evaluate(() => { window.__k = []; addEventListener('keydown', e => window.__k.push(e.timeStamp), true); }); // 브라우저가 적어 둔, 정말 누른 때
+  await p.waitForTimeout(9000); await p.evaluate(() => document.getElementById('canvas').focus());
+  while (!done && Date.now() - t0 < 180000) { await p.waitForTimeout(350 + Math.random() * 170); if (!done) await p.keyboard.press('v'); } // 아무 때나 키를 하나(처음 화면의 V: 흔들림 켜고 끄기)
   const n = await p.evaluate(() => window.__a.length), I = await p.evaluate(() => ({ rate: window.__rate, t: window.__t, base: window.__ctx.baseLatency, outl: window.__ctx.outputLatency }));
   const L = []; for (let k = 0; k < n; k += 40) { const s = await p.evaluate(([a, z]) => { const c = window.__a.slice(a, z), f = new Float32Array(c.length * 16384); c.forEach((x, i) => f.set(x, i * 16384)); const u = new Uint8Array(f.buffer); let q = ''; for (let j = 0; j < u.length; j += 32768) q += String.fromCharCode.apply(null, u.subarray(j, j + 32768)); return btoa(q); }, [k, Math.min(n, k + 40)]); L.push(Buffer.from(s, 'base64')); }
-  fs.writeFileSync(out + '/two.f32', Buffer.concat(L)); fs.writeFileSync(out + '/clk.json', JSON.stringify({ ...I, clk }));
+  fs.writeFileSync(out + '/two.f32', Buffer.concat(L)); fs.writeFileSync(out + '/clk.json', JSON.stringify({ ...I, clk, keys, down: await p.evaluate(() => window.__k) }));
   console.log('녹음', (n * 8192 / I.rate).toFixed(1), '초', done ? '끝까지' : '시간 넘음', JSON.stringify({ ...I, t: I.t.length }), '시계 줄', clk.length); await b.close();
 })();
