@@ -772,6 +772,7 @@ func _shot(nm: String) -> void:
 	img.save_png("%s/%s.png" % [dir, nm])
 
 var sync_on := false
+var web_sync := OS.has_feature("web")
 var sync_list: Array = []
 var rec_m: AudioEffectRecord
 var rec_s: AudioEffectRecord
@@ -792,22 +793,28 @@ func _sync() -> void:
 		snd.lp_t = 20000
 		snd.lp = 20000
 		snd.level(0)
-		rec_m = AudioEffectRecord.new()
-		rec_s = AudioEffectRecord.new()
-		AudioServer.add_bus_effect(1, rec_m)
-		AudioServer.add_bus_effect(2, rec_s)
-		rec_m.set_recording_active(true)
-		rec_s.set_recording_active(true)
+		if not web_sync: # 웹판에서는 버스 녹음이 되지 않아 브라우저 쪽에서 녹음한다(tests/web_sync.js)
+			rec_m = AudioEffectRecord.new()
+			rec_s = AudioEffectRecord.new()
+			AudioServer.add_bus_effect(1, rec_m)
+			AudioServer.add_bus_effect(2, rec_s)
+			rec_m.set_recording_active(true)
+			rec_s.set_recording_active(true)
 		var k0 := int(ceil((snd.now_song() + 1.0) / bar))
 		for i in range(10):
 			var early := randf() * .06
 			sync_list.append({"at": (k0 + i) * bar, "kind": "near" if i % 2 == 0 else "at", "early": early, "done": false})
 		sync_end = (k0 + 10) * bar + 1.0
+		if web_sync:
+			print("SYNCPLAN " + JSON.stringify({"bar": bar, "list": sync_list}))
+			return
 		var f := FileAccess.open(dir + "/sync_plan.json", FileAccess.WRITE)
 		f.store_string(JSON.stringify({"bar": bar, "list": sync_list}))
 		f.close()
 		return
 	var ns: float = snd.now_song()
+	if web_sync and Engine.get_process_frames() % 5 == 0: # 브라우저의 소리 시계와 게임이 아는 곡 시각을 나란히
+		print("SYNCCLK %s %.5f %.5f %.5f" % [str(JavaScriptBridge.eval("window.__ctx ? window.__ctx.currentTime : 0")), snd.now_song(), snd.mix_pos(), snd.time()])
 	for e in sync_list:
 		if e.done:
 			continue
@@ -818,6 +825,10 @@ func _sync() -> void:
 			e.done = true
 			snd.finish(e.at, 1, false)
 	if ns > sync_end:
+		if web_sync:
+			report.append("SYNCEND")
+			_finish()
+			return
 		rec_m.set_recording_active(false)
 		rec_s.set_recording_active(false)
 		rec_m.get_recording().save_to_wav(dir + "/sync_music.wav")

@@ -1,6 +1,6 @@
 #!/bin/sh
 # 웹판 봇 시험: 시험 봇(tests/testbot.gd)을 넣은 웹 내보내기를 Chrome(WebGL2)에서 돌려 보스 발도를 확인한다
-# 사용: sh tests/web_bot.sh <godot>                 → 여왕 발도 성공 판·실패 판, 주소 ?debug 있을 때·없을 때 디버그 모드, 실제로 나가는 소리 (WEBBOTOK / WEBBOTBAD)
+# 사용: sh tests/web_bot.sh <godot>                 → 여왕 발도 성공 판·실패 판, 주소 ?debug 있을 때·없을 때 디버그 모드, 실제로 나가는 소리와 박자 (WEBBOTOK / WEBBOTBAD)
 #       sh tests/web_bot.sh <godot> perf fallcheck glass stage=2   → 그 옵션으로 한 판(성능 보기 등)
 # 필요: node, playwright(PW=모듈 경로), Chrome(CHROME=실행 파일), Godot 웹 내보내기 템플릿
 G=${1:-godot}; shift
@@ -53,6 +53,12 @@ else
   mkdir -p "$T/srv/audio"; cp -r "$T/web/." "$T/srv/audio/"
   node "$P/tests/web_audio.js" "http://127.0.0.1:$PORT/audio/index.html" > "$T/audio.log" 2>&1; cat "$T/audio.log"
   grep -q "WEBAUDIOOK" "$T/audio.log" || fail=1
+  # 친 소리가 곡의 박에 떨어지는지, 게임이 아는 곡 시각이 실제와 맞는지(TODO 303). ffmpeg와 NumPy가 있을 때만
+  if command -v ffmpeg > /dev/null 2>&1 && "$PY" -c "import numpy" > /dev/null 2>&1; then
+    mkdir -p "$T/srv/sync"; cp -r "$T/web/." "$T/srv/sync/"; sed -i 's/"args":\[\]/"args":["--","bot","sync"]/' "$T/srv/sync/index.html"
+    node "$P/tests/web_sync.js" "http://127.0.0.1:$PORT/sync/index.html" "$T/sync" > "$T/sync.log" 2>&1; "$PY" "$P/tests/web_sync.py" "$T/sync" "$P" >> "$T/sync.log" 2>&1; grep WEBSYNC "$T/sync.log" || tail -3 "$T/sync.log"
+    grep -q "WEBSYNCOK" "$T/sync.log" || fail=1
+  fi
 fi
 kill $SRV 2>/dev/null
 echo "웹 봇 시험 $([ $fail = 0 ] && echo WEBBOTOK || echo WEBBOTBAD) (기록: $T)"

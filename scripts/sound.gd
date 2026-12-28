@@ -64,8 +64,18 @@ var b_music := 0
 var b_sfx := 0
 var b_op := 0
 var lpf: AudioEffectLowPassFilter
-var web = null # 웹판의 window
+# 웹판(TODO 297·303): Godot는 웹에서 소리를 브라우저에 맡긴다(Sample). 그래서 버스 효과가 듣지 않고, 처음 트는 음원은 그 자리에서 푸느라
+# 네 층이 어긋나 시작하고, 알려 주는 재생 위치도 실제보다 0.2~0.7초 늦었다. 필터·시작 시각·시계를 브라우저 것으로 쓴다(export_presets.cfg 의 cpLp·cpAt·cpNow)
+var web = null # 웹판의 window. 다른 판에서는 null
 var web_lp := 0.0
+var web_t0 := 0.0 # 곡이 시작된 브라우저 소리 시계(초)
+var web_hold := 0.0 # 쉼표를 건 곡 시각
+var web_lat := .04 # 귀에 늦게 들리는 시간. 1초마다 다시 읽는다
+var web_lat_n := 0
+var web_op := 0.0 # 오프닝·엔딩이 시작된 소리 시계
+var web_q: Array = [] # 미리 풀어 둘 음원
+var web_idle := false # 연주 중이 아닐 때만 조금씩 푼다(main이 알려 줌)
+var web_wait := 0
 # 사용자 음량(처음 화면·쉼표의 M·F, 0~1). 곡 버스는 몰입도 연출(mus)에 곱하고, 효과음 버스는 기본 2.5배에 곱한다. 오프닝·엔딩 곡(Op)은 곡 음량을 따른다
 var user_mus := 1.0
 var user_sfx := 1.0
@@ -147,6 +157,21 @@ func _buses() -> void:
 		if web != null and JavaScriptBridge.eval("typeof window.cpLp") != "function":
 			web = null
 
+## 웹판: 음원을 브라우저가 바로 틀 수 있게 풀어 둔다(처음 틀 때 풀면 그만큼 늦게 시작한다)
+func _unpack(st: AudioStream) -> void:
+	if st != null and not AudioServer.is_stream_registered_as_sample(st):
+		AudioServer.register_stream_as_sample(st)
+
+## 웹판: 곧 쓸 곡을 쉬는 화면에서 미리 풀어 둔다
+func prep(nm: String) -> void:
+	if web == null or not stems.has(nm):
+		return
+	for i in range(3, -1, -1):
+		web_q.push_front(stems[nm][i])
+
+func _web_song() -> float:
+	return web_hold if paused else float(web.cpNow()) - web_t0
+
 ## 곡 층 읽기 (원본의 합성 대신). progress(0~1)를 알려준다
 var init_ms := 0.0
 
@@ -170,6 +195,14 @@ func init(progress: Callable) -> void:
 			names_s[f.get_basename()] = true
 	for nm in names_s:
 		sfx_stream(nm)
+	if web != null:
+		for st in stems.road:
+			_unpack(st)
+		_unpack(load("res://audio/music/opening.ogg"))
+		for nm in names_s:
+			if not nm.begins_with("ult"): # 필살기 것(160개)은 처음 쓸 때 푼다
+				web_q.append(cache[nm])
+		web_q.append(load("res://audio/music/ending.ogg"))
 	ready_ok = true
 	init_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
@@ -182,6 +215,8 @@ func sfx_stream(nm: String) -> AudioStream:
 func lat() -> float:
 	if fixed:
 		return 0.0
+	if web != null: # 엔진 값에는 웹에서 거치지 않는 섞기 버퍼(46ms쯤)가 들어 있어 판정이 그만큼 어긋났다
+		return web_lat
 	return minf(.25, AudioServer.get_output_latency())
 
 func _wall_song() -> float:
@@ -194,6 +229,8 @@ func _raw_song() -> float:
 		return 0.0
 	if wall:
 		return _wall_song()
+	if web != null:
+		return _web_song()
 	var p := players[0].get_playback_position()
 	play_frames += 1
 	if play_frames < 15 and p > 1.0:
@@ -220,6 +257,8 @@ func mix_pos() -> float:
 		return est
 	if wall:
 		return _wall_song()
+	if web != null:
+		return _web_song()
 	var p := players[0].get_playback_position()
 	if play_frames < 15 and p > 1.0:
 		p = 0.0
@@ -238,6 +277,18 @@ func _process(delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var dt := (now - frame_us) / 1e6 if frame_us > 0 else delta
 	frame_us = now
+	if web != null:
+		web_lat_n -= 1
+		if web_lat_n <= 0:
+			web_lat_n = 60
+			web_lat = clampf(float(web.cpLat()), 0.0, .25) + .006 # 브라우저의 압축기가 6ms 미리 본다
+	if web_idle and web_q.size():
+		web_wait -= 1
+		if web_wait <= 0:
+			var st: AudioStream = web_q.pop_front()
+			var had := AudioServer.is_stream_registered_as_sample(st)
+			_unpack(st)
+			web_wait = 0 if had else 1 if st.get_length() < 5 else 12 # 곡 한 층은 한 프레임을 다 쓴다
 	if fixed:
 		op_frames += 1
 		if cur != null and not paused:
@@ -264,6 +315,7 @@ func _process(delta: float) -> void:
 		bend += delta
 		var k := minf(1.0, bend / BEND_T)
 		_pitch(1.0 - .72 * k * k)
+		web_t0 += delta * .72 * k * k # 늘어지는 만큼 곡 시각도 늦게 간다
 		mus = .78 * (1.0 - k * k * k)
 		if k >= 1: # 다 멎은 뒤 먹먹한 반주가 천천히 돌아온다
 			bend = -1.0
@@ -326,7 +378,14 @@ func _fire_at(nm: String, target, vol := 1.0) -> void:
 	p.stream = st
 	p.volume_db = linear_to_db(maxf(1e-5, vol))
 	var d: float = 0.0 if target == null else float(target) - mix_pos()
-	p.play(LEAD - clampf(d + SFX_OFFSET, 0.0, LEAD))
+	if web != null: # 앞의 무음을 건너뛰고, 울릴 시각을 그대로 브라우저에 맡긴다(늦었으면 바로)
+		var pre := clampf(d, 0.0, .01)
+		if pre > 0:
+			web.cpWhen(web_t0 + float(target) - pre)
+		p.play(LEAD - pre)
+		web.cpWhen(0)
+	else:
+		p.play(LEAD - clampf(d + SFX_OFFSET, 0.0, LEAD))
 	AudioServer.unlock()
 
 ## song 시각(곡 시간)에 울린다. 이미 지났으면 바로
@@ -355,6 +414,9 @@ func play(nm: String) -> void:
 		mus = .78
 	set_mus(.78, .08) # 필살기나 발도 도중(곡이 작아져 있는 때) 처음 화면으로 나와도 다음 곡은 제 크기로
 	_pitch(1.0)
+	if web != null:
+		for st in stems[nm]:
+			_unpack(st)
 	AudioServer.lock()
 	for i in range(4):
 		var p := players[i]
@@ -363,8 +425,12 @@ func play(nm: String) -> void:
 		gains[i] = 1.0 if i == 0 else 0.0
 		gain_t[i] = gains[i]
 		p.volume_db = linear_to_db(maxf(1e-5, gains[i] * ducks[i]))
+	if web != null: # 네 층을 0.06초 뒤 같은 순간에 켠다. 그 순간이 곡의 0초
+		web_t0 = float(web.cpAt(.06))
 	for p in players:
 		p.play()
+	if web != null:
+		web.cpAt(0)
 	AudioServer.unlock()
 	cur = {"name": nm, "len": stems[nm][0].get_length(), "lv": -1}
 	loops = 0
@@ -434,8 +500,12 @@ func set_mus(v: float, tau: float) -> void:
 func pause(p: bool) -> void:
 	if p and not paused:
 		wall_pause_at = Time.get_ticks_usec()
+		if web != null:
+			web_hold = _web_song()
 	elif paused and not p:
 		wall_pause_us += Time.get_ticks_usec() - wall_pause_at
+		if web != null:
+			web_t0 = float(web.cpNow()) - web_hold
 	paused = p
 	for q in players:
 		q.stream_paused = p
@@ -580,7 +650,12 @@ func one(nm: String) -> void:
 	op_player.stream = load("res://audio/music/%s.ogg" % nm)
 	op_gain = OP_GAIN_DB if nm == "opening" else 0.0
 	op_player.volume_db = op_gain
+	if web != null:
+		_unpack(op_player.stream)
+		web_op = float(web.cpAt(.03))
 	op_player.play()
+	if web != null:
+		web.cpAt(0)
 
 func one_stop() -> void:
 	op_on = false
@@ -594,4 +669,6 @@ func one_time() -> float:
 		return op_frames / 60.0 if op_on else 999.0
 	if not op_player.playing:
 		return 999.0
+	if web != null:
+		return float(web.cpNow()) - web_op - lat()
 	return op_player.get_playback_position() + AudioServer.get_time_since_last_mix() - lat()

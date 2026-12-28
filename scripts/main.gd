@@ -1936,6 +1936,7 @@ func _frame(delta: float) -> void:
 		delta = 1.0 / 60.0
 	cursor_step()
 	now_ms += delta * 1000
+	snd.web_idle = snd.web != null and mode != "play" and mode != "cleared" and mode != "open" and mode != "load"
 	var dt := minf(.05, delta)
 	var hold := paused or count_step() # 쉼표이거나 돌아오며 박을 세는 중
 	if hold:
@@ -2021,6 +2022,7 @@ func _frame(delta: float) -> void:
 			sel = 1
 			upAt = vt
 			deal()
+			snd.prep(Core.STAGES[g.stage + 1].music)
 	if mode == "up" and pickT >= 0 and vt > pickT + bt() * .5:
 		choose_now(sel)
 	if mode == "win" or mode == "dead":
