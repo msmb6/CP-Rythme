@@ -119,6 +119,13 @@ var my_r := 1.0            # 바로 앞 프레임의 내 체력 비율
 var hurt_ms := -1e9        # 맞은 진짜 시각
 var combo_ms := -1e9       # 연속 고비를 넘은 진짜 시각(손맛 combo)
 var pickT := -1.0          # 강화 카드를 고른 때(손맛 pick)
+var ult_ms := -1e9         # 필살기가 막 찬 진짜 시각(손맛 ready)
+var ult_was := 0.0
+var last_n := 0            # 시험용: 마지막 음의 테를 그린 횟수
+var open_ms := -1e9        # 처음 화면을 벤 진짜 시각(손맛 start)
+var count_to := 0.0        # 쉼표에서 돌아올 때: 이 진짜 시각에 이어 간다(0이면 세지 않는 중. 손맛 count)
+var count_ms := 0.0        # 첫 박을 센 시각
+var count_n := 0           # 지금까지 센 박
 var learned: Array = []
 var cal := 0.0
 var picks := 1
@@ -566,8 +573,9 @@ func lane(t: float, dy := 0.0, only := false) -> void: # dy·only: 도감에서 
 			var q: float = t0 + s.slots[j] * e8
 			var kk := "%.3f%s" % [q, s.keys[j]]
 			if not put.has(kk):
-				put[kk] = {"q": q, "k": s.keys[j], "a": a * (1.0 if j == n else .62), "nx": j == n}
+				put[kk] = {"q": q, "k": s.keys[j], "a": a * (1.0 if j == n else .62), "nx": j == n, "end": j == s.keys.length() - 1}
 			else:
+				put[kk].end = put[kk].end or j == s.keys.length() - 1
 				put[kk].a = maxf(put[kk].a, a * (1.0 if j == n else .62))
 	if P != null:
 		for id in P.c:
@@ -587,6 +595,10 @@ func lane(t: float, dy := 0.0, only := false) -> void: # dy·only: 도감에서 
 			var x: float = xs.call(o.q)
 			if x < LX - 30 or x > W:
 				continue
+			if P != null and o.nx and o.end and x > LX - 6 and Juice.on("last"): # 이 음으로 악구가 끝난다: 박에 맞춰 숨 쉬는 금빛 테
+				last_n += 1
+				var er := (4.5 if a.size() > 2 else 7.0) + 2.0 + roundf(pl * 2) * .75
+				frame(x - er, Ly + (j - (a.size() - 1) / 2.0) * (9 if a.size() > 2 else 13) - er, er * 2, er * 2, "#ffe27a", 1.0)
 			keycap(o.k, x, Ly + (j - (a.size() - 1) / 2.0) * (9 if a.size() > 2 else 13), (.68 if a.size() > 2 else .95 if a.size() > 1 else 1.0) * (1.04 if o.nx else .92), o.a * (.4 if x < LX - 6 else 1.0), 1 if (P != null or o.nx) else 0)
 	var rr := 9.5 + pl * 3
 	X.begin_path()
@@ -763,6 +775,17 @@ func my_bar(x: float, y: float) -> void:
 	box(x + 1, y + 1, 110 * k, 2, "rgba(255,255,255,.35)")
 	text(str(int(ceil(g.hp))), x + 116, y + 9, "#fff", .86)
 
+## 필살 게이지. 막 찬 순간에는 막대가 하얗게 부푼다(손맛 ready). 돌려주는 값: 가득 찼을 때의 깜박임(0~1)
+func ult_bar(x: float, y: float) -> float:
+	var full: bool = g.ult >= 100
+	var p := .5 + .5 * sin(vt * 9) if full else 0.0
+	var a: float = (now_ms - ult_ms) / 1000.0
+	var pop := 0.0 if not full or a > .3 or not Juice.on("ready") else 2.0 if a < .08 else 1.0 if a < .18 else .5
+	box(x - pop, y - pop, 112 + pop * 2, 8 + pop * 2, "#0b0a14")
+	box(x + 1 - pop, y + 1 - pop, 110 * g.ult / 100 + pop * 2, 6 + pop * 2, ("#fff" if p > .5 or pop > 0 else "#ffe27a") if full else "#b8872e")
+	text("L 필살!" if full else "필살", x + 116 + pop, y + (9.5 if full else 9.0), ("#fff" if p > .5 or pop > 0 else "#ffe27a") if full else "#b8872e", 1.0 if full else .86) # 글은 키우지 않는다: 위의 흥 이름, 오른쪽의 보스 이름과 겹친다
+	return p
+
 ## 연속 숫자: 칠 때마다 한 번 튀어 오르고, 고비(10, 25, 50, 그 뒤로 50마다)를 넘으면 한 박 동안 금빛으로 크게(손맛 combo)
 func combo_hot() -> bool:
 	return Juice.on("combo") and (now_ms - combo_ms) / 1000.0 < bt()
@@ -786,11 +809,7 @@ func hud(t: float) -> void:
 		box(9 + q * 1.1, 21, 1, 6, "#0b0a14")
 	if nm != "":
 		text(nm, 124, 28, gc, .86 if L < 4 else .76) # 네 글자는 보스 막대 테에 닿아 조금 작게(sprites_auto/글자자리)
-	var full: bool = g.ult >= 100
-	var p := .5 + .5 * sin(vt * 9) if full else 0.0
-	box(8, 31, 112, 8, "#0b0a14")
-	box(9, 32, 110 * g.ult / 100, 6, ("#fff" if p > .5 else "#ffe27a") if full else "#b8872e")
-	text("L 필살!" if full else "필살", 124, 40.5 if full else 40.0, ("#fff" if p > .5 else "#ffe27a") if full else "#b8872e", 1.0 if full else .86)
+	var p := ult_bar(8, 31)
 	# 막대마다 무엇인지 알려 주는 표시(sprites_auto/화면표시): 체력 하트 · 흥 음표(단계 색) · 필살 달
 	X.image(I["ic_hud"], 0, 0, 10, 10, .5 * S, 8.75 * S, 7.5 * S, 7.5 * S)
 	X.image(I["ic_hud"], 10, 0, 10, 10, .5 * S, 20.25 * S, 7.5 * S, 7.5 * S, Gfx.C(gc) if nm != "" else Color.WHITE)

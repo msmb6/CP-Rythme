@@ -68,6 +68,11 @@ const PLAY := { # 보기: [[몇 박째, 할 일] …], 한 차례의 길이(박)
 	"ui_combo": [[[0, "cJ"], [.5, "cJ"], [1, "cJ"], [1.5, "cJ"]], 4.0, 60.0],
 	"ui_card": [[[0, "cards"], [2, "pick"]], 4.0, 60.0],
 	"ui_tally": [[[0, "tally"]], 5.0, 60.0],
+	"ui_start": [[[.5, "open"]], 3.0, 60.0],
+	"ui_ready": [[[0, "J"], [1, "J"], [1, "full"]], 4.0, 60.0],
+	"ui_last": [[[0, "pJ"], [1, "pJ"], [2, "pK"]], 5.0, 700.0], # 일섬
+	"ui_count": [[[0, "stop"], [4, "J"], [5, "J"]], 7.0, 60.0], # 쉼표를 풀면 세 박을 세고 이어진다
+	"ui_count0": [[[0, "stop"], [.5, "J"], [1.5, "J"]], 3.5, 60.0], # 이름 끝에 0: '없을 때'의 차례가 다를 때
 	"guard": [[[0, "J"], [1, "J"], [2, "K"]], 4.0, 100.0], # 방패: 막힘 둘, 강공에 깨짐
 }
 
@@ -120,6 +125,9 @@ func clear(m) -> void:
 	m.my_lag = 1.0
 	m.hurt_ms = -1e9
 	m.combo_ms = -1e9
+	m.ult_ms = -1e9
+	m.open_ms = -1e9
+	m.count_to = 0.0
 	g.combo = 0
 	if g.u != null:
 		g.u = null
@@ -342,10 +350,11 @@ func juice_step(m, t: float) -> void:
 	if at >= 0 and m.vt < at:
 		return
 	var J: Dictionary = Juice.LIST[sel[JT]]
-	var P: Array = PLAY[J.v]
+	var P := jplan(J.v)
 	if t >= j_t + P[1] * g.beat - .004:
 		at = -1.0
 		side = 1 - side
+		P = jplan(J.v)
 		shown += 1
 		j_t = g.grid_up(t + (.05 if j_t == -INF else -.02), 2)
 		j_i = 0
@@ -357,6 +366,8 @@ func juice_step(m, t: float) -> void:
 		m.my_lag = 1.0
 		m.offers = null
 		m.pickT = -1.0
+		m.count_to = 0.0
+		g.ult = 88.0
 		jfoes(m)
 	while j_i < P[0].size() and t >= j_t + P[0][j_i][0] * g.beat - .004:
 		juice_do(m, t, P[0][j_i][1])
@@ -368,6 +379,9 @@ func juice_step(m, t: float) -> void:
 	if m.pickT >= 0 and m.vt > m.pickT + g.beat * .5: # 고른 뒤에는 다음 스테이지로 넘어간다
 		m.offers = null
 		m.pickT = -1.0
+
+func jplan(v: String) -> Array:
+	return PLAY[v + "0"] if side == 0 and PLAY.has(v + "0") else PLAY[v]
 
 func juice_do(m, t: float, what: String) -> void:
 	var g = m.g
@@ -415,6 +429,21 @@ func juice_do(m, t: float, what: String) -> void:
 			m.tally_at = m.endAt
 			m.tally_b0 = t + g.beat
 			m.tally_n = 0
+		"open":
+			j_lab = "시작을 누름"
+			if Juice.on("start"):
+				m.open_ms = m.now_ms
+				m.snd.draw_blade()
+		"full":
+			j_lab = "필살기가 참"
+			g.ult = 100.0
+			if Juice.on("ready"):
+				m.ult_ms = m.now_ms
+				m.snd.ready()
+		"stop":
+			j_lab = "쉼표를 풂"
+			if Juice.on("count"):
+				m.count_in()
 		"die":
 			j_lab = "쓰러뜨림"
 			f.hp = 1.0
@@ -500,7 +529,8 @@ func draw(m, _t: float) -> void:
 		m.foe_bars(m.st())
 		m.dmg_nums()
 		match J.v:
-			"ui_pop": m.lane(m.st(), -146.0, true)
+			"ui_pop", "ui_last": m.lane(m.st(), -146.0, true)
+			"ui_ready": m.ult_bar(18, 82)
 			"ui_hp": m.my_bar(18, 82)
 			"ui_combo": m.combo_num(18, 100)
 			"ui_card":

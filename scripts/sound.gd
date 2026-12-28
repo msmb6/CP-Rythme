@@ -483,6 +483,17 @@ func ult_out() -> void:
 func swell(song: float) -> void:
 	_now("swell_" + chord(song))
 
+## 필살기가 막 찼을 때: 짧은 두 음이 올라간다
+func ready() -> void:
+	_now("tick_3", 1.5)
+	if cur != null:
+		_at("tick_5", now_song() + 15.0 / BPM[cur.name], 1.5)
+
+## 처음 화면을 벨 때: 묵직한 칼 소리에 쇠 울림을 조금
+func draw_blade() -> void:
+	_now("hit_K_0")
+	_now("parry", .5)
+
 ## 결과 정산: 줄마다 한 음씩 높아지는 작은 소리, 등급이 찍히는 소리
 func tick(i: int) -> void:
 	_now("tick_%d" % clampi(i, 0, 5))

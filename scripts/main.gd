@@ -126,6 +126,9 @@ func reset_run() -> void:
 	hurt_ms = -1e9
 	combo_ms = -1e9
 	pickT = -1.0
+	ult_ms = -1e9
+	ult_was = 0.0
+	count_to = 0.0
 	lvl = 0
 	ultN = null
 	snd.ult_out()
@@ -796,6 +799,9 @@ func key(k: String, ts: int) -> void:
 	if mode == "title":
 		if k == "Enter" or k == " " or "WASDJK".contains(k):
 			new_run()
+			if Juice.on("start"):
+				open_ms = now_ms
+				snd.draw_blade()
 		elif k == "E":
 			easy = not easy
 			sset("easy", easy)
@@ -860,11 +866,13 @@ func key(k: String, ts: int) -> void:
 			sset("cal", cal)
 			snd.ui(0)
 		elif k == "R":
-			pause(false)
+			pause(false, true)
 			new_run()
 		elif k == "Q":
-			pause(false)
+			pause(false, true)
 			to_title()
+		return
+	if count_to > 0: # 쉼표에서 돌아와 박을 세는 동안(ESC로 다시 쉴 수만 있다)
 		return
 	if (mode == "play" or mode == "cleared") and (qte.get("go", false) or not fin.is_empty()):
 		if qte.get("go", false) and k.length() == 1 and "WASDJK".contains(k):
@@ -925,9 +933,36 @@ func to_title() -> void:
 	snd.muffle(true)
 	endAt = vt
 
-func pause(p: bool) -> void:
+## now: 세지 않고 바로
+func pause(p: bool, now := false) -> void:
 	paused = p
+	count_to = 0.0
+	if not p and not now and Juice.on("count") and fin.is_empty() and snd.cur != null and (mode == "play" or qte.get("go", false)):
+		count_in() # 소리와 규칙은 다 셀 때까지 멈춘 채
+		return
 	snd.pause(p)
+
+## 쉼표에서 돌아올 때 세 박을 센 뒤 이어 간다(손맛 count). 셋째 박 다음에 곡의 다음 박이 오도록 맞춘다
+func count_in() -> void:
+	var b := bt()
+	count_ms = now_ms + 150
+	count_to = count_ms + (3 * b - (ceil(st() / b) * b - st())) * 1000
+	count_n = 0
+
+## 세는 중이면 참. 다 세면 소리를 이어 튼다
+func count_step() -> bool:
+	if count_to <= 0:
+		return false
+	if now_ms >= count_to:
+		count_to = 0.0
+		if mode != "book":
+			snd.pause(false)
+		return false
+	var n := int((now_ms - count_ms) / (bt() * 1000)) + 1 if now_ms >= count_ms else 0
+	if n > count_n and n <= 3:
+		count_n = n
+		snd.tick(0)
+	return true
 
 func choose(i: int) -> void:
 	if offers == null or i >= offers.size() or pickT >= 0:
@@ -1844,13 +1879,14 @@ func _frame(delta: float) -> void:
 	cursor_step()
 	now_ms += delta * 1000
 	var dt := minf(.05, delta)
-	if paused:
+	var hold := paused or count_step() # 쉼표이거나 돌아오며 박을 세는 중
+	if hold:
 		dt = 0
-	if freeze > 0 and not paused:
+	if freeze > 0 and not hold:
 		freeze -= dt
 		dt *= .08
 	vt += dt
-	if not paused: # 밀린 화면은 멈칫하는 동안에도 진짜 시간으로 돌아온다
+	if not hold: # 밀린 화면은 멈칫하는 동안에도 진짜 시간으로 돌아온다
 		kick *= exp(-delta / .07)
 		kzoom *= exp(-delta / .1)
 		if g != null:
@@ -1864,7 +1900,7 @@ func _frame(delta: float) -> void:
 	var t := st() if snd.cur != null else 0.0
 	if g != null and mode == "book":
 		book.step(self, t)
-	if g != null and mode == "play" and not paused:
+	if g != null and mode == "play" and not hold:
 		dbg.before_tick(self)
 		g.tick(t - cal)
 		handle()
@@ -1875,12 +1911,16 @@ func _frame(delta: float) -> void:
 			snd.swell(t)
 			puff(hero.x, GY - 20, 24, ["#ffe27a", "#fff"], 120, -40, .7)
 		lvl = g.level()
-	if not qte.is_empty() and not paused and (mode == "play" or mode == "cleared"):
+		if g.ult >= 100 and ult_was < 100 and Juice.on("ready"): # 필살기가 막 찼다
+			ult_ms = now_ms
+			snd.ready()
+		ult_was = g.ult
+	if not qte.is_empty() and not hold and (mode == "play" or mode == "cleared"):
 		if not qte.go and (g.u == null):
 			qte_begin(t - cal)
 		elif qte.go and t - cal > (qte.b0 + qte.i) * bt() + g.wg() + .02:
 			qte_fail()
-	if not fin.is_empty() and not paused:
+	if not fin.is_empty() and not hold:
 		fin_step(dt)
 	if mode == "cleared" and vt > endAt + 1.5 and qte.is_empty() and fin.is_empty() and stands.is_empty() and not slices.any(func(s): return s.t < .8): # 갈라지는 것을 다 보고 넘어간다
 		if g.stage >= 5:
@@ -2171,7 +2211,41 @@ func _draw_frame(dt: float, t: float) -> void:
 			vol_ui(240, 168, "center")
 			keyline("[V] 흔들림·번쩍임 %s    [←] [→] 박자 %s%dms" % ["켬" if shakeOn else "끔", "+" if cal >= 0 else "", int(jr(cal * 1000))], 240, 186, "#d9d2e6", .92, "center")
 			text("'느림'이 자주 뜨면 → , '빠름'이 자주 뜨면 ←", 240, 201, "#9b93ad", .8, "center")
+	if count_to > 0:
+		count_draw(135)
+	if (now_ms - open_ms) / 1000.0 < OPEN_T:
+		title_cut((now_ms - open_ms) / 1000.0 / OPEN_T)
 	dbg.draw(self, t)
+
+## 처음 화면이 비스듬히 베여 두 쪽으로 미끄러지며 열린다(손맛 start). k: 0 막 벤 순간 ~ 1 다 열림
+## 베인 선은 제목과 쿠노이치 사이로 지나간다(쿠노이치의 몸을 가르지 않게)
+const OPEN_T := .6
+func title_cut(k: float) -> void:
+	var ti: Texture2D = I.title
+	var a := Vector2(272, -20) * S
+	var e := Vector2(226, 290) * S
+	var go := maxf(0.0, (k - .16) / .84) # 처음 다섯 장은 베인 선만 보이고 아직 붙어 있다
+	var d := Vector2(1, -.22) * (go * go * go * 300 + go * 12) * S
+	X.alpha = 1.0 - maxf(0.0, (k - .75) / .25)
+	for q in [-1.0, 1.0]: # 왼쪽(제목)은 왼쪽 아래로, 오른쪽(쿠노이치와 달)은 오른쪽 위로
+		var o: Vector2 = d * q
+		var far: Vector2 = o + Vector2(q * 280 * S, 0)
+		X.image_clip(ti, PackedVector2Array([a + o, e + o, e + far, a + far]), Rect2(o, Vector2(W * S, H * S)), Rect2(0, 0, ti.get_width(), ti.get_height()))
+	if I.get("logo") != null:
+		X.image(I["logo"], 0, 0, 342, 112, 14 * S - d.x, 6 * S - d.y, 256.5 * S, 84 * S)
+	X.alpha = 1
+	if k < .5:
+		X.begin_path()
+		X.move_to(a.x, a.y)
+		X.line_to(e.x, e.y)
+		X.stroke("#fff", (1 - k * 2) * 5 * S + 1)
+
+## 남은 박 수를 크게. 바뀔 때마다 한 번 커진다
+func count_draw(y: float) -> void:
+	if count_n < 1:
+		return
+	var a := fposmod((now_ms - count_ms) / 1000.0, bt())
+	text(str(4 - count_n), 240, y, "#fff3cf", 4.0 if a > .1 else 4.6 if a > .05 else 5.2, "center")
 
 ## 공간 베기: 한지에 먹 한 획 → 화면 전체가 수묵화 → 적이 쓰러져 사라질 때까지 그대로 → 색이 돌아옴
 var INK_MAT: ShaderMaterial

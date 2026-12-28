@@ -28,6 +28,7 @@
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
 ##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만, goldend 처음 화면·컷인·발도·엔딩·이긴 결과 화면, goldfail 발도 실패 '단죄'까지, toup 스테이지 끝 강화 화면까지 가서 g_up 찍고 끝냄) — tests/golden_check.sh
 ##   fallshot     보스를 벤 뒤 QTE·발도·쓰러짐 동안 매 프레임 찍기(fallshot=n 이면 n프레임마다, shots=폴더) — tools/boss_preview.sh
+##   countin      연주 중 쉼표를 걸었다 풀어: 세 박을 세고, 센 박과 곡의 다음 박이 한 줄로 이어지며, 그 뒤에도 정확히 치는지. 세는 중 다시 쉼표·R도 봄(COUNTOK, TODO 290). shots=폴더면 시작과 세는 장면을 찍음
 ##   clearshot=n  보통 스테이지의 마지막 적을 벤 뒤 강화 화면이 뜰 때까지 n프레임마다 찍고, 언제 갈라졌는지 적은 뒤 끝냄(shots=폴더, TODO 288)
 ##   finresize    먹 화면 동안 창 크기·세로 창·F11 (shots=폴더에 fr_big·fr_tall·fr_back)
 ##   finshots     발도 장면 넷(iai_qte·iai_ink·iai_back·iai_fail)을 shots=폴더에    noshake 흔들림 끔    noguide 추천 음표 끔
@@ -290,6 +291,76 @@ func _fallshot() -> void:
 		if (fs_n - 1) % fs_every == 0:
 			_shot_go("fall%05d" % fs_n)
 
+var ci_state := 0
+var ci_t := 0.0
+var ci_ticks: Array = []
+var ci_st := 0.0
+var ci_off := []
+func _countin() -> bool: # 참이면 이 프레임은 봇이 치지 않는다
+	if dir != "" and m.mode == "play" and m.now_ms - m.open_ms < 610 and int(sim * 60) % 4 == 0:
+		_shot_go("start_%04d" % int(m.now_ms - m.open_ms))
+	if m.mode != "play" or m.g == null:
+		return false
+	match ci_state:
+		0:
+			if m.g.st.songs >= 2 and m.g.phrase != null:
+				ci_st = m.st()
+				m.key("Escape", now())
+				ci_state = 1
+				ci_t = sim
+				ci_off = [m.g.st.off, m.g.st.perfect]
+			return false
+		1:
+			if sim > ci_t + 1.0:
+				m.key("Escape", now())
+				_expect(not m.paused and m.count_to > 0, "쉼표를 풀면 세기 시작")
+				ci_state = 2
+				ci_t = sim
+				ci_ticks = []
+			return true
+		2, 4:
+			if m.count_n > ci_ticks.size():
+				ci_ticks.append(m.now_ms)
+				if dir != "":
+					_shot_go("count_%d_%d" % [ci_state, m.count_n])
+			if ci_state == 2 and ci_ticks.size() == 2 and sim > ci_t + .9: # 세는 중 다시 쉼표 → 다시 풀기
+				m.key("Escape", now())
+				_expect(m.paused and m.count_to == 0.0 and absf(m.st() - ci_st) < .02, "세는 중 ESC → 다시 쉼표, 곡은 그대로")
+				ci_state = 3
+				ci_t = sim
+				return true
+			if m.count_to > 0:
+				_expect(absf(m.st() - ci_st) < .02, "세는 동안 곡이 멈춰 있음 (%.3f)" % (m.st() - ci_st)) if m.count_n == 1 and ci_ticks[-1] == m.now_ms else null
+				return true
+			if ci_state == 4 and ci_ticks.size() == 3:
+				# 이어진 뒤 첫 박이 셋째 셈에서 정확히 한 박 뒤인지
+				var b: float = m.bt()
+				if floorf(m.st() / b) > floorf(ci_st / b): # 쉬기 전의 다음 박이 왔다
+					var gap: float = (m.now_ms - fposmod(m.st() / b, 1.0) * b * 1000 - ci_ticks[2]) / 1000.0
+					_expect(absf(gap - b) < .03 and absf(ci_ticks[1] - ci_ticks[0] - b * 1000) < 20, "셈 %.3f·%.3f초, 셋째 셈 → 곡의 첫 박 %.3f초 (한 박 %.3f초)" % [(ci_ticks[1] - ci_ticks[0]) / 1000, (ci_ticks[2] - ci_ticks[1]) / 1000, gap, b])
+					ci_state = 5
+					ci_t = sim
+				return m.st() < ci_st + .01
+			return false
+		3:
+			if sim > ci_t + .5:
+				m.key("Escape", now())
+				ci_state = 4
+				ci_t = sim
+				ci_ticks = []
+			return true
+		5:
+			if sim > ci_t + 6.0:
+				var d: int = m.g.st.perfect - ci_off[1]
+				_expect(d >= 6 and m.g.st.off - ci_off[0] <= 1, "그 뒤 6초 동안 PERFECT %d, 엇나감 %d" % [d, m.g.st.off - ci_off[0]])
+				m.key("Escape", now())
+				m.key("R", now())
+				_expect(m.mode == "play" and not m.paused and m.count_to == 0.0 and m.g.st.songs == 0, "쉼표에서 R → 세지 않고 바로 새 판")
+				report.append("세어 주기 %s" % ("COUNTOK" if fl_ok == 0 else "COUNTBAD"))
+				_finish()
+			return false
+	return false
+
 var cs_every := 0
 var cs_n := 0
 var cs_t0 := -1.0
@@ -420,6 +491,8 @@ func _process(delta: float) -> void:
 		_fallshot()
 	if cs_every > 0:
 		_clearshot()
+	if A.has("countin") and _countin():
+		return
 	if A.has("finresize"):
 		_finresize()
 	if A.has("fallcheck"):
@@ -1574,7 +1647,7 @@ func _step() -> void:
 		_follow(g, tt)
 	elif m.mode == "up" and m.vt > m.upAt + 1.0:
 		m.key("J", now())
-	elif (m.mode == "dead" or m.mode == "win") and m.vt > m.endAt + 2.0:
+	elif (m.mode == "dead" or m.mode == "win") and m.vt > m.endAt + 2.0 and not A.has("golden"): # 기준 그림은 정산이 끝난 뒤에 찍는다
 		if nov_n > 0 and _novice_end():
 			return
 		m.key("J", now())
@@ -2063,7 +2136,7 @@ func _book() -> bool:
 	return false
 
 ## juice: 도감 '손맛'에서 하나씩 한 바퀴(없을 때 → 있을 때)를 틀며 재고, 이름표마다 달라져야 하는 값이 정말 다른지 본다
-const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally"} # 이름표: 달라져야 하는 값
+const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count"} # 이름표: 달라져야 하는 값
 var ju_state := 0
 var ju_t := 0.0
 var ju_side := -1
@@ -2155,6 +2228,11 @@ func _juice() -> bool:
 			_ju_add("hot", 1.0 if m.combo_hot() else 0.0)
 			_ju_add("mylag", (maxf(0.0, m.my_lag - m.g.hp / m.g.maxhp)) if Juice.on("mybar") else 0.0)
 			_ju_add("pick", 1.0 if m.pickT >= 0 else 0.0)
+			_ju_add("open", 1.0 if m.now_ms - m.open_ms < 600 else 0.0)
+			_ju_add("ready", 1.0 if m.now_ms - m.ult_ms < 300 else 0.0)
+			_ju_add("count", 1.0 if m.count_to > 0 else 0.0)
+			_ju_add("last", m.last_n)
+			m.last_n = 0
 			_ju_add("tally", 1.0 if J.id == "tally" and m.tally_q() < 2 else 0.0)
 			if m.g.foes.size() > 1 and f.hp > 0: # 앞의 적이 쓰러진 뒤 여섯 프레임 동안 뒤의 적이 나온 거리(움찔하면 그동안은 멈춰 있다)
 				ju_x2 = m.foeX.get(m.g.foes[1].id, 0.0)
