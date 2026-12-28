@@ -24,7 +24,7 @@
 - 12/27 밤~12/28 아침에 더한 큰 것: 노래 6곡 새 방식(256), 타격감(257), 도감(255), 처음 하는 유저 점검 세 번(242~252, 259~268, 272~283), **쿠노이치·적의 사이 장과 천천히 칼을 넣는 보스 마무리(269~271)**, 곡의 네 층을 한꺼번에 틀기(274)
 - 들어 있는 그림: 적 v16(꺾이는 몸, 약점 색 4번, 보스 그림 2번) + 방패 코드, 주인공 점 정리판, 거합 v11 + 먹 검격(뒷모습 v15는 12/28부터 쓰지 않음), 쿠노이치 사이 장(`art/hero12.png`)·적 사이 장(`art/foe12_*.png` — 옛 적 시트 여덟 장은 부르지 않고 되돌릴 때를 위해 남겨 둠), 무대 소품 v3, 필살기 배경 v3, 악구 연출 v2, 카드 그림, 제목 로고 가, 악보 줄, 이름 붓글씨 나, 엔딩 그림 가, 표와 막대, 고침 2~11. 번호와 꾸러미의 짝은 `CHANGELOG_auto.md` 127~210
 - 소리: 스테이지마다 다른 곡 6개 × 층 4개(12/27 밤에 새 방식으로 다시 만듦 — 템포·화음·가락은 그대로, `docs/음악_참고분석.md`), 오프닝·엔딩, 효과음 479개
-- 웹판 https://msmb6.github.io/CP-Rythme/ 은 **12/27 23:53 판(main 374565a, 새 노래까지)**. 그 뒤의 것(타격감·도감·사이 장 등)은 `auto-work`에만 있다. 사용자에게 12/28 00:53에 "웹판에도 올릴까요?"라고 물었고 **아직 답이 없다** — 올리는 것은 사용자가 말할 때만(7절). 디버그는 주소 뒤 `?debug`
+- 웹판 https://msmb6.github.io/CP-Rythme/ 은 `main`과 같다. 12/28 16:41 "깃허브에 물어보지말고 계속올려"부터 작업 하나가 끝나고 시험이 통과할 때마다 바로 올린다(7절). 디버그는 주소 뒤 `?debug`
 - 시험: 마지막 전체 시험 결과는 이 문서 맨 아래
 
 ## 3. 폴더와 파일
@@ -78,7 +78,7 @@
 | `docs/` | 점검 근거 그림, 도감 그림, 음악 분석, 지난 자동 작업 기록(`지난기록_자동작업.md`) |
 
 ### GitHub (사용자 계정 msmb6)
-- `msmb6/CP-Rythme`: `main`(웹판에 올라간 것, 374565a) · `auto-work`(작업 브랜치, 최신). Pages: https://msmb6.github.io/CP-Rythme/
+- `msmb6/CP-Rythme`: `main`(웹판에 올라간 것) · `auto-work`(작업 브랜치, 최신). Pages: https://msmb6.github.io/CP-Rythme/
 
 ## 4. 기준이 되는 최신 파일
 - **게임**: 이 폴더(`D:\Cluade\Jemini\game`) = 인계할 때의 git `auto-work` 맨 끝. git으로 이어 가면 그다음부터는 git이 기준
@@ -109,7 +109,7 @@
 - 내보내기 템플릿 4.8.stable이 있어야 한다(Godot 편집기 → 편집기 → 내보내기 템플릿 관리)
 - Windows: `godot --headless --path . --export-release "Windows Desktop" build/windows/DalBeneunGarak.exe` → exe 하나에 pck가 들어감. 묶음 안 목록 `python3 tests/pck_list.py <exe> --check`
 - 웹: `godot --headless --path . --export-release "Web" build/web/index.html`
-- **웹판 배포 = main 브랜치에 push**(GitHub Actions `deploy-web.yml`이 가져오기 → 보스 발도 성공·실패 시험 → 웹 내보내기 → Pages). **사용자가 올리라고 할 때만** 한다. 하는 법: `git checkout main && git merge auto-work && git push origin main`, 2~3분 뒤 https://msmb6.github.io/CP-Rythme/ 에서 확인(안 바뀌면 https://github.com/msmb6/CP-Rythme/actions). 사용자가 말하지 않았으면 하지 않는다
+- **웹판 배포 = main 브랜치에 push**(GitHub Actions `deploy-web.yml`이 가져오기 → 보스 발도 성공·실패 시험 → 웹 내보내기 → Pages). **작업 하나가 끝나고 빠른 시험이 실패 0이면 묻지 않고 올린다**(12/28 16:41 "깃허브에 물어보지말고 계속올려"). 하는 법: `git checkout main && git merge auto-work && git push origin main`, 2~3분 뒤 https://msmb6.github.io/CP-Rythme/ 에서 확인(안 바뀌면 https://github.com/msmb6/CP-Rythme/actions). 올린 뒤 무엇이 바뀌었는지 사용자에게 알린다
 
 ## 8. 필요한 프로그램과 버전 (Claude의 리눅스 작업 공간에서 실제로 쓴 것)
 | 프로그램 | 버전 | 쓰는 곳 |
@@ -136,12 +136,12 @@ Windows에서 같은 버전으로 돌려 본 적은 없다(미확인). 버전이
 
 ## 10. 다음에 할 일 (자세한 것은 TODO.md)
 1. `TODO.md`의 '남은 일' 맨 위부터(처음 것은 Windows에서 게임과 시험을 돌려 보는 일)
-2. 사용자에게 물어볼 것: 웹판에 최신 것 올리기, 영구 강화(수련)를 넣을지, 그림 후보 다섯(34·35·38·39·41) — `TODO.md` '확인 필요' 1·16·15
+2. 12/28 16:41에 답을 받은 것: 웹판은 묻지 않고 계속 올리기, 그림 후보 다섯은 넣기(넣음), 영구 강화(수련)는 보류. 남은 물음은 `TODO.md` '확인 필요'
 3. 새 일감이 없으면: 처음 하는 사람의 눈으로 게임을 끝까지 해 보고, 근거(화면·시험 결과)가 있는 개선점을 `TODO.md`에 더한다
 
 ## 11. 그림(스프라이트) 쪽
 - 그림은 다른 대화가 맡아 `D:\Cluade\CP-Rythme\sprites_auto\`에 번호 꾸러미로 만들었다. 그 인계 문서는 `sprites_auto\HANDOFF.md`·`DECISIONS.md`·`TODO.md`·`START_PROMPT.md`(사본: `D:\Cluade\Jemini\sprites\문서\`). 꾸러미마다 `README.md`와 넣는 스크립트, `한번에_넣기\넣기.py`(번호로 넣기)가 있다
-- 1~33, 36·37, 40, 42~48번이 게임에 들어 있다(고르지 않은 안 제외). **34·35·38·39·41은 사용자가 고르기를 기다리는 후보** — 고르기 그림 `sprites_auto\한번에_넣기\고르기_한장_2.png`
+- 1~48번이 모두 게임에 들어 있다(고르지 않은 안 제외, 35는 가). 34·35가·38·39·41은 12/28 16:41 "올려"로 넣음 — 고르기 그림 `sprites_auto\한번에_넣기\고르기_한장_2.png`
 - 넣는 법: `python -I <꾸러미 스크립트> <game 폴더>` → `godot --headless --path <game 폴더> --import` → 해당 시험 → 회귀 그림 → 커밋. 스크립트가 "자리를 찾지 못함"이라고 멈추면 그 근처 코드가 바뀐 것이라 손으로 맞춘다
 - 되돌리기: 13절의 방법
 - 규칙(사용자 12/26): 지금 디자인을 다듬은 것·고친 것은 넣고 알린다. 새 디자인·고르기 후보는 먼저 묻는다
