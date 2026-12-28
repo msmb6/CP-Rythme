@@ -809,7 +809,7 @@ func hud(t: float) -> void:
 		# 스테이지 문장(sprites_auto/문장): 이름 양옆, 띠 안에
 		var ew: float = font.get_string_size(banner.a, HORIZONTAL_ALIGNMENT_LEFT, -1, int(jr(12 * 1.7 * S))).x / S / 2 + 12
 		for ex in [240 - ew - 32, 240 + ew]:
-			X.image(I["emblem"], g.stage * 32, 0, 32, 32, jr(ex) * S, 113 * S, 32 * S, 32 * S)
+			X.image(I["emblem"], g.stage * 32, 0, 32, 32, (jr(ex) + (8 if ex < 240 else 0)) * S, 117 * S, 24 * S, 24 * S)
 		X.alpha = 1
 	match hint_pick(t):
 		"ult": # 필살기가 처음 가득 찼을 때
@@ -961,7 +961,7 @@ const FOE_NAME := {"spear": "창잡이", "ronin": "무사", "goblin": "도깨비
 func upgrade() -> void:
 	var ra := ez((vt - upAt) * 2.5) # 쉼터 풍경(sprites_auto/쉼터): 스테이지 사이마다 다른 곳. 서서히 나타난다
 	X.alpha = ra
-	X.image(I["rest"], 0, clampi(g.stage, 0, 4) * 270, 480, 270, 0, 0, W * S, H * S)
+	X.image(I["rest"], 0, clampi(g.stage, 0, 4) * 360, 640, 360, 0, 0, W * S, H * S)
 	X.alpha = 1
 	box(0, 0, W, H, Color(.024, .016, .055, .72 - .3 * ra))
 	if not ink_name("비결을 고르세요", 120, 33.5, "#f4ecd8", "center", "#0b0a14", 1.0, 1.3):
@@ -1113,7 +1113,7 @@ func result(win: bool) -> void:
 	box(0, 0, W, H, Color(6 / 255.0, 4 / 255.0, 14 / 255.0, a * .8))
 	X.alpha = a
 	# 결과 장면(sprites_auto/결과화면): 배경 → 달 쪽 테 → 쿠노이치(이김: 뒷모습, 짐: 칼을 짚고 주저앉음) → 앞쪽 풀
-	X.image(I["res_win" if win else "res_dead"], 0, 0, 480, 270, 0, 0, W * S, H * S)
+	X.image(I["res_win" if win else "res_dead"], 0, 0, 640, 360, 0, 0, W * S, H * S)
 	for q in range(2):
 		X.save()
 		X.translate((58 if win else 66) * S + (0.0 if q else 1.5), (270 if win else 264) * S - (0.0 if q else 1.5))
@@ -1122,7 +1122,7 @@ func result(win: bool) -> void:
 		X.restore()
 	X.use(null)
 	X.alpha = a
-	X.image(I["res_front"], 0, 0 if win else 40, 200, 40, 0, 230 * S, 200 * S, 40 * S)
+	X.image(I["res_front"], 0, 0 if win else 54, 266, 54, 0, 229.5 * S, 199.5 * S, 40.5 * S)
 	var s: Dictionary = g.st
 	var n: int = s.perfect + s.great + s.good + s.off
 	if n == 0:

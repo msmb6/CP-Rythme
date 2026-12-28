@@ -1842,12 +1842,14 @@ func _draw_frame(dt: float, t: float) -> void:
 			text("눈을 감고 귀로만 맞추면 더 정확해요", 240, 214, "#b8b0c8", .9, "center")
 			return
 		box(0, H - 78, W, 78, "rgba(4,6,14,.62)")
+		for q in range(8): # 어두운 띠의 윗변을 여덟 단으로 풀어, 치마와 풀밭이 칼로 자른 듯 보이지 않게(sprites_auto/큰그림)
+			box(0, H - 79.5 - q * 1.5, W, 1.5, Color(4 / 255.0, 6 / 255.0, 14 / 255.0, .62 * (8 - q) / 9.0))
 		# 세로로 긴 창(휴대폰 세로, 좁은 브라우저 창)이면 게임이 작게 보인다: 처음 화면에만 한 줄 안내
 		var ws := get_window().size
 		if ws.y > ws.x:
 			text("세로 화면이에요. 가로로 돌리거나 창을 키우면 크게 보여요", 240, 16, "#ffcf8a", .8, "center")
 		if I.get("logo") != null: # 붓글씨 제목(sprites_auto/제목로고)
-			X.image(I["logo"], 0, 0, 256, 84, 14 * S, 6 * S, 256 * S, 84 * S)
+			X.image(I["logo"], 0, 0, 342, 112, 14 * S, 6 * S, 256.5 * S, 84 * S) # 점 하나 .75단위(sprites_auto/큰그림)
 		else:
 			text("달 베는 가락", 30, 74, "#f4ecd8", 3.1)
 		text("박자로 달리고, 악보로 벤다", 32, 96, "#ffcf8a", 1.05)
