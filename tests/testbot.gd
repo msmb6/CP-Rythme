@@ -2036,7 +2036,7 @@ func _book() -> bool:
 	return false
 
 ## juice: 도감 '손맛'에서 하나씩 한 바퀴(없을 때 → 있을 때)를 틀며 재고, 이름표마다 달라져야 하는 값이 정말 다른지 본다
-const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip"} # 이름표: 달라져야 하는 값
+const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx"} # 이름표: 달라져야 하는 값
 var ju_state := 0
 var ju_t := 0.0
 var ju_side := -1
@@ -2097,6 +2097,8 @@ func _juice() -> bool:
 			if bk.side != ju_side and (ju_side >= 0 or bk.side == 0):
 				ju_side = bk.side
 				ju_v[ju_side] = {}
+				m.snd.slog = []
+				ju_v[ju_side].sfx = m.snd.slog # 이 차례에 난 소리
 				ju_puff = m.puffed
 				ju_h = ju_h0
 			if ju_side < 0:

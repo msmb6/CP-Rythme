@@ -58,6 +58,8 @@ const PLAY := { # 보기: [[몇 박째, 할 일] …], 한 차례의 길이(박)
 	"air": [[[0, "up"], [.25, "J"], [.75, "J"], [1.25, "K"]], 3.0, 60.0],
 	"song": [[[0, "song"]], 5.0, 700.0],
 	"chips": [[[0, "J"], [1, "J"], [2, "miss"], [3, "song"]], 7.0, 700.0],
+	"thud": [[[0, "J"], [1, "miss"], [2, "K"], [3, "missK"]], 5.0, 60.0], # 맞음과 헛침을 번갈아
+	"guard": [[[0, "J"], [1, "J"], [2, "K"]], 4.0, 100.0], # 방패: 막힘 둘, 강공에 깨짐
 }
 
 var tab := 0
@@ -309,7 +311,7 @@ func foe_step(m, t: float) -> void:
 
 func jfoes(m) -> void:
 	m.g.foes = []
-	for k in ["goblin", "spear"]:
+	for k in ["skull" if Juice.LIST[sel[JT]].v == "guard" else "goblin", "spear"]:
 		var f := foe(m, k, m.g.foes.size(), m.st() - 9)
 		f.max = PLAY[Juice.LIST[sel[JT]].v][2]
 		f.hp = f.max
@@ -333,6 +335,7 @@ func juice_step(m, t: float) -> void:
 		for f in g.foes:
 			f.hp = f.max
 			f.lag = 1.0
+			f.guard = f.d.has("guard")
 	while j_i < P[0].size() and t >= j_t + P[0][j_i][0] * g.beat - .004:
 		juice_do(m, t, P[0][j_i][1])
 		j_i += 1
@@ -341,12 +344,17 @@ func juice_do(m, t: float, what: String) -> void:
 	var g = m.g
 	var f: Dictionary = g.foes[0]
 	match what:
-		"J", "K", "miss", "good", "great", "perfect": # 게임에서 친 것과 똑같이 처리되게 규칙의 사건을 그대로 낸다
-			var k := "K" if what == "K" else "J"
+		"J", "K", "miss", "missK", "good", "great", "perfect": # 게임에서 친 것과 똑같이 처리되게 규칙의 사건을 그대로 낸다
+			var k := "K" if what.ends_with("K") else "J"
+			var miss := what.begins_with("miss")
 			var gr := what if Core.GM.has(what) else "great"
-			j_lab = "강공" if k == "K" else "헛침" if what == "miss" else what.to_upper() if Core.GM.has(what) else "약공"
-			g.emit("note", {"t": t, "e": t, "dt": 0.0, "g": gr, "key": k, "el": null, "n": 1, "c": [], "fin": null, "hit": null if what == "miss" else f, "song": null})
-			if what != "miss":
+			j_lab = ("헛친 " if miss else "") + ("강공" if k == "K" else what.to_upper() if Core.GM.has(what) else "약공") + (", 방패에 막힘" if f.guard and k == "J" else "")
+			g.emit("note", {"t": t, "e": t, "dt": 0.0, "g": gr, "key": k, "el": null, "n": 1, "c": [], "fin": null, "hit": null if miss else f, "song": null})
+			if not miss:
+				if k == "K" and f.guard:
+					j_lab = "강공, 방패가 깨짐"
+					f.guard = false
+					g.emit("guard", {"t": t, "f": f})
 				g.damage(f, (9.0 if k == "K" else 5.0) * Core.GM[gr], t, "slash", false, null)
 		"up": # 바람 악구처럼 띄운다
 			j_lab = "띄우기"

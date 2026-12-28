@@ -190,6 +190,7 @@ func place_num(n: Dictionary) -> void:
 ## 쿠노이치의 베는 자세·재생 시간이 늘어나지 않게 멈칫(freeze)은 더하지 않는다. 하나씩 켜고 끄는 목록은 scripts/juice.gd
 const FOE_G := {"perfect": 1.6, "great": 1.0, "good": .5, "off": .25} # 판정만큼 세게: 맞은 적의 반응
 const CAM_G := {"perfect": 1.0, "great": .7, "good": .4, "off": 0.0} # 화면은 예전보다 커지지 않게(늘 큰 것은 금방 무뎌진다)
+const HIT_G := {"perfect": 1.0, "great": .85, "good": .7} # 맞은 소리의 크기
 var note_g := "great" # 방금 친 음의 판정
 var blow_k := 0.0     # 악구 마무리가 몇 번째 베기인지(0 처음 ~ 1 마지막)
 func hit_juice(e: Dictionary) -> void:
@@ -231,6 +232,11 @@ func handle() -> void:
 		match e.type:
 			"note":
 				snd.note(e.key, e.e, e.g)
+				if e.g != "off":
+					if not Juice.on("thud"): # 예전: 맞았든 헛쳤든 강공이든 늘 같은 '탁'
+						snd.hit("J", e.e)
+					elif e.hit != null:
+						snd.hit("S" if e.hit.guard and Juice.on("clang") else e.key if e.key == "K" else "J", e.e, HIT_G[e.g])
 				judge = {"g": e.g, "dt": e.dt, "t": vt, "k": e.key}
 				hits.append({"dt": e.dt, "t": vt, "g": e.g})
 				if hits.size() > 12:
@@ -421,6 +427,8 @@ func handle() -> void:
 				if mode != "book":
 					sset("guarded", true) # 방패 안내는 한 번 깨 보면 그만(TODO 264)
 				puff(foeX.get(e.f.id, 200.0) - 10, GY - 26, 14, ["#c9d2e8", "#8b93ad"], 140, 260, .6)
+				if Juice.on("clang") and (mode != "book" or book.tab == book.JT):
+					snd.crack()
 				say("방패 파괴", "#c9d2e8")
 			"shift":
 				snd.ui(2)

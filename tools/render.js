@@ -14,6 +14,8 @@ function wav(path,chans,sc=1){ // float -> 16bit wav, then ogg
 function ogg(wavp,oggp,q=6){execFileSync('ffmpeg',['-y','-loglevel','error','-i',wavp,'-c:a','libvorbis','-q:a',String(q),oggp]);fs.unlinkSync(wavp);}
 const CH={A:[45,[57,60,64]],F:[41,[57,60,65]],G:[43,[55,59,62]],C:[48,[55,60,64]],E:[40,[56,59,64]],D:[38,[57,62,65]],Em:[40,[55,59,64]],B:[46,[58,62,65]]};
 const log=[];
+// CP_ONLY='^hit_|^note_' node render.js sfx → 이름이 맞는 것만 새로 쓴다. 나머지도 난수는 똑같이 써서 파일마다의 소리는 모두 만들 때와 같다
+const ONLYN=process.env.CP_ONLY?new RegExp(process.env.CP_ONLY):null;
 async function sfx(name,fn,len=3){
  const o=new OfflineAudioContext(2,Math.ceil(len*SR),SR);
  const ctx=new Proxy(o,{get(t,p){if(p==='currentTime')return LEAD;const v=t[p];return typeof v==='function'?v.bind(t):v;}});
@@ -21,7 +23,7 @@ async function sfx(name,fn,len=3){
  const rv=o.createConvolver();rv.buffer=snd.ir;snd.rev=o.createGain();snd.rev.gain.value=.28;snd.rev.connect(rv);rv.connect(o.destination);
  snd.master=o.destination;const stub={gain:{setTargetAtTime(){}},frequency:{setTargetAtTime(){},cancelScheduledValues(){},setValueAtTime(){},exponentialRampToValueAtTime(){}}};snd.mus=stub;snd.lp=stub;
  snd.cur={name:'road',at:0};
- fn();const r=await o.startRendering();const L=r.getChannelData(0),R=r.getChannelData(1);
+ fn();if(ONLYN&&!ONLYN.test(name))return;const r=await o.startRendering();const L=r.getChannelData(0),R=r.getChannelData(1);
  let end=L.length;while(end>1&&Math.abs(L[end-1])<2e-4&&Math.abs(R[end-1])<2e-4)end--;end=Math.min(L.length,end+256);
  const pk=wav(OUT+"sfx/"+name+".wav",[L.slice(0,end),R.slice(0,end)],0.4);ogg(OUT+'sfx/'+name+'.wav',OUT+'sfx/'+name+'.ogg');log.push([name,end/SR,pk]);
 }
@@ -52,7 +54,9 @@ async function sfx(name,fn,len=3){
  await sfx('ultin',()=>snd.ultIn(),3);
  await sfx('hurt',()=>snd.hurt());await sfx('kill',()=>snd.kill());
  for(let i=0;i<4;i++)await sfx('ui_'+i,()=>snd.ui(i));
- fs.writeFileSync('sfx_log.json',JSON.stringify(log));console.log('sfx',log.length,Math.max(...log.map(x=>x[2])));
+ for(const k of'JKS')for(let v=0;v<3;v++)await sfx(`hit_${k}_${v}`,()=>snd.hit(k,v),.6); // 새 소리는 늘 맨 뒤에: 앞의 난수 차례가 그대로여야 한다
+ await sfx('crack',()=>snd.crack(),.8);
+ if(!ONLYN)fs.writeFileSync('sfx_log.json',JSON.stringify(log));console.log('sfx',log.length,Math.max(...log.map(x=>x[2])));
  }
  if(!only||only==='music'){
  snd.ctx=base;

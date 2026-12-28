@@ -130,11 +130,19 @@ class Sound{
  P(t,m,g,br=.7){const c=this.ctx,s=c.createBufferSource();s.buffer=this.pluck(m,br);s.playbackRate.value=s.buffer.rate;const a=c.createGain();a.gain.value=g;s.connect(a);a.connect(this.sfx);a.connect(this.rev);s.start(t);}
  pitch(key,song){const ch=this.chord(song)[1].slice().sort((a,b)=>a-b),i='SADJKW'.indexOf(key);return ch[i%3]+12*(1+Math.floor(i/3));}
  // 누른 음은 그 순간의 화음에 맞는 음높이로. 조금 일찍 누르면 박자 위에 떨어지게 미룬다
+ // 닿았을 때의 '탁'은 여기서 뺐다(TODO 287): 게임이 정말 맞았을 때만 hit()을 함께 튼다. 헛치면 칼바람과 음만 남는다
  note(key,song,g,parry){const now=this.ctx.currentTime,t=g==='off'?now:Math.max(now,Math.min(now+.07,this.at(song))),m=this.pitch(key,song);
   this.N(now,.06,.13,'highpass',3000,.7,7000);
   if(g==='off'){this.T(t,mid(m-13),.12,.16,'square',mid(m-18));return;}
-  this.P(t,m,.88,.8);this.P(t,m+12,g==='perfect'?.3:.1,.95);this.N(t,.09,.34,'bandpass',2600,.8,900);this.T(t,190,.1,.4,'sine',70);
+  this.P(t,m,.88,.8);this.P(t,m+12,g==='perfect'?.3:.1,.95);this.N(t,.09,.14,'bandpass',2600,.8,900);
   if(g==='perfect')this.T(t,mid(m+24),.22,.05,'sine',0,1);}
+ // 맞은 소리(TODO 287). kind: J 약공, K 강공(낮고 길게), S 방패에 막힘(쇳소리). v: 잇달아 칠 때 똑같이 들리지 않게 조금씩 다른 세 벌
+ hit(kind,v=0){const t=this.ctx.currentTime,k=[1,.93,1.08][v];
+  if(kind==='J'){this.N(t,.08,.22,'bandpass',2900*k,.8,1000*k);this.T(t,190*k,.1,.4,'sine',70);}
+  else if(kind==='K'){this.N(t,.11,.26,'lowpass',3600*k,.8,420);this.T(t,150*k,.19,.62,'sine',46);}
+  else{[1310,1967,2903,4210].forEach((f,i)=>this.T(t,f*k,.26-i*.03,.15-i*.02,'triangle'));this.N(t,.035,.3,'highpass',4200,1);this.T(t,300*k,.07,.26,'sine',150);}}
+ // 방패가 깨지는 소리(TODO 287): 쇠가 갈라지고 조각이 떨어진다
+ crack(){const t=this.ctx.currentTime;this.N(t,.16,.34,'bandpass',1800,.7,500);this.T(t,210,.16,.42,'sine',60);[1.5,2.62,4.1].forEach((q,i)=>this.T(t+.02+i*.035,620*q,.14-i*.03,.05,'triangle'));}
  finish(song,pw,flaw){const t=this.when(song),[b,ch]=this.chord(song);this.T(t,110,.7,.8,'sine',36,1);this.N(t,.35,.36,'lowpass',5200,.7,300);ch.forEach((m,i)=>this.P(t+i*.012,m+12,.4,.95));this.P(t,b+12,.6,.9);if(flaw)ch.forEach((m,i)=>this.T(t+.04*i,mid(m+24),.6,.06,'triangle',0,1));}
  blow(song,i=0,n=1){const t=this.when(song),ch=this.chord(song)[1].slice().sort((a,b)=>a-b);this.P(t,ch[i%3]+12*(1+Math.floor(i/3))+12,.5,.95);if(i===n-1&&n>1){this.P(t,ch[0]+24,.5,.95);this.T(t,90,.5,.5,'sine',34,1);}this.N(t,.14,.36,'bandpass',3200,.7,700);this.T(t,160,.2,.5,'sine',48);}
  parry(song){const t=Math.max(this.ctx.currentTime,Math.min(this.ctx.currentTime+.07,this.at(song)));[2093,3136,4710].forEach((f,i)=>this.T(t,f*(1+Math.random()*.01),.35-i*.07,.1,'triangle',0,1));this.N(t,.05,.4,'highpass',4500,1);}

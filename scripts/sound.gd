@@ -282,9 +282,12 @@ func _process(delta: float) -> void:
 
 ## song 위치(곡 시간)에서 소리가 시작되게 튼다. target이 null이면 바로.
 ## 오디오 스레드를 잠그고 위치를 읽어야, 읽은 뒤 섞기가 한 번 지나가 한 덩어리(약 12ms) 늦는 일이 없다
+var slog = null # 시험용: 배열이면 튼 소리의 이름과 크기를 적는다
 func _fire_at(nm: String, target, vol := 1.0) -> void:
 	if closed:
 		return
+	if slog != null:
+		slog.append("%s %.2f" % [nm, vol])
 	var st := sfx_stream(nm)
 	if st == null:
 		return
@@ -405,6 +408,16 @@ func note(key: String, song: float, g: String) -> void:
 		_now("note_%s_%s_off" % [key, ch])
 		return
 	_near("note_%s_%s_%s" % [key, ch, g], song)
+
+## 맞은 소리(TODO 287). kind: J 약공, K 강공(더 낮고 길게), S 방패에 막힘(쇳소리). 음표와 같은 때에 울린다
+## 잇달아 쳐도 똑같이 들리지 않게 조금씩 다른 세 벌을 돌려 쓴다
+var hit_i := 0
+func hit(kind: String, song: float, v := 1.0) -> void:
+	hit_i += 1
+	_near("hit_%s_%d" % [kind, [0, 1, 2, 1, 0, 2][hit_i % 6]], song, v)
+
+func crack() -> void:
+	_now("crack")
 
 func finish(song: float, _pw: float, flaw: bool) -> void:
 	_at("finish_%s_%d" % [chord(song), 1 if flaw else 0], song)
