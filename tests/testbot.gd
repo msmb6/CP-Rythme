@@ -674,7 +674,7 @@ func _finish() -> void:
 	if A.has("textbox"):
 		report.append("글자 겹침 %d쌍 %s" % [tb_pairs.size(), "TEXTOK" if tb_pairs.is_empty() else "TEXTBAD"])
 	if A.has("numlog"):
-		report.append("NUMS 필살기 동안 피해 숫자 겹친 프레임 %d / %d, 한 프레임 최대 %d쌍, 떠 있는 숫자 최대 %d개·평균 %.1f개, 띄운 피해 합 %d / 난 피해 합 %d %s" % [nl_bad, nl_frames, nl_max, nl_vis_max, float(nl_vis_sum) / maxi(1, nl_frames), int(m.get("dmg_shown") if m.get("dmg_shown") != null else -1), int(m.get("dmg_made") if m.get("dmg_made") != null else -1), "SUMOK" if m.get("dmg_shown") != null and m.get("dmg_shown") == m.get("dmg_made") else "SUMBAD"])
+		report.append("NUMS 피해 숫자 겹친 프레임 %d / %d, 한 프레임 최대 %d쌍, 떠 있는 숫자 최대 %d개·평균 %.1f개, 띄운 피해 합 %d / 난 피해 합 %d %s" % [nl_bad, nl_frames, nl_max, nl_vis_max, float(nl_vis_sum) / maxi(1, nl_frames), int(m.get("dmg_shown") if m.get("dmg_shown") != null else -1), int(m.get("dmg_made") if m.get("dmg_made") != null else -1), "SUMOK" if m.get("dmg_shown") != null and m.get("dmg_shown") == m.get("dmg_made") else "SUMBAD"])
 	if A.has("hintlog") and m.g != null:
 		var parts: Array = []
 		for k in hint_sec:
@@ -1969,15 +1969,13 @@ func _pause_test(g) -> void:
 		report.append("pause before mean|dt|=%.1fms after=%.1fms" % [a / pz_before.size() * 1000, b / pz_after.size() * 1000])
 		_finish()
 
-## numlog: 필살기 동안 떠 있는 피해 숫자끼리 겹치는 쌍을 센다(TODO 247). 끝날 때 NUMS 줄
+## numlog: 떠 있는 피해 숫자끼리 겹치는 쌍을 센다(TODO 247, 그림 56번부터는 필살기가 아닐 때도). 끝날 때 NUMS 줄
 var nl_frames := 0
 var nl_bad := 0
 var nl_max := 0
 var nl_vis_max := 0 # 필살기 동안 한 프레임에 떠 있는(t<0.5) 피해 숫자 수의 최대
 var nl_vis_sum := 0
-func _numlog(g) -> void:
-	if g.u == null:
-		return
+func _numlog(_g) -> void:
 	nl_frames += 1
 	var L: Array = m.nums.filter(func(n): return n.t < .5)
 	var pairs := 0
@@ -1989,7 +1987,7 @@ func _numlog(g) -> void:
 			var b: Dictionary = L[j]
 			var bb: Vector2 = m.num_box(b)
 			var yb: float = b.y - m.ez(b.t * 2) * 14 / 1.5
-			if absf(a.x - b.x) < (ba.x + bb.x) / 2 - 1 and absf(ya - yb) < (ba.y + bb.y) / 2 - 1:
+			if absf(a.x - b.x) < (ba.x + bb.x) / 2 - 1 and yb - bb.y < ya - 1 and ya - ba.y < yb - 1: # y는 글자의 아랫변(그림 56번)
 				pairs += 1
 	if pairs > 0:
 		nl_bad += 1
