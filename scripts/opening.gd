@@ -55,6 +55,7 @@ static func shot(X: Gfx, I: Dictionary, S: Dictionary, k: float, t: float) -> vo
 		ox += sin(t * 41) * 1.6 * (1 - k)
 	var iw := float(im.get_width())
 	var ih := float(im.get_height())
+	X.use(X.sharp) # 천천히 밀고 키우는 동안 점이 두 칸·세 칸으로 들끓지 않게(sprites_auto/오프닝점)
 	X.image(im, 0, 0, iw, ih, ox, oy, w, h)
 	var a: float = S.wv[0]
 	var b: float = S.wv[1]
@@ -69,6 +70,7 @@ static func shot(X: Gfx, I: Dictionary, S: Dictionary, k: float, t: float) -> vo
 				var src_y := (y - oy) / h * ih
 				X.image(im, 0, src_y, iw, 2.0 / h * ih, ox + d, y, w, 2)
 			y += 2
+	X.use(null)
 
 static func parts(X: Gfx, S: Dictionary, t: float, _k: float) -> void:
 	var n := 26 if S.p == "dust" else 46

@@ -2090,6 +2090,7 @@ func _frame(delta: float) -> void:
 			if n.t < .2:
 				place_num(n)
 	X.base = even_px()
+	X.sharp = SHARP
 	X.begin()
 	w.begin()
 	if font_flush:

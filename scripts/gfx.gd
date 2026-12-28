@@ -11,6 +11,7 @@ var pool_mat: Array = []
 var idx := -1
 var item: RID
 var cur_mat = null
+var sharp = null       # 천천히 밀고 키우는 그림(오프닝·엔딩)에 쓰는 재질. 점이 들끓지 않게
 var base = null        # 재질을 고르지 않았을 때 쓰는 것(점 크기를 고르게: main.gd 의 even_px)
 var item_xf := Transform2D.IDENTITY
 var xf := Transform2D.IDENTITY
