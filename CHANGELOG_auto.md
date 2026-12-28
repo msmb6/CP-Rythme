@@ -251,3 +251,5 @@
 | 209 | 282 | 꾸러미의 바꾸기 스크립트를 그대로 돌림(272에 든 앞 판을 알아보고 나머지만 더함). 웹판 시험 web_bot.sh가 git 없는 폴더에서도 돌게 고침 | scripts/ui.gd, scripts/main.gd, tests/web_bot.sh | 1dfbc07 | `git revert 1dfbc07` |
 | 210 | 283 | 꾸러미의 바꾸기 스크립트를 그대로 돌림(main.gd 두 곳과 그림 하나) | scripts/main.gd, art/ink_moon.png | b9b5458 | `git revert b9b5458` |
 | 211 | 280 | 게임 코드 변경 없음 | TODO.md | 687b2c2 | `git revert 687b2c2` |
+| 212 | 284 | tools/fast_test.py(새 파일): 시험 봇 35가지·규칙 대조·글꼴·시트 검사를 창 없이 2분 안쪽에. test_all.sh·run_all.sh·web_bot.sh: python3가 없으면 python. 게임 코드 변경 없음 | tools/fast_test.py, tools/test_all.sh, tests/rules/run_all.sh, tests/web_bot.sh, tools/README.md | e4267cb | `git revert e4267cb` |
+| 213 | 239 | 인계 문서를 제미나이용으로: GEMINI.md(새 파일, 코드에서 자주 걸리는 것·무엇을 고쳤을 때 무엇을 돌리나), HANDOFF·DECISIONS·TODO·START_PROMPT·README는 한 칸 위 `D:\Cluade\Jemini`의 문서를 기준으로 가리키게, 지난 자동 작업 기록은 docs로. 205번의 되돌리는 명령 바로잡음. 게임 코드 변경 없음 | *.md | 45f9aea | 문서만 |
