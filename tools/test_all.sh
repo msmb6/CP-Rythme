@@ -5,6 +5,8 @@
 # 느린 컴퓨터(또는 다른 일과 함께 돌릴 때): CP_TIMEOUT=900 sh tools/test_all.sh <godot>  → 시험 하나의 제한 시간(초, 기본 300)
 # 빠른 모드: sh tools/test_all.sh <godot> --quick  → 규칙·회귀 그림·연출·흐름·시계·보스 발도 한 판 (약 13분)
 G=${1:-godot}
+PY=python3; "$PY" -c "" > /dev/null 2>&1 || PY=python # Windows의 파이썬은 이름이 python 하나뿐이다
+export PYTHONUTF8=1 # 한국어 Windows에서 글자를 cp949로 읽고 쓰지 않게
 Q=0; [ "$2" = "--quick" ] && Q=1
 P=$(cd "$(dirname "$0")/.." && pwd)
 T=${TMPDIR:-/tmp}/cp_test_all
@@ -27,13 +29,13 @@ for d in "$HOME/.local/share/godot/app_userdata/달 베는 가락" "$APPDATA/God
 
 "$G" --headless --path . --import > /dev/null 2>&1
 sh tests/rules/run_all.sh "$G" > "$T/rules.log" 2>&1 && grep -q "ALL PASS" "$T/rules.log" && grep -q "diff 0" "$T/rules.log" && ok "규칙 대조 (원본 JS와 같음)" || ng "규칙 대조 — $T/rules.log"
-python3 tests/font_check.py > "$T/font.log" 2>&1 && ok "글꼴 글자" || ng "글꼴 글자 — $T/font.log"
-python3 tests/sprites/check_frames.py > "$T/frames.log" 2>&1 && ok "시트 프레임" || ng "시트 프레임 — $T/frames.log"
-python3 tests/sprites/iai_cut_check.py > "$T/iaicut.log" 2>&1 && ok "발도 검격 시트·뒷모습 칸" || ng "발도 검격 시트 — $T/iaicut.log"
-python3 tests/sprites/enemy_cells.py > "$T/cells.log" 2>&1 && ok "적 시트 체력바 높이" || ng "적 시트 — $T/cells.log"
-python3 tests/bot_modes_check.py > "$T/modes.log" 2>&1 && ok "시험 모드 설명" || ng "시험 모드 설명 — $T/modes.log"
-python3 tests/bat_parity.py > "$T/parity.log" 2>&1 && ok "sh·bat 시험 목록이 같음" || ng "sh·bat 시험 목록 — $T/parity.log"
-python3 tests/loop_check.py > "$T/loop.log" 2>&1 && ok "곡 층 루프" || ng "곡 층 루프 — $T/loop.log"
+"$PY" tests/font_check.py > "$T/font.log" 2>&1 && ok "글꼴 글자" || ng "글꼴 글자 — $T/font.log"
+"$PY" tests/sprites/check_frames.py > "$T/frames.log" 2>&1 && ok "시트 프레임" || ng "시트 프레임 — $T/frames.log"
+"$PY" tests/sprites/iai_cut_check.py > "$T/iaicut.log" 2>&1 && ok "발도 검격 시트·뒷모습 칸" || ng "발도 검격 시트 — $T/iaicut.log"
+"$PY" tests/sprites/enemy_cells.py > "$T/cells.log" 2>&1 && ok "적 시트 체력바 높이" || ng "적 시트 — $T/cells.log"
+"$PY" tests/bot_modes_check.py > "$T/modes.log" 2>&1 && ok "시험 모드 설명" || ng "시험 모드 설명 — $T/modes.log"
+"$PY" tests/bat_parity.py > "$T/parity.log" 2>&1 && ok "sh·bat 시험 목록이 같음" || ng "sh·bat 시험 목록 — $T/parity.log"
+"$PY" tests/loop_check.py > "$T/loop.log" 2>&1 && ok "곡 층 루프" || ng "곡 층 루프 — $T/loop.log"
 mkdir -p "$T/fx" "$T/ultfx"
 # 가장 오래 걸리는 두 연출 시험은 함께 돌린다
 ( bot fx fx shots="$T/fx"; echo $? > "$T/fx.rc" ) &
@@ -49,7 +51,7 @@ bot songs5 songs stage=4 quit=40 && grep -q "SONGSOK" "$T/songs5.log" && ok "스
 bot debug fixed debugcheck quit=120 && grep -q "DEBUGOK" "$T/debug.log" && ok "디버그 모드(\` 키, 12가지)" || ng "디버그 모드 — $T/debug.log"
 bot volume fixed volume quit=60 && grep -q "VOLOK" "$T/volume.log" && ok "곡·효과음 음량(M·F)" || ng "음량 — $T/volume.log"
 mkdir -p "$T/opvol"
-bot opvol opvol quit=40 shots="$T/opvol" && grep -q "OPREC" "$T/opvol.log" && { if command -v ffmpeg > /dev/null; then python3 tests/opvol_check.py "$T/opvol" > "$T/opvol_check.log" 2>&1 && ok "오프닝 음량 ($(grep -o '[+-][0-9.]*dB OPVOLOK' "$T/opvol_check.log"))" || ng "오프닝 음량 — $T/opvol_check.log"; else ok "오프닝 녹음 (ffmpeg가 없어 크기는 안 잼)"; fi; } || ng "오프닝 녹음 — $T/opvol.log"
+bot opvol opvol quit=40 shots="$T/opvol" && grep -q "OPREC" "$T/opvol.log" && { if command -v ffmpeg > /dev/null; then "$PY" tests/opvol_check.py "$T/opvol" > "$T/opvol_check.log" 2>&1 && ok "오프닝 음량 ($(grep -o '[+-][0-9.]*dB OPVOLOK' "$T/opvol_check.log"))" || ng "오프닝 음량 — $T/opvol_check.log"; else ok "오프닝 녹음 (ffmpeg가 없어 크기는 안 잼)"; fi; } || ng "오프닝 녹음 — $T/opvol.log"
 sh tests/golden_check.sh "$G" > "$T/golden.log" 2>&1 && ok "화면 회귀 그림" || ng "화면 회귀 그림 — $T/golden.log"
 bot qfall fixed fallcheck glass stage=2 quit=280 && grep -q "FALLOK" "$T/qfall.log" && grep -q "발도 성공" "$T/qfall.log" && ok "보스 발도 성공 (여왕)" || ng "보스 발도 — $T/qfall.log"
 if [ $Q = 1 ]; then [ -n "$SAVE" ] && cp "$T/save_backup.cfg" "$SAVE"; echo "빠른 모드 실패 $fail  (기록: $T)"; exit $fail; fi
@@ -82,7 +84,7 @@ bot calib calib quit=60 && grep -q "cal=+4[0-5]\|cal=+3[5-9]" "$T/calib.log" && 
 bot touch touch touchpause quit=200 && grep -q "TOUCHOK" "$T/touch.log" && grep -q "TPAUSEOK" "$T/touch.log" && ok "터치" || ng "터치 — $T/touch.log"
 bot save1 save1 quit=40 && bot save2 save2 quit=40 && grep -q "game easy=true guide=false shake=false keyall=true" "$T/save2.log" && ok "저장 유지" || ng "저장 — $T/save2.log"
 if [ "$AUD" = PulseAudio ]; then
-  mkdir -p "$T/sync"; bot sync sync shots="$T/sync" quit=90 && python3 tests/sync_analyze.py "$T/sync" . > "$T/sync.txt" 2>&1 && tail -1 "$T/sync.txt" | awk '{gsub("ms","",$NF); exit !($NF+0 <= 12)}' && ok "효과음 박자 $(tail -1 "$T/sync.txt" | sed "s/.*평균/평균/")" || ng "효과음 박자 — $T/sync.txt"
+  mkdir -p "$T/sync"; bot sync sync shots="$T/sync" quit=90 && "$PY" tests/sync_analyze.py "$T/sync" . > "$T/sync.txt" 2>&1 && tail -1 "$T/sync.txt" | awk '{gsub("ms","",$NF); exit !($NF+0 <= 12)}' && ok "효과음 박자 $(tail -1 "$T/sync.txt" | sed "s/.*평균/평균/")" || ng "효과음 박자 — $T/sync.txt"
 else
   echo "SKIP  효과음 박자 (실제 오디오 장치가 없음)"
 fi
@@ -93,11 +95,11 @@ if timeout 300 "$G" --headless --path . --export-release "Web" "$T/web/index.htm
   ok "웹 내보내기 (pck $(du -m "$T/web/index.pck" | cut -f1)MB, wasm $(du -m "$T/web/index.wasm" | cut -f1)MB)"
 elif grep -q "No export template found\|template" "$T/web.log"; then echo "SKIP  웹 내보내기 (웹 내보내기 템플릿이 없음)"; else ng "웹 내보내기 — $T/web.log"; fi
 # 내보낸 묶음 안: 출처·라이선스(CREDITS.md·font/OFL.txt·licenses/)가 있고 시험·작업 문서·.bak가 없는지
-[ -s "$T/web/index.pck" ] && { python3 tests/pck_list.py "$T/web/index.pck" --check > "$T/webpck.log" 2>&1 && ok "웹 묶음 내용 ($(grep -o '파일 [0-9]*개' "$T/webpck.log"), 출처·라이선스 있음)" || ng "웹 묶음 내용 — $T/webpck.log"; }
+[ -s "$T/web/index.pck" ] && { "$PY" tests/pck_list.py "$T/web/index.pck" --check > "$T/webpck.log" 2>&1 && ok "웹 묶음 내용 ($(grep -o '파일 [0-9]*개' "$T/webpck.log"), 출처·라이선스 있음)" || ng "웹 묶음 내용 — $T/webpck.log"; }
 # Windows 내보내기(템플릿이 있을 때만): exe가 나오고, 그 안에 붙은 묶음도 같은 검사
 mkdir -p "$T/win"
 if timeout 300 "$G" --headless --path . --export-release "Windows Desktop" "$T/win/DalBeneunGarak.exe" > "$T/win.log" 2>&1 && ! grep -q "ERROR:" "$T/win.log" && [ -s "$T/win/DalBeneunGarak.exe" ]; then
-  python3 tests/pck_list.py "$T/win/DalBeneunGarak.exe" --check > "$T/winpck.log" 2>&1 && ok "Windows 내보내기 (exe $(du -m "$T/win/DalBeneunGarak.exe" | cut -f1)MB, $(grep -o '파일 [0-9]*개' "$T/winpck.log"), 출처·라이선스 있음)" || ng "Windows 내보내기 묶음 — $T/winpck.log"
+  "$PY" tests/pck_list.py "$T/win/DalBeneunGarak.exe" --check > "$T/winpck.log" 2>&1 && ok "Windows 내보내기 (exe $(du -m "$T/win/DalBeneunGarak.exe" | cut -f1)MB, $(grep -o '파일 [0-9]*개' "$T/winpck.log"), 출처·라이선스 있음)" || ng "Windows 내보내기 묶음 — $T/winpck.log"
 elif grep -q "No export template found\|template" "$T/win.log"; then echo "SKIP  Windows 내보내기 (Windows 내보내기 템플릿이 없음)"; else ng "Windows 내보내기 — $T/win.log"; fi
 # 웹판에서 보스 발도(시험 봇을 넣은 웹 내보내기 + Chrome): node·playwright(PW)·Chrome(CHROME)이 있을 때만
 if [ -s "$T/web/index.pck" ] && command -v node >/dev/null && [ -n "$PW" ] && [ -n "$CHROME" ]; then

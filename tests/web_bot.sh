@@ -4,6 +4,7 @@
 #       sh tests/web_bot.sh <godot> perf fallcheck glass stage=2   → 그 옵션으로 한 판(성능 보기 등)
 # 필요: node, playwright(PW=모듈 경로), Chrome(CHROME=실행 파일), Godot 웹 내보내기 템플릿
 G=${1:-godot}; shift
+PY=python3; "$PY" -c "" > /dev/null 2>&1 || PY=python # Windows의 파이썬은 이름이 python 하나뿐이다
 P=$(cd "$(dirname "$0")/.." && pwd); T=${TMPDIR:-/tmp}/cp_webbot_$$
 mkdir -p "$T/p" "$T/web" "$T/srv"
 if [ -d "$P/.git" ]; then
@@ -19,13 +20,13 @@ sed -i 's#exclude_filter="tests/\*, #exclude_filter="#' export_presets.cfg # 시
 "$G" --headless --path . --export-release "Web" "$T/web/index.html" > "$T/export.log" 2>&1
 [ -f "$T/web/index.pck" ] || { echo "웹 내보내기 실패 — $T/export.log WEBBOTBAD"; exit 1; }
 PORT=$((8700 + $$ % 200))
-python3 -m http.server $PORT --bind 127.0.0.1 --directory "$T/srv" > /dev/null 2>&1 &
+"$PY" -m http.server $PORT --bind 127.0.0.1 --directory "$T/srv" > /dev/null 2>&1 &
 SRV=$!
 sleep 1
 run() { # run 이름 기다릴초 bot옵션...
   n=$1; w=$2; shift 2
   mkdir -p "$T/srv/$n"; cp -r "$T/web/." "$T/srv/$n/"
-  python3 - "$T/srv/$n/index.html" "$@" <<'E'
+  "$PY" - "$T/srv/$n/index.html" "$@" <<'E'
 import json, sys
 p = sys.argv[1]; s = open(p, encoding='utf-8').read()
 s = s.replace('"args":[]', '"args":' + json.dumps(['--', 'bot'] + sys.argv[2:]), 1)
