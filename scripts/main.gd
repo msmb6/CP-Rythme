@@ -125,6 +125,9 @@ func reset_run() -> void:
 	my_r = 1.0
 	hurt_ms = -1e9
 	combo_ms = -1e9
+	heal_ms = -1e9
+	snap_ms = -1e9
+	combo_was = 0
 	pickT = -1.0
 	ult_ms = -1e9
 	ult_was = 0.0
@@ -1908,7 +1911,15 @@ func _frame(delta: float) -> void:
 				var r: float = cl(f.hp / f.max)
 				if (now_ms - f.get("jt", -1e9)) / 1000.0 > .3:
 					f.lag = maxf(r, float(f.get("lag", r)) - delta * .9)
+			var r0 := my_r
 			my_r = g.hp / g.maxhp
+			if my_r - r0 > .025: # 한 번에 되찾은 체력(악구 회복, 스테이지를 깸)
+				heal_from = r0
+				heal_ms = now_ms
+			if combo_was >= 10 and g.combo == 0: # 길게 잇던 연속이 끊김
+				snap_n = combo_was
+				snap_ms = now_ms
+			combo_was = g.combo
 			if (now_ms - hurt_ms) / 1000.0 > .35: # 적과 같이, 잠깐 두었다가 따라 줄어든다
 				my_lag = maxf(my_r, my_lag - delta * .9)
 	var t := st() if snd.cur != null else 0.0

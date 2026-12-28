@@ -1,4 +1,4 @@
-"""창을 띄우지 않고 2분쯤에 끝나는 시험 묶음. 게임을 고칠 때마다 이것부터 돌린다. (Windows·리눅스·mac)
+"""창을 띄우지 않고 3~4분에 끝나는 시험 묶음. 게임을 고칠 때마다 이것부터 돌린다. (Windows·리눅스·mac)
 
   python tools/fast_test.py                        Godot를 알아서 찾아 모두 돌린다
   python tools/fast_test.py <godot 실행 파일>       자리를 알려 줄 때

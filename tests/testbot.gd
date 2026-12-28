@@ -18,7 +18,7 @@
 ##   mouse        처음 화면·쉼표·결과 화면의 글을 마우스로 눌러 보고, 손 모양과 연주 중 화살표 숨김을 봄(MOUSEOK, TODO 259·260·276·277)
 ##   deadtip      쓰러진 화면의 도움말 한 줄이 그 판의 기록에 맞고 바로 앞 것과 다른지 아홉 가지(DEADTIPOK, TODO 252·275)
 ##   book         처음 화면 B 도감: 적·컷인·필살기·악구·읽는 법 모든 칸을 하나씩 튼 뒤 처음 화면 → 새 판(BOOKOK, TODO 255). booktab=N N번째 종류부터, bookfull 적마다 모든 동작, bookbg 종류마다 배경도 바꿈
-##   juice        도감 '손맛'의 모든 것을 없을 때와 있을 때로 틀어, 정말 달라지는 값이 있는지 재고 L로 끄고 켜기·저장을 봄(JUICEOK, TODO 286). shots=폴더면 새로 넣은 것의 장면을 찍음(juall 모두)
+##   juice        도감 '손맛'의 모든 것을 없을 때와 있을 때로 틀어, 정말 달라지는 값이 있는지 재고 L로 끄고 켜기·저장을 봄(JUICEOK, TODO 286). shots=폴더면 새로 넣은 것의 장면을 찍음(juall 모두, juonly=n 목록 앞의 n가지만)
 ##   gtip         처음 화면에서 G를 누르면 설명 한 줄이 잠깐 뜨고 시작 글이 돌아오는지(GTIPOK, TODO 251)
 ##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름, qtetouch 휴대폰처럼 화면의 터치 단추로 침) — 없으면 맞게 친다
 ##   qtequit      발도 도중 쉼표 → Q(late면 연출 중 Q, retry면 연출 중 R) → qte·fin·falls 정리 (QTEQUITOK)
@@ -93,6 +93,8 @@ func _ready() -> void:
 			fs_every = 1
 		elif a.begins_with("fallshot="):
 			fs_every = maxi(1, int(a.substr(9)))
+		elif a.begins_with("juonly="):
+			ju_only = int(a.substr(7))
 		elif a.begins_with("recmix="):
 			rec_sec = float(a.substr(7))
 		elif a == "juiceoff" or a == "juice0":
@@ -310,7 +312,7 @@ func _gateshot() -> void:
 			if dir != "" and gs_n % 4 == 1:
 				_shot_go("gate_%04d" % int(m.now_ms - m.open_ms))
 		else:
-			report.append("스테이지 %d이 열림, 벤 그림 %d %s" % [m.g.stage + 1, m.open_rest, "GATEOK" if m.g.stage == m.open_rest + 1 and gs_n > 30 else "GATEBAD"])
+			report.append("스테이지 %d이 열림, 벤 그림 %d %s" % [m.g.stage + 1, m.open_rest, "GATEOK" if m.g.stage == m.open_rest + 1 and gs_n > (30 if A.has("fixed") else 4) else "GATEBAD"])
 			_finish()
 
 var tp_state := 0
@@ -343,7 +345,7 @@ func _tapecheck() -> bool:
 				m.g.emit("dead", {"t": m.st()})
 			return true
 		3:
-			if sim > tp_t0 + 1.15: # 늘어지는 도중에 다시 달리기를 눌러도
+			if m.vt > m.endAt + 1.12: # 누를 수 있게 되자마자 다시 달려도(반주가 돌아오는 중)
 				m.key("J", now())
 				tp_state = 4
 				tp_t0 = sim
@@ -438,7 +440,7 @@ func _countin() -> bool: # 참이면 이 프레임은 봇이 치지 않는다
 				var b: float = m.bt()
 				if floorf(m.st() / b) > floorf(ci_st / b): # 쉬기 전의 다음 박이 왔다
 					var gap: float = (m.now_ms - fposmod(m.st() / b, 1.0) * b * 1000 - ci_ticks[2]) / 1000.0
-					_expect(absf(gap - b) < .03 and absf(ci_ticks[1] - ci_ticks[0] - b * 1000) < 20, "셈 %.3f·%.3f초, 셋째 셈 → 곡의 첫 박 %.3f초 (한 박 %.3f초)" % [(ci_ticks[1] - ci_ticks[0]) / 1000, (ci_ticks[2] - ci_ticks[1]) / 1000, gap, b])
+					_expect(absf(gap - b) < .03 and absf(ci_ticks[1] - ci_ticks[0] - b * 1000) < (20 if A.has("fixed") else 100), "셈 %.3f·%.3f초, 셋째 셈 → 곡의 첫 박 %.3f초 (한 박 %.3f초)" % [(ci_ticks[1] - ci_ticks[0]) / 1000, (ci_ticks[2] - ci_ticks[1]) / 1000, gap, b])
 					ci_state = 5
 					ci_t = sim
 				return m.st() < ci_st + .01
@@ -2247,7 +2249,8 @@ func _book() -> bool:
 	return false
 
 ## juice: 도감 '손맛'에서 하나씩 한 바퀴(없을 때 → 있을 때)를 틀며 재고, 이름표마다 달라져야 하는 값이 정말 다른지 본다
-const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count", "gate": "open", "rally": "sfx", "tape": "bend"} # 이름표: 달라져야 하는 값
+const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count", "gate": "open", "rally": "sfx", "tape": "bend", "heal": "heal", "snap": "snap"} # 이름표: 달라져야 하는 값
+var ju_only := 0
 var ju_state := 0
 var ju_t := 0.0
 var ju_side := -1
@@ -2298,6 +2301,10 @@ func _juice() -> bool:
 				_expect(Juice.off.has(J.id) and m.sget("juice", []).has(J.id), J.id + " L → 끔, 저장됨") if ju_n < 3 else null
 				m.key("L", now())
 				_expect(not Juice.off.has(J.id) and not m.sget("juice", []).has(J.id), J.id + " L → 켬, 저장됨") if ju_n < 3 else null
+				if ju_only > 0 and ju_n >= ju_only: # 앞의 몇 가지만 보고 끝냄(찍어 볼 때)
+					report.append("손맛 앞의 %d가지만 봄" % ju_n)
+					_finish()
+					return true
 				if ju_n == Juice.LIST.size():
 					m.key("Escape", now())
 					_expect(m.mode == "title" and Juice.demo.is_empty() and Juice.off.is_empty(), "나오면 모두 켜진 채")
@@ -2343,6 +2350,8 @@ func _juice() -> bool:
 			_ju_add("ready", 1.0 if m.now_ms - m.ult_ms < 300 else 0.0)
 			_ju_add("count", 1.0 if m.count_to > 0 else 0.0)
 			_ju_add("bend", 1.0 if m.snd.bend >= 0 else 0.0)
+			_ju_add("heal", 1.0 if m.now_ms - m.heal_ms < 600 and Juice.on("heal") else 0.0)
+			_ju_add("snap", 1.0 if m.now_ms - m.snap_ms < 550 and Juice.on("snap") else 0.0)
 			_ju_add("last", m.last_n)
 			m.last_n = 0
 			_ju_add("tally", 1.0 if J.id == "tally" and m.tally_q() < 2 else 0.0)

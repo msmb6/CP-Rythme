@@ -118,6 +118,11 @@ var my_lag := 1.0          # 내 체력 막대에 남은 자국(손맛 mybar)
 var my_r := 1.0            # 바로 앞 프레임의 내 체력 비율
 var hurt_ms := -1e9        # 맞은 진짜 시각
 var combo_ms := -1e9       # 연속 고비를 넘은 진짜 시각(손맛 combo)
+var combo_was := 0
+var snap_n := 0            # 방금 끊긴 연속(손맛 snap)
+var snap_ms := -1e9
+var heal_from := 1.0       # 되찾기 전의 체력 비율(손맛 heal)
+var heal_ms := -1e9
 var pickT := -1.0          # 강화 카드를 고른 때(손맛 pick)
 var ult_ms := -1e9         # 필살기가 막 찬 진짜 시각(손맛 ready)
 var ult_was := 0.0
@@ -774,8 +779,14 @@ func my_bar(x: float, y: float) -> void:
 	if on and my_lag > k:
 		box(x + 1, y + 1, 110 * my_lag, 7, "#fff3cf")
 	box(x + 1, y + 1, 110 * k, 7, ("#ff324a" if sin(vt * 10) > 0 else "#a01c30") if k < .3 else "#e8485a")
+	var ha: float = (now_ms - heal_ms) / 600.0
+	var hl: bool = ha < 1 and k > heal_from and Juice.on("heal") and not paused
+	if hl: # 되찾은 만큼 초록빛으로 차오른다
+		var hk := heal_from + (k - heal_from) * ez(ha * 2)
+		box(x + 1 + 110 * heal_from, y + 1, 110 * (k - heal_from), 7, "#0b0a14")
+		box(x + 1 + 110 * heal_from, y + 1, 110 * (hk - heal_from), 7, Gfx.C("#eafff0").lerp(Gfx.C("#5fd67a"), cl(ha * 2)).lerp(Gfx.C("#e8485a"), cl(ha * 2.5 - 1.5)))
 	box(x + 1, y + 1, 110 * k, 2, "rgba(255,255,255,.35)")
-	text(str(int(ceil(g.hp))), x + 116, y + 9, "#fff", .86)
+	text(str(int(ceil(g.hp))), x + 116, y + 9, "#9dffb0" if hl else "#fff", .86)
 
 ## 필살 게이지. 막 찬 순간에는 막대가 하얗게 부푼다(손맛 ready). 돌려주는 값: 가득 찼을 때의 깜박임(0~1)
 func ult_bar(x: float, y: float) -> float:
@@ -793,6 +804,13 @@ func combo_hot() -> bool:
 	return Juice.on("combo") and (now_ms - combo_ms) / 1000.0 < bt()
 
 func combo_num(x: float, y: float) -> void:
+	if g.combo <= 4:
+		var sk: float = (now_ms - snap_ms) / 550.0
+		if sk < 1 and Juice.on("snap") and not paused: # 방금 끊긴 연속: 잿빛으로 떨어지며 사라진다
+			X.alpha = 1 - sk * sk
+			digits(str(snap_n), x, y + 14 * sk * sk, "#8a8498", 2, false)
+			X.alpha = 1
+		return
 	var pp := cl(1 - (vt - judge.t) * 6) if judge != null else 0.0
 	var hot := combo_hot()
 	var a: float = (now_ms - combo_ms) / 1000.0
@@ -816,7 +834,7 @@ func hud(t: float) -> void:
 	X.image(I["ic_hud"], 0, 0, 10, 10, .5 * S, 8.75 * S, 7.5 * S, 7.5 * S)
 	X.image(I["ic_hud"], 10, 0, 10, 10, .5 * S, 20.25 * S, 7.5 * S, 7.5 * S, Gfx.C(gc) if nm != "" else Color.WHITE)
 	X.image(I["ic_hud"], 20, 0, 10, 10, .5 * S, 31.25 * S, 7.5 * S, 7.5 * S, Color(1.3, 1.3, 1.3) if p > .5 else Color.WHITE)
-	if g.combo > 4 and cut_band(30) == Vector2.ZERO: # 컷인이 지나가는 동안은 숨긴다(sprites_auto/컷인자리)
+	if cut_band(30) == Vector2.ZERO: # 컷인이 지나가는 동안은 숨긴다(sprites_auto/컷인자리)
 		combo_num(8, 62)
 	var bs = null
 	for f in g.foes:

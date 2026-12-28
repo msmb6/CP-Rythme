@@ -65,6 +65,8 @@ const PLAY := { # 보기: [[몇 박째, 할 일] …], 한 차례의 길이(박)
 	# 화면 표시: 가운데에 그 표시를 그려 보여 준다
 	"ui_pop": [[[.19, "pJ"], [1.12, "pJ"], [2, "pK"], [4.31, "pJ"]], 6.0, 700.0], # GOOD, GREAT, PERFECT, 엇나감
 	"ui_hp": [[[0, "hurt"], [2, "hurt"]], 4.0, 60.0],
+	"ui_snap": [[[0, "cJ"], [.5, "cJ"], [1, "snap"]], 3.5, 60.0],
+	"ui_heal": [[[1, "heal"]], 3.0, 60.0],
 	"ui_combo": [[[0, "cJ"], [.5, "cJ"], [1, "cJ"], [1.5, "cJ"]], 4.0, 60.0],
 	"ui_card": [[[0, "cards"], [2, "pick"]], 4.0, 60.0],
 	"ui_tally": [[[0, "tally"]], 5.0, 60.0],
@@ -128,6 +130,8 @@ func clear(m) -> void:
 	m.my_lag = 1.0
 	m.hurt_ms = -1e9
 	m.combo_ms = -1e9
+	m.snap_ms = -1e9
+	m.heal_ms = -1e9
 	m.ult_ms = -1e9
 	m.open_ms = -1e9
 	m.count_to = 0.0
@@ -262,7 +266,7 @@ func top() -> int:
 ## 매 프레임: 연습판을 한 걸음 돌린다
 func step(m, t: float) -> void:
 	var g = m.g
-	if tab != JT or Juice.LIST[sel[JT]].v != "ui_hp":
+	if tab != JT or not ["ui_hp", "ui_heal"].has(Juice.LIST[sel[JT]].v):
 		g.hp = g.maxhp
 	g.groove = 50.0
 	for f in g.foes:
@@ -367,9 +371,11 @@ func juice_step(m, t: float) -> void:
 		j_lab = ""
 		Juice.demo = [J.id, side == 1]
 		g.phrase = null
-		g.combo = 8 if J.v == "ui_combo" else 0
-		g.hp = g.maxhp
-		m.my_lag = 1.0
+		g.combo = 8 if J.v == "ui_combo" else 22 if J.v == "ui_snap" else 0
+		m.combo_was = 0
+		g.hp = g.maxhp * (.35 if J.v == "ui_heal" else 1.0)
+		m.my_r = g.hp / g.maxhp
+		m.my_lag = m.my_r
 		m.offers = null
 		m.pickT = -1.0
 		m.count_to = 0.0
@@ -417,6 +423,14 @@ func juice_do(m, t: float, what: String) -> void:
 			g.combo += 1
 			juice_do(m, t, "J")
 			j_lab = "%d연속" % g.combo
+		"snap":
+			j_lab = "엇나감"
+			g.combo = 0
+			m.hero.an = "hit"
+			m.hero.t = m.vt
+		"heal":
+			j_lab = "체력 30 회복"
+			g.hp += 30
 		"hurt":
 			j_lab = "맞음"
 			g.hp -= 26
@@ -562,7 +576,8 @@ func draw(m, _t: float) -> void:
 			"ui_pop", "ui_last": m.lane(m.st(), -146.0, true)
 			"ui_ready": m.ult_bar(18, 82)
 			"ui_hp": m.my_bar(18, 82)
-			"ui_combo": m.combo_num(18, 100)
+			"ui_combo", "ui_snap": m.combo_num(18, 100)
+			"ui_heal": m.my_bar(18, 82)
 			"ui_card":
 				m.box(8, 72, 350, 146, "rgba(6,4,14,.72)")
 				if m.offers != null:
