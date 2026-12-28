@@ -718,6 +718,7 @@ func qte_press(k: String, t: float) -> void:
 		qte_fail()
 		return
 	snd.note(k, t, gr)
+	snd.hit("J", t) # 음표에서 떼어 낸 '탁'(TODO 287). 발도에서는 예전처럼 늘 함께 난다
 	qte.res.append(gr)
 	qte.i += 1
 	puff(hero.x + 10, GY - 30, 6, ["#fff3cf", KC[k]], 60, -30, .4)
