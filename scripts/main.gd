@@ -2021,6 +2021,7 @@ func _frame(delta: float) -> void:
 var dbg := DebugMode.new() # 디버그 모드 (scripts/debug.gd)
 var book := BookMode.new() # 도감 (scripts/book.gd)
 var warmed := 0
+var cam := Vector3.ZERO # 시험용: 이번 프레임의 화면 밀림과 배율
 var font_flush := false # 다음 그리기 전에 글꼴 크기 캐시를 비운다(스테이지 시작·처음 화면)
 
 ## 셰이더 미리 데우기: 불러오는 동안 네 셰이더를 눈에 안 띄게 한 번씩 그려 처음 쓰는 순간 끊기지 않게 한다
@@ -2138,6 +2139,7 @@ func _draw_frame(dt: float, t: float) -> void:
 		sx += kick
 	var z: float = 1 + (kzoom if shakeOn else 0.0) + (.006 if g.level() >= 3 else .003) * pow(1 - fposmod(t / bt(), 1.0), 3)
 	var lx := .6 if Juice.on("lean") else .35 # 적 쪽을 가운데로
+	cam = Vector3(sx, sy, z + lean) # 시험용(meter)
 	tone += ((([.6, .38, .18, 0, 0][g.level()]) if mode == "play" else 0.0 if mode == "book" else .3) - tone) * minf(1, dt * 2.5) # 몰입할수록 색이 돌아온다
 	X.rect_px(0, 0, W * S, H * S, Gfx.C("#04030a"))
 	if impact > 0:

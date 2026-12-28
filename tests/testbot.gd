@@ -28,6 +28,8 @@
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
 ##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만, goldend 처음 화면·컷인·발도·엔딩·이긴 결과 화면, goldfail 발도 실패 '단죄'까지, toup 스테이지 끝 강화 화면까지 가서 g_up 찍고 끝냄) — tests/golden_check.sh
 ##   fallshot     보스를 벤 뒤 QTE·발도·쓰러짐 동안 매 프레임 찍기(fallshot=n 이면 n프레임마다, shots=폴더) — tools/boss_preview.sh
+##   meter        화면이 얼마나 움직이고 번쩍이는지, 조각이 얼마나 떠 있는지를 잼(METER 줄, TODO 291). juiceoff 손맛 모두 끔, juice0 처음 일곱만
+##   recmix=초    연주가 시작되면 모든 소리를 그만큼 녹음(shots=폴더에 mix.wav, 고정 시계 없이) — 손맛을 켜고 끈 크기를 견줄 때
 ##   countin      연주 중 쉼표를 걸었다 풀어: 세 박을 세고, 센 박과 곡의 다음 박이 한 줄로 이어지며, 그 뒤에도 정확히 치는지. 세는 중 다시 쉼표·R도 봄(COUNTOK, TODO 290). shots=폴더면 시작과 세는 장면을 찍음
 ##   clearshot=n  보통 스테이지의 마지막 적을 벤 뒤 강화 화면이 뜰 때까지 n프레임마다 찍고, 언제 갈라졌는지 적은 뒤 끝냄(shots=폴더, TODO 288)
 ##   finresize    먹 화면 동안 창 크기·세로 창·F11 (shots=폴더에 fr_big·fr_tall·fr_back)
@@ -89,6 +91,12 @@ func _ready() -> void:
 			fs_every = 1
 		elif a.begins_with("fallshot="):
 			fs_every = maxi(1, int(a.substr(9)))
+		elif a.begins_with("recmix="):
+			rec_sec = float(a.substr(7))
+		elif a == "juiceoff" or a == "juice0":
+			for j in Juice.LIST:
+				if a == "juiceoff" or j.r > 0:
+					Juice.off[j.id] = true
 		elif a.begins_with("clearshot="):
 			cs_every = maxi(1, int(a.substr(10)))
 		if a.begins_with("quit="):
@@ -283,6 +291,7 @@ func _fallcheck() -> void:
 	fc_prev = md
 
 ## fallshot(=n): 보스를 벤 뒤 QTE·발도·쓰러짐 동안 n프레임마다(기본 1) shots=폴더에 fall00001.png… — tools/boss_preview.sh 가 영상으로 만든다
+var rec_sec := 0.0
 var fs_every := 0
 var fs_n := 0
 func _fallshot() -> void:
@@ -290,6 +299,42 @@ func _fallshot() -> void:
 		fs_n += 1
 		if (fs_n - 1) % fs_every == 0:
 			_shot_go("fall%05d" % fs_n)
+
+var mt_n := 0
+var mt := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+var mt_max := 0.0
+func _meter() -> void:
+	if m.mode != "play" or m.g == null or m.freeze > 9:
+		return
+	var c: Vector3 = m.cam
+	mt_n += 1
+	var d := Vector2(c.x, c.y).length()
+	mt[0] += d
+	mt[1] += c.z - 1
+	mt[2] += m.flash * .5
+	mt[3] += m.parts.size()
+	mt[4] += 1.0 if d > 3 else 0.0
+	mt[5] += 1.0 if m.impact > 0 else 0.0
+	mt_max = maxf(mt_max, d)
+
+func _meter_say() -> void:
+	var k := maxf(1, mt_n)
+	report.append("METER %d프레임 · 화면 밀림 평균 %.2f 최대 %.1f(단위 1/480폭) · 3단위 넘게 밀린 때 %.1f%% · 다가감 평균 %.2f%% · 번쩍임 평균 %.1f%% · 흑백 %.1f%% · 떠 있는 조각 평균 %.1f" % [mt_n, mt[0] / k, mt_max, mt[4] / k * 100, mt[1] / k * 100, mt[2] / k * 100, mt[5] / k * 100, mt[3] / k])
+
+var rx_t := -1.0
+var rx: AudioEffectRecord
+func _recmix(sec: float) -> void:
+	if m.mode == "play" and rx == null:
+		rx = AudioEffectRecord.new()
+		AudioServer.add_bus_effect(0, rx)
+		rx.set_recording_active(true)
+		rx_t = sim
+	elif rx != null and rx_t >= 0 and sim > rx_t + sec:
+		rx_t = -1.0
+		rx.set_recording_active(false)
+		rx.get_recording().save_to_wav(dir + "/mix.wav")
+		report.append("RECMIX %.0f초 녹음, 스테이지 %d" % [sec, m.g.stage + 1 if m.g != null else 0])
+		_finish()
 
 var ci_state := 0
 var ci_t := 0.0
@@ -491,6 +536,10 @@ func _process(delta: float) -> void:
 		_fallshot()
 	if cs_every > 0:
 		_clearshot()
+	if A.has("meter"):
+		_meter()
+	if rec_sec > 0:
+		_recmix(rec_sec)
 	if A.has("countin") and _countin():
 		return
 	if A.has("finresize"):
@@ -548,6 +597,8 @@ func _finish() -> void:
 	if finished:
 		return
 	finished = true
+	if A.has("meter"):
+		_meter_say()
 	if A.has("textbox"):
 		report.append("글자 겹침 %d쌍 %s" % [tb_pairs.size(), "TEXTOK" if tb_pairs.is_empty() else "TEXTBAD"])
 	if A.has("numlog"):
