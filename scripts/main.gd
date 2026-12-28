@@ -2300,7 +2300,7 @@ func _draw_frame(dt: float, t: float) -> void:
 				elif tb[0] == "L" and g.ult < 100:
 					pass
 				else:
-					keycap(tb[0], tb[1], tb[2], 2.1, .75)
+					keycap(tb[0], tb[1], tb[2], 2.1)
 				X.alpha = 1
 	if mode == "book":
 		book.draw(self, t)
@@ -2342,7 +2342,7 @@ func gate_cut(k: float) -> void:
 	X.alpha = 1.0 - maxf(0.0, (k - .75) / .25)
 	for q in [-1.0, 1.0]: # 왼쪽(제목)은 왼쪽 아래로, 오른쪽(쿠노이치와 달)은 오른쪽 위로
 		var o: Vector2 = d * q
-		var far: Vector2 = o + Vector2(q * 280 * S, 0)
+		var far: Vector2 = o + Vector2(q * W * S, 0) # 그림 끝까지. 280이던 때는 쉼터 그림의 왼쪽 위와 오른쪽 아래 귀퉁이가 비어 뒤의 체력 하트가 비쳤다(그림 55번)
 		X.image_clip(ti, PackedVector2Array([a + o, e + o, e + far, a + far]), Rect2(o, Vector2(W * S, H * S)), src, mod)
 	if not rest and I.get("logo") != null:
 		X.image(I["logo"], 0, 0, 342, 112, 14 * S - d.x, 6 * S - d.y, 256.5 * S, 84 * S)

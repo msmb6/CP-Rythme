@@ -403,8 +403,8 @@ func ink_name(s: String, x: float, y: float, c, al := "center", o = "#0b0a14", z
 
 # ---------- 화면: 글자와 악보
 func keycap(k: String, x: float, y: float, s := 1.0, a := 1.0, fil := 1) -> void:
-	var ga := X.alpha
-	X.alpha = a
+	var ga := X.alpha # 밖에서 정한 투명도 위에 얹고, 다 그리면 되돌린다. 1로 돌려놓던 때는 강화 카드가 나타나기 전과 물러난 뒤에 글쇠와 설명만 남아 보였다(그림 55번)
+	X.alpha = ga * a
 	var r := 6.5 * s
 	box(x - r, y - r, r * 2, r * 2, "#0b0a14")
 	if fil:
@@ -416,9 +416,7 @@ func keycap(k: String, x: float, y: float, s := 1.0, a := 1.0, fil := 1) -> void
 	# 글자를 안쪽 칸(채운 것은 아래 그늘 위까지)에 맞춰 위아래로 한 점씩 띄운다. 칸보다 크면 D 가 U 로, 속이 빈 J 가 네모로 보인다(sprites_auto/글쇠글자)
 	var kh := (r * 2 - 3.5) * .87 if fil else (r * 2 - 4) * .84
 	text(k, x + .2, y - (.75 if fil else 0.0) + kh / 2, "#14101f" if fil else KC[k], kh / 11, "center", null)
-	X.alpha = 1
-	if ga != 1:
-		pass
+	X.alpha = ga
 
 ## 안내 글 속의 글쇠를 그림으로(sprites_auto/글쇠안내): "[E] 난이도" 처럼 대괄호 안은 글쇠로, 나머지는 글로. 폭을 재서 al 에 맞춘다
 var keys_log := [] # 시험용: 글쇠가 섞인 줄 [글, y, 크기, [[몇째 글자부터, 글, x, 폭, 글쇠인지]]]
