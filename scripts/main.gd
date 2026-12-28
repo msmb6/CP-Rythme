@@ -705,6 +705,8 @@ func qte_begin(t: float) -> void:
 	qte.i = 0
 	qte.res = []
 	cut = null # 마지막 악구의 이름 카드가 키 줄을 가리지 않게
+	if Juice.on("hush"): # 치는 동안 곡이 한 걸음씩 물러난다
+		snd.hush(.75)
 	hero.an = "iai_ready"
 	hero.t = vt
 
@@ -721,6 +723,8 @@ func qte_press(k: String, t: float) -> void:
 	snd.hit("J", t) # 음표에서 떼어 낸 '탁'(TODO 287). 발도에서는 예전처럼 늘 함께 난다
 	qte.res.append(gr)
 	qte.i += 1
+	if Juice.on("hush"):
+		snd.hush(.75 - .1 * qte.i)
 	puff(hero.x + 10, GY - 30, 6, ["#fff3cf", KC[k]], 60, -30, .4)
 	if qte.i >= QTE_N:
 		var bonus := 0
@@ -739,6 +743,8 @@ func qte_fail() -> void:
 	flash = .4
 	impact = .09
 	cut = {"im": "cut1", "t": vt, "T": bt() * 3, "c": "#ff5b6b", "name": "단죄"}
+	if Juice.on("hush"):
+		snd.hush(1)
 	snd.kill()
 	qte = {}
 	hero.an = "idle"
@@ -760,9 +766,15 @@ func fin_step(dt: float) -> void:
 	if ft >= bt() * 4 and not fin.click: # 칼이 다 들어가는 박(예전 .39초)
 		fin.click = true
 		snd.parry(st()) # 찰칵 — 납도
+		if Juice.on("hush"): # 베기 전 한 박은 아무 소리도 없다
+			snd.hush(0)
 	if ft >= FIN_CUT and not fin.cut:
 		fin.cut = true
 		trauma = .75 # 베는 순간 화면 전체가 하얘진다(space_cut)
+		if Juice.on("hush"): # 곡이 그 박에 한꺼번에 돌아온다
+			snd.hush(1)
+		if Juice.on("close"):
+			lean = 0.0
 		snd.kill()
 		snd.weak(st())
 	if ft >= FIN_CUT + FIN_CUT_LEN and not fin.get("card", false): # 이름 카드는 틈이 닫힌 뒤(하양과 검격을 가리지 않게)
@@ -2002,7 +2014,10 @@ func _frame(delta: float) -> void:
 		stands_step(dt, t if mode == "book" else t - cal)
 	# 화면이 다가가는 크기: 음 하나마다 조금씩, 마무리하는 동안 붙어 있다가 풀린다
 	var far := .02 if dim > .6 else 0.0
-	if Juice.on("lean"):
+	if shakeOn and Juice.on("close") and (qte.get("go", false) or (not fin.is_empty() and fin.t < FIN_CUT)): # 발도: 키 하나, 박 하나마다 한 칸씩 조여 들다가 베는 순간 풀린다
+		far = .01 * qte.i if fin.is_empty() else .04 + .006 * floorf(fin.t / bt())
+		lean += (far - lean) * (1 - exp(-dt / .05))
+	elif Juice.on("lean"):
 		if shakeOn and far == 0.0 and g != null and (mode == "play" or mode == "book"):
 			far = minf(.016, .004 * g.phrase.n) if g.phrase != null else minf(.02, .001 * g.u.keys.size()) if g.u != null and g.u.kind == null else 0.0
 		lean += (far - lean) * (1 - exp(-dt / (.05 if far > lean else .13)))

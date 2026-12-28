@@ -76,6 +76,7 @@ const PLAY := { # 보기: [[몇 박째, 할 일] …], 한 차례의 길이(박)
 	"ui_edge": [[[0, "par"], [1, "par"]], 5.0, 100.0], # 두 번 쳐내면 무너지기 직전까지 찬다
 	"ui_pulse": [[[0, "J"], [1, "J"], [2, "J"], [3, "J"]], 5.0, 60.0], # 박마다 치면서 깜박임이 맞는지 본다
 	"dead": [[[0, "dead"]], 6.0, 60.0],
+	"iai": [[[0, "iai"], [2, "q"], [3, "q"], [4, "q"], [5, "q"], [9, "click"], [10, "cut"]], 12.5, 100.0], # 보스를 발도로 벤다(쓰러지기 전까지)
 	"ui_ready": [[[0, "J"], [1, "J"], [1, "full"]], 4.0, 60.0],
 	"ui_last": [[[0, "pJ"], [1, "pJ"], [2, "pK"]], 5.0, 700.0], # 일섬
 	"ui_count": [[[0, "stop"], [4, "J"], [5, "J"]], 7.0, 60.0], # 쉼표를 풀면 세 박을 세고 이어진다
@@ -138,6 +139,10 @@ func clear(m) -> void:
 	m.open_ms = -1e9
 	m.count_to = 0.0
 	g.combo = 0
+	if not m.qte.is_empty() or not m.fin.is_empty(): # 발도 보기 도중
+		m.qte = {}
+		m.fin = {}
+		m.snd.hush(1)
 	if g.u != null:
 		g.u = null
 		m.snd.ult_out()
@@ -297,7 +302,7 @@ func step(m, t: float) -> void:
 		if s.done == null and t >= s.T:
 			s.done = "hit"
 	if tab == JT: # 손맛에서는 곡도 그대로 들린다(곡 비킴, 끊기는 가락을 들을 수 있게)
-		if m.snd.lp_t < 20000.0 and m.snd.bend < 0 and m.hero.an != "death":
+		if m.snd.lp_t < 20000.0 and m.snd.bend < 0 and m.hero.an != "death" and m.qte.is_empty() and m.fin.is_empty():
 			m.snd.muffle(false)
 	elif g.u == null:
 		m.snd.muffle(true)
@@ -351,7 +356,7 @@ func foe_step(m, t: float) -> void:
 func jfoes(m) -> void:
 	m.g.foes = []
 	var v: String = Juice.LIST[sel[JT]].v
-	for k in ["king"] if v == "rally" or v == "ui_edge" else ["goblin"] if v == "last" else ["skull" if v == "guard" else "goblin", "spear"]:
+	for k in ["king"] if v == "rally" or v == "ui_edge" or v == "iai" else ["goblin"] if v == "last" else ["skull" if v == "guard" else "goblin", "spear"]:
 		var f := foe(m, k, m.g.foes.size(), m.st() - 9)
 		f.max = PLAY[v][2]
 		f.hp = f.max
@@ -386,6 +391,11 @@ func juice_step(m, t: float) -> void:
 		g.shield = 1 if J.v == "ui_pulse" else 0
 		g.posture = 52.0 if J.v == "ui_edge" else 10.0
 		m.par_t = -9.0
+		if J.v == "iai":
+			m.qte = {}
+			m.fin = {}
+			m.wipe_fx()
+			m.snd.hush(1)
 		m.hero.an = "run"
 		m.hero.t = -9.0
 		jfoes(m)
@@ -471,6 +481,19 @@ func juice_do(m, t: float, what: String) -> void:
 			if f.d.has("boss"): # 완벽한 쳐내기가 채우는 만큼
 				g.posture = minf(99, g.posture + 17)
 			j_lab = "%d번째 쳐내기" % (j_i + 1)
+		"iai": # 게임에서 보스를 벤 것과 같은 상태로 두고, 키도 게임과 같은 자리로 넣는다
+			j_lab = "보스를 벰"
+			f.hp = 0.0
+			m.qte = {"k": f.k, "x": m.foeX.get(f.id, 206.0), "y": m.GY, "go": false}
+			m.qte_begin(t)
+			m.qte.b0 = int(roundf(j_t / g.beat)) + 2
+		"q":
+			m.qte_press(m.qte.keys[m.qte.i], t)
+			j_lab = "%d번째 키" % (j_i)
+		"click":
+			j_lab = "칼을 넣음"
+		"cut":
+			j_lab = "베는 순간"
 		"dead":
 			j_lab = "쓰러짐"
 			m.hero.an = "death"
@@ -585,6 +608,10 @@ func draw(m, _t: float) -> void:
 			"ui_hp": m.my_bar(18, 82)
 			"ui_combo", "ui_snap": m.combo_num(18, 100)
 			"ui_heal": m.my_bar(18, 82)
+			"iai":
+				if m.qte.get("go", false):
+					m.qte_ring(m.st(), 183, 96)
+					m.qte_keys(183, 96)
 			"ui_pulse":
 				m.my_bar(18, 82)
 				m.ult_bar(18, 98)

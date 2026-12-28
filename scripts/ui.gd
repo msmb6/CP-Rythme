@@ -992,26 +992,32 @@ func hint_pick(t: float) -> String:
 func qte_ui(t: float) -> void:
 	if qte.is_empty() or not qte.get("go", false):
 		return
-	var b := bt()
 	var a := cl((vt - qte.t0) / .25)
 	box(0, 0, W, H, "rgba(6,4,14,%.2f)" % (.45 * a))
-	var x0 := 240.0 - (QTE_N - 1) * 17
-	if qte.i < QTE_N: # 지금 칠 키의 줄어드는 고리는 글자·키보다 먼저(밑에) 그린다 — 큰 고리가 제목 글자를 가리지 않게
-		var d: float = (qte.b0 + qte.i) * b - (t - cal)
-		ring(x0 + qte.i * 34, 86, 13 + maxf(0, d) / b * 16, Gfx.C("#fff3cf"))
+	qte_ring(t, 240, 86) # 지금 칠 키의 줄어드는 고리는 글자·키보다 먼저(밑에) 그린다 — 큰 고리가 제목 글자를 가리지 않게
 	if not ink_name("발도", 240, 49, "#f4ecd8"):
 		text("발도", 240, 44, "#f4ecd8", 2.0, "center")
 	text("박자에 맞춰 차례로", 240, 60, "#d9d2e6", .9, "center")
+	qte_keys(240, 86)
+
+func qte_ring(t: float, cx: float, y: float) -> void:
+	if qte.i < QTE_N:
+		var b := bt()
+		var d: float = (qte.b0 + qte.i) * b - (t - cal)
+		ring(cx - (QTE_N - 1) * 17 + qte.i * 34, y, 13 + maxf(0, d) / b * 16, Gfx.C("#fff3cf"))
+
+## 발도의 글쇠 넷. 도감 '손맛'에서도 그린다
+func qte_keys(cx: float, y: float) -> void:
 	for i in range(QTE_N):
-		var x := x0 + i * 34
+		var x := cx - (QTE_N - 1) * 17 + i * 34
 		var k: String = qte.keys[i]
 		if i < qte.i:
-			keycap(k, x, 86, 1.7, .35)
-			text({"perfect": "완벽", "great": "좋음", "good": "보통"}[qte.res[i]], x, 110, "#ffe27a", .75, "center")
+			keycap(k, x, y, 1.7, .35)
+			text({"perfect": "완벽", "great": "좋음", "good": "보통"}[qte.res[i]], x, y + 24, "#ffe27a", .75, "center")
 		elif i == qte.i:
-			keycap(k, x, 86, 1.9)
+			keycap(k, x, y, 1.9)
 		else:
-			keycap(k, x, 86, 1.7, .7)
+			keycap(k, x, y, 1.7, .7)
 
 ## 알림 글의 아래 자리. 컷인 띠가 지나가면 그 아랫줄 밑, 높은 보스 띠에서는 윗줄 위(sprites_auto/글쇠글자)
 func say_y() -> float:

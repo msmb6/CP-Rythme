@@ -1,5 +1,5 @@
 # 다시 만들기 도구 (Godot는 이 폴더를 무시합니다)
-- `fast_test.py`: 창도 소리도 없이 3~4분에 끝나는 시험 묶음(48가지). `python tools/fast_test.py [godot 콘솔판] [이름의 일부…]`. 게임을 고칠 때마다 이것부터 돌린다.
+- `fast_test.py`: 창도 소리도 없이 3~4분에 끝나는 시험 묶음(51가지). `python tools/fast_test.py [godot 콘솔판] [이름의 일부…]`. 게임을 고칠 때마다 이것부터 돌린다.
 - `test_all.sh` · `test_all.bat`: 창을 띄우는 전체 시험(40분 넘게). `auto/rec.py`: Claude의 자동 작업이 쓰던 기록 도구.
 - `render.js`: 원본 HTML의 합성 코드(`sound_src.js`, `opening_src.js`)를 그대로 돌려 `audio/`의 곡과 효과음을 만든다.
   `npm i node-web-audio-api` 후 `node render.js music` / `node render.js sfx`. ffmpeg가 있어야 한다.

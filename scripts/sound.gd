@@ -344,7 +344,7 @@ func play(nm: String) -> void:
 	if bend >= 0: # 늘어지던 중에 다시 시작
 		bend = -1.0
 		mus = .78
-		set_mus(.78, .08)
+	set_mus(.78, .08) # 필살기나 발도 도중(곡이 작아져 있는 때) 처음 화면으로 나와도 다음 곡은 제 크기로
 	_pitch(1.0)
 	AudioServer.lock()
 	for i in range(4):
@@ -391,6 +391,13 @@ func muffle(on: bool) -> void:
 	lp_sweep = -1
 	lp_t = 520.0 if on else 20000.0
 	lp_tau = .12
+
+## 보스 발도 앞의 고요(손맛 hush, TODO 295): 곡이 v배 크기로 물러나며 먹먹해진다. 0 아주 멎음, 1 그 자리에서 제 크기로
+func hush(v: float) -> void:
+	lp_sweep = -1
+	set_mus(.78 * v, .015 if v >= 1 else .03 if v <= 0 else .1)
+	lp_t = 20000.0 if v >= 1 else 500.0 + 4000.0 * v * v
+	lp_tau = .02 if v >= 1 else .1
 
 func _pitch(v: float) -> void:
 	for p in players:
