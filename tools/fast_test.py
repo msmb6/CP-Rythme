@@ -37,6 +37,8 @@ T = [
     ('도감 모든 칸, 글자 겹침', 'fixed book textbox quit=290', [('BOOKOK', 1), ('TEXTOK', 1)]),
     ('손맛 (없을 때와 있을 때가 정말 다른지)', 'fixed juice textbox quit=280', [('JUICEOK', 1), ('TEXTOK', 1)]),
     ('쉼표에서 돌아올 때 세 박을 셈', 'fixed countin glass stage=0 quit=200', [('COUNTOK', 1)]),
+    ('쓰러지면 곡이 늘어지다 멎음', 'fixed tapecheck stage=0 quit=100', [('TAPEOK', 1)]),
+    ('쉼터가 베여 다음 스테이지가 열림', 'fixed glass gateshot stage=0 quit=100', [('GATEOK', 1)]),
     ('마지막 적이 납도에 갈라짐 (1스테이지)', 'fixed glass stage=0 clearshot=9 quit=280', [('CLEAROK', 1)]),
     ('마지막 적이 납도에 갈라짐 (5스테이지)', 'fixed glass stage=4 clearshot=9 quit=280', [('CLEAROK', 1)]),
     ('글자 겹침 (1스테이지)', 'fixed textbox stage=0 quit=70', [('TEXTOK', 1)]),

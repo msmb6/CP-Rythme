@@ -122,7 +122,9 @@ var pickT := -1.0          # 강화 카드를 고른 때(손맛 pick)
 var ult_ms := -1e9         # 필살기가 막 찬 진짜 시각(손맛 ready)
 var ult_was := 0.0
 var last_n := 0            # 시험용: 마지막 음의 테를 그린 횟수
-var open_ms := -1e9        # 처음 화면을 벤 진짜 시각(손맛 start)
+var open_ms := -1e9        # 화면을 벤 진짜 시각(손맛 start·gate)
+var open_rest := -1        # 벤 것이 쉼터 그림이면 그 번호, 처음 화면이면 -1
+var par_ms := -1e9         # 쳐낸 진짜 시각(보스 자세 막대가 튄다. 손맛 rally)
 var count_to := 0.0        # 쉼표에서 돌아올 때: 이 진짜 시각에 이어 간다(0이면 세지 않는 중. 손맛 count)
 var count_ms := 0.0        # 첫 박을 센 시각
 var count_n := 0           # 지금까지 센 박
@@ -831,7 +833,8 @@ func hud(t: float) -> void:
 		box(159 + bx, y - 31, 150 * cl(bs.hp / bs.max), 7, "#5a9bff" if bs.k == "king" else "#b866ff")
 		box(159 + bx, y - 31, 150 * cl(bs.hp / bs.max), 2, "rgba(255,255,255,.35)")
 		box(158 + bx, y - 22, 152, 4, "#0b0a14")
-		box(159 + bx, y - 21.4, 150 * (cl((g.break_until - t) / g.bar / 2) if g.break_until > t else g.posture / 100), 2.6, "#ffd75e")
+		var pj: bool = (now_ms - par_ms) / 1000.0 < .16 and Juice.on("rally") # 쳐낸 순간 자세 막대가 하얗게 튄다
+		box(159 + bx, y - (22.0 if pj else 21.4), 150 * (cl((g.break_until - t) / g.bar / 2) if g.break_until > t else g.posture / 100), 3.6 if pj else 2.6, "#fff" if pj else "#ffd75e")
 		# 보스 막대 테두리: 여왕은 금과 부러진 왕관, 음양사는 보랏빛과 삼켜진 달. 막대의 자리와 길이는 그대로
 		X.image(I["ic_boss"], 0, 0 if bs.k == "king" else 32, 212, 32, (155 + bx) * S, (y - 39.5) * S, 159 * S, 24 * S)
 		text(bs.d.name, 166 + bx, y - 7, "#f4ecd8", .86)

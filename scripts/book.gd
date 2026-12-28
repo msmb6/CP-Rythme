@@ -69,6 +69,9 @@ const PLAY := { # 보기: [[몇 박째, 할 일] …], 한 차례의 길이(박)
 	"ui_card": [[[0, "cards"], [2, "pick"]], 4.0, 60.0],
 	"ui_tally": [[[0, "tally"]], 5.0, 60.0],
 	"ui_start": [[[.5, "open"]], 3.0, 60.0],
+	"ui_gate": [[[.5, "gate"]], 3.0, 60.0],
+	"rally": [[[0, "par"], [.5, "par"], [1, "par"], [1.5, "par"]], 4.0, 60.0],
+	"dead": [[[0, "dead"]], 6.0, 60.0],
 	"ui_ready": [[[0, "J"], [1, "J"], [1, "full"]], 4.0, 60.0],
 	"ui_last": [[[0, "pJ"], [1, "pJ"], [2, "pK"]], 5.0, 700.0], # 일섬
 	"ui_count": [[[0, "stop"], [4, "J"], [5, "J"]], 7.0, 60.0], # 쉼표를 풀면 세 박을 세고 이어진다
@@ -286,7 +289,10 @@ func step(m, t: float) -> void:
 	for s in g.strikes: # 칼이 지나가는 순간 끝난 것으로 해 두면 휘두른 뒤 동작만 보이고 맞지는 않는다
 		if s.done == null and t >= s.T:
 			s.done = "hit"
-	if g.u == null:
+	if tab == JT: # 손맛에서는 곡도 그대로 들린다(곡 비킴, 끊기는 가락을 들을 수 있게)
+		if m.snd.lp_t < 20000.0 and m.snd.bend < 0 and m.hero.an != "death":
+			m.snd.muffle(false)
+	elif g.u == null:
 		m.snd.muffle(true)
 	if g.alive().size():
 		g.tick(t)
@@ -368,6 +374,9 @@ func juice_step(m, t: float) -> void:
 		m.pickT = -1.0
 		m.count_to = 0.0
 		g.ult = 88.0
+		m.par_t = -9.0
+		m.hero.an = "run"
+		m.hero.t = -9.0
 		jfoes(m)
 	while j_i < P[0].size() and t >= j_t + P[0][j_i][0] * g.beat - .004:
 		juice_do(m, t, P[0][j_i][1])
@@ -429,10 +438,31 @@ func juice_do(m, t: float, what: String) -> void:
 			m.tally_at = m.endAt
 			m.tally_b0 = t + g.beat
 			m.tally_n = 0
+		"gate":
+			j_lab = "강화를 고름"
+			if Juice.on("gate"):
+				m.open_ms = m.now_ms
+				m.open_rest = 0
+				m.snd.draw_blade()
+		"par": # 적의 공격을 쳐냄
+			g.strikes = g.strikes.filter(func(s): return t - s.T < g.beat)
+			g.strikes.append({"T": t, "foe": f, "slot": 0, "cued": true, "done": "parry", "dmg": 0.0})
+			g.emit("parry", {"t": t, "e": t, "s": null, "p": true, "dt": 0.0})
+			g.damage(f, 4.0, t, "parry")
+			j_lab = "%d번째 쳐내기" % (j_i + 1)
+		"dead":
+			j_lab = "쓰러짐"
+			m.hero.an = "death"
+			m.hero.t = m.vt
+			if Juice.on("tape"):
+				m.snd.tape()
+			else:
+				m.snd.muffle(true)
 		"open":
 			j_lab = "시작을 누름"
 			if Juice.on("start"):
 				m.open_ms = m.now_ms
+				m.open_rest = -1
 				m.snd.draw_blade()
 		"full":
 			j_lab = "필살기가 참"

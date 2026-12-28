@@ -148,7 +148,8 @@ class Sound{
  stamp(){const t=this.ctx.currentTime;this.T(t,130,.26,.55,'sine',46);this.N(t,.08,.3,'lowpass',2400,.8,300);[57,64,69].forEach((m,i)=>this.P(t+i*.01,m,.3,.75));}
  finish(song,pw,flaw){const t=this.when(song),[b,ch]=this.chord(song);this.T(t,110,.7,.8,'sine',36,1);this.N(t,.35,.36,'lowpass',5200,.7,300);ch.forEach((m,i)=>this.P(t+i*.012,m+12,.4,.95));this.P(t,b+12,.6,.9);if(flaw)ch.forEach((m,i)=>this.T(t+.04*i,mid(m+24),.6,.06,'triangle',0,1));}
  blow(song,i=0,n=1){const t=this.when(song),ch=this.chord(song)[1].slice().sort((a,b)=>a-b);this.P(t,ch[i%3]+12*(1+Math.floor(i/3))+12,.5,.95);if(i===n-1&&n>1){this.P(t,ch[0]+24,.5,.95);this.T(t,90,.5,.5,'sine',34,1);}this.N(t,.14,.36,'bandpass',3200,.7,700);this.T(t,160,.2,.5,'sine',48);}
- parry(song){const t=Math.max(this.ctx.currentTime,Math.min(this.ctx.currentTime+.07,this.at(song)));[2093,3136,4710].forEach((f,i)=>this.T(t,f*(1+Math.random()*.01),.35-i*.07,.1,'triangle',0,1));this.N(t,.05,.4,'highpass',4500,1);}
+ // up: 잇달아 쳐낼 때 올라가는 높이(TODO 291)
+ parry(song,up=1){const t=Math.max(this.ctx.currentTime,Math.min(this.ctx.currentTime+.07,this.at(song)));[2093,3136,4710].forEach((f,i)=>this.T(t,f*up*(1+Math.random()*.01),.35-i*.07,.1,'triangle',0,1));this.N(t,.05,.4,'highpass',4500,1);}
  cue(song,slot){const t=this.when(song);this.T(t,slot%2?520:392,.16,.17,'triangle',slot%2?500:370,1);this.N(t,.03,.12,'bandpass',1400,3);}
  elem(el,song,v){if(!el)return;const t=Math.max(this.ctx.currentTime,Math.min(this.ctx.currentTime+.07,this.at(song)));if(el==='S')this.N(t,.32,.2*v,'bandpass',500,.6,1800);else if(el==='A')[3,5.4,8.1].forEach((q,i)=>this.T(t+i*.018,mid(72)*q*.5,.3,.05*v,'sine',0,1));else if(el==='D'){this.T(t,1700,.11,.1*v,'sawtooth',180);this.N(t,.07,.2*v,'highpass',6000,1);}else this.N(t,.28,.2*v,'bandpass',2600,1.4,700);}
  weak(song){const t=this.ctx.currentTime,ch=this.chord(song)[1];this.T(t,70,.4,.6,'sine',34);this.P(t,ch[0]+24,.4,.95);this.P(t+.03,ch[2]+24,.4,.95);}

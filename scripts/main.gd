@@ -208,6 +208,8 @@ var gust_p := 0.0
 var stands: Array = [] # 베였지만 아직 갈라지지 않은 마지막 적. 칼을 넣는 순간 갈라진다(손맛 click)
 const HIT_G := {"perfect": 1.0, "great": .85, "good": .7} # 맞은 소리의 크기
 var note_g := "great" # 방금 친 음의 판정
+var par_n := 0        # 잇달아 쳐낸 수(0부터)
+var par_t := -9.0
 var blow_k := 0.0     # 악구 마무리가 몇 번째 베기인지(0 처음 ~ 1 마지막)
 func hit_juice(e: Dictionary) -> void:
 	var f: Dictionary = e.f
@@ -419,7 +421,10 @@ func handle() -> void:
 				parT = vt
 				if g.st.parry >= 2 and not sget("parried", false):
 					sset("parried", true) # 쳐내기를 두 번 해냈으면 다음 판부터 쳐내기 안내를 띄우지 않는다
-				snd.parry(e.e)
+				par_n = par_n + 1 if vt - par_t < bt() * 2.5 else 0 # 두 박 반 안에 이어서 쳐냈나
+				par_t = vt
+				par_ms = now_ms
+				snd.parry(e.e, par_n if Juice.on("rally") else 0)
 				say("완벽한 쳐내기!" if e.p else "쳐내기!", "#fff" if e.p else "#ffe27a")
 				judge = {"g": "perfect" if e.p else "great", "dt": e.dt, "t": vt}
 				hero.an = "atk2"
@@ -467,6 +472,7 @@ func handle() -> void:
 				hurtT = vt
 				hurt_ms = now_ms
 				my_lag = maxf(my_lag, my_r)
+				par_t = -9.0
 				trauma = .8
 				hero.an = "hit"
 				hero.t = vt
@@ -516,7 +522,10 @@ func handle() -> void:
 					newRec = far[0] > 0
 					sset("far", [g.stage + 1, g.score])
 				pick_tip()
-				snd.muffle(true)
+				if Juice.on("tape"):
+					snd.tape()
+				else:
+					snd.muffle(true)
 				hero.an = "death"
 				hero.t = vt
 
@@ -801,6 +810,7 @@ func key(k: String, ts: int) -> void:
 			new_run()
 			if Juice.on("start"):
 				open_ms = now_ms
+				open_rest = -1
 				snd.draw_blade()
 		elif k == "E":
 			easy = not easy
@@ -985,6 +995,10 @@ func choose_now(i: int) -> void:
 		upAt = vt
 		return
 	offers = null
+	if Juice.on("gate"): # 쉼터 그림이 베여 갈라지며 다음 스테이지가 열린다
+		open_ms = now_ms
+		open_rest = g.stage
+		snd.draw_blade()
 	start_stage(g.stage + 1)
 
 ## 음량 한 단계 내리기(100 → 75 → 50 → 25 → 0 → 100%). M 곡, F 효과음. 저장하고 바로 반영, 효과음은 바뀐 크기로 한 번 들려준다
@@ -1552,7 +1566,7 @@ func actors(dt: float, t: float) -> void:
 		an = "dash"
 		fr = fposmod(t / b * 6, 6)
 	var a: float = vt - hero.t
-	if mode == "dead" or (mode == "play" and g != null and g.state == "dead"):
+	if mode == "dead" or (mode == "play" and g != null and g.state == "dead") or (mode == "book" and hero.an == "death"):
 		an = "death"
 		fr = minf(5, a * 8)
 	elif hero.an == "hit" and a < .26:
@@ -2216,24 +2230,27 @@ func _draw_frame(dt: float, t: float) -> void:
 	if count_to > 0:
 		count_draw(135)
 	if (now_ms - open_ms) / 1000.0 < OPEN_T:
-		title_cut((now_ms - open_ms) / 1000.0 / OPEN_T)
+		gate_cut((now_ms - open_ms) / 1000.0 / OPEN_T)
 	dbg.draw(self, t)
 
-## 처음 화면이 비스듬히 베여 두 쪽으로 미끄러지며 열린다(손맛 start). k: 0 막 벤 순간 ~ 1 다 열림
-## 베인 선은 제목과 쿠노이치 사이로 지나간다(쿠노이치의 몸을 가르지 않게)
+## 그림이 비스듬히 베여 두 쪽으로 미끄러지며 뒤의 스테이지가 열린다(손맛 start·gate). k: 0 막 벤 순간 ~ 1 다 열림
+## 처음 화면은 제목과 쿠노이치 사이를 벤다(쿠노이치의 몸을 가르지 않게). 스테이지 사이에는 방금 쉬던 쉼터 그림을 벤다
 const OPEN_T := .6
-func title_cut(k: float) -> void:
-	var ti: Texture2D = I.title
-	var a := Vector2(272, -20) * S
-	var e := Vector2(226, 290) * S
+func gate_cut(k: float) -> void:
+	var rest: bool = open_rest >= 0
+	var ti: Texture2D = I["rest"] if rest else I.title
+	var src := Rect2(0, clampi(open_rest, 0, 4) * 360, 640, 360) if rest else Rect2(0, 0, ti.get_width(), ti.get_height())
+	var mod := Color(.6, .59, .63) if rest else Color.WHITE # 강화 화면에서 어둡게 깔려 있던 만큼
+	var a := (Vector2(300, -20) if rest else Vector2(272, -20)) * S
+	var e := (Vector2(180, 290) if rest else Vector2(226, 290)) * S
 	var go := maxf(0.0, (k - .16) / .84) # 처음 다섯 장은 베인 선만 보이고 아직 붙어 있다
 	var d := Vector2(1, -.22) * (go * go * go * 300 + go * 12) * S
 	X.alpha = 1.0 - maxf(0.0, (k - .75) / .25)
 	for q in [-1.0, 1.0]: # 왼쪽(제목)은 왼쪽 아래로, 오른쪽(쿠노이치와 달)은 오른쪽 위로
 		var o: Vector2 = d * q
 		var far: Vector2 = o + Vector2(q * 280 * S, 0)
-		X.image_clip(ti, PackedVector2Array([a + o, e + o, e + far, a + far]), Rect2(o, Vector2(W * S, H * S)), Rect2(0, 0, ti.get_width(), ti.get_height()))
-	if I.get("logo") != null:
+		X.image_clip(ti, PackedVector2Array([a + o, e + o, e + far, a + far]), Rect2(o, Vector2(W * S, H * S)), src, mod)
+	if not rest and I.get("logo") != null:
 		X.image(I["logo"], 0, 0, 342, 112, 14 * S - d.x, 6 * S - d.y, 256.5 * S, 84 * S)
 	X.alpha = 1
 	if k < .5:

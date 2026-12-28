@@ -58,6 +58,7 @@ async function sfx(name,fn,len=3){
  await sfx('crack',()=>snd.crack(),.8);
  for(let i=0;i<6;i++)await sfx('tick_'+i,()=>snd.tick(i),1.2);
  await sfx('stamp',()=>snd.stamp(),1.6);
+ for(const[i,st]of[2,4,7].entries())await sfx('parry_'+(i+1),()=>snd.parry(LEAD,2**(st/12)));
  if(!ONLYN)fs.writeFileSync('sfx_log.json',JSON.stringify(log));console.log('sfx',log.length,Math.max(...log.map(x=>x[2])));
  }
  if(!only||only==='music'){

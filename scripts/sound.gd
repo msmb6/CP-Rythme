@@ -37,6 +37,8 @@ var lp := 20000.0
 var lp_t := 20000.0
 var lp_tau := .12
 var lp_sweep := -1.0       # 맞았을 때 700 → 20000 지수 상승
+var bend := -1.0 # 쓰러졌을 때 곡이 늘어지는 중이면 0부터 흐른 시간(TODO 291)
+const BEND_T := .95
 var pool: Array[AudioStreamPlayer] = []
 var steals := 0
 var pi := 0
@@ -236,7 +238,7 @@ func _process(delta: float) -> void:
 			est += 1.0 / 60.0
 	elif cur != null and not paused:
 		var raw := _raw_song()
-		if not est_ok or absf(raw - (est + dt)) > .06:
+		if bend >= 0 or not est_ok or absf(raw - (est + dt)) > .06: # 늘어지는 동안은 곡을 그대로 따라간다
 			est = raw
 			est_ok = true
 		else:
@@ -252,6 +254,15 @@ func _process(delta: float) -> void:
 		var db := linear_to_db(maxf(1e-5, gains[i] * ducks[i]))
 		if absf(db - players[i].volume_db) > .01:
 			players[i].volume_db = db
+	if bend >= 0:
+		bend += delta
+		var k := minf(1.0, bend / BEND_T)
+		_pitch(1.0 - .72 * k * k)
+		mus = .78 * (1.0 - k * k * k)
+		if k >= 1: # 다 멎은 뒤 먹먹한 반주가 천천히 돌아온다
+			bend = -1.0
+			_pitch(1.0)
+			set_mus(.78, .9)
 	mus = f.call(mus, mus_t, mus_tau)
 	dipv *= exp(-delta / .12)
 	AudioServer.set_bus_volume_db(1, linear_to_db(maxf(1e-5, mus * user_mus * (1.0 - dipv))))
@@ -330,6 +341,11 @@ func play(nm: String) -> void:
 		return # 끝내는 중(stop_all 뒤)에는 곡을 다시 틀지 않는다 — 오프닝 중에 창을 닫으면 다음 프레임에 처음 화면으로 넘어가며 여기서 오류가 났다
 	# 네 층을 잠그고 한꺼번에 튼다: 트는 사이에 소리 섞기가 끼어들면 층끼리 한 덩어리(약 12ms) 이상 어긋난 채 스테이지 내내 간다
 	# (12/28에 재어 보니 1000번 가운데 11번, 잠그면 0번 — TODO 274)
+	if bend >= 0: # 늘어지던 중에 다시 시작
+		bend = -1.0
+		mus = .78
+		set_mus(.78, .08)
+	_pitch(1.0)
 	AudioServer.lock()
 	for i in range(4):
 		var p := players[i]
@@ -375,6 +391,18 @@ func muffle(on: bool) -> void:
 	lp_sweep = -1
 	lp_t = 520.0 if on else 20000.0
 	lp_tau = .12
+
+func _pitch(v: float) -> void:
+	for p in players:
+		p.pitch_scale = v
+
+## 쓰러졌을 때: 테이프가 풀리듯 곡이 낮고 느려지다 멎는다
+func tape() -> void:
+	bend = 0.0
+	set_mus(0.0, .5)
+	lp_sweep = -1
+	lp_t = 520.0
+	lp_tau = .5
 
 func dip() -> void:
 	dipv = .45
@@ -430,8 +458,9 @@ func blow(song: float, i: int, n: int) -> void:
 	var lst := 1 if (i == n - 1 and n > 1) else 0
 	_at("blow_%s_%d_%d" % [chord(song), mini(i, 4), lst], song)
 
-func parry(song: float) -> void:
-	_near("parry", song)
+## n: 잇달아 몇 번째 쳐내기인지(0부터). 이어 갈수록 한 음씩 높아진다
+func parry(song: float, n := 0) -> void:
+	_near("parry" if n <= 0 else "parry_%d" % mini(n, 3), song)
 
 func cue(song: float, slot: int) -> void:
 	_at("cue_%d" % (slot % 2), song)

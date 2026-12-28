@@ -30,6 +30,8 @@
 ##   fallshot     보스를 벤 뒤 QTE·발도·쓰러짐 동안 매 프레임 찍기(fallshot=n 이면 n프레임마다, shots=폴더) — tools/boss_preview.sh
 ##   meter        화면이 얼마나 움직이고 번쩍이는지, 조각이 얼마나 떠 있는지를 잼(METER 줄, TODO 291). juiceoff 손맛 모두 끔, juice0 처음 일곱만
 ##   recmix=초    연주가 시작되면 모든 소리를 그만큼 녹음(shots=폴더에 mix.wav, 고정 시계 없이) — 손맛을 켜고 끈 크기를 견줄 때
+##   gateshot     1스테이지를 깨고 강화를 골라 다음 스테이지가 열리는 장면을 찍고 끝냄(shots=폴더, GATEOK, TODO 291)
+##   tapecheck    연주 6초 뒤 쓰러뜨려 곡이 늘어지다 멎고 반주가 돌아오는지, 그 뒤 새 판의 곡과 시계가 멀쩡한지(TAPEOK). recmix=초와 함께면 녹음
 ##   countin      연주 중 쉼표를 걸었다 풀어: 세 박을 세고, 센 박과 곡의 다음 박이 한 줄로 이어지며, 그 뒤에도 정확히 치는지. 세는 중 다시 쉼표·R도 봄(COUNTOK, TODO 290). shots=폴더면 시작과 세는 장면을 찍음
 ##   clearshot=n  보통 스테이지의 마지막 적을 벤 뒤 강화 화면이 뜰 때까지 n프레임마다 찍고, 언제 갈라졌는지 적은 뒤 끝냄(shots=폴더, TODO 288)
 ##   finresize    먹 화면 동안 창 크기·세로 창·F11 (shots=폴더에 fr_big·fr_tall·fr_back)
@@ -300,6 +302,60 @@ func _fallshot() -> void:
 		if (fs_n - 1) % fs_every == 0:
 			_shot_go("fall%05d" % fs_n)
 
+var gs_n := 0
+func _gateshot() -> void:
+	if m.mode == "play" and m.open_rest >= 0:
+		if m.now_ms - m.open_ms < 640:
+			gs_n += 1
+			if dir != "" and gs_n % 4 == 1:
+				_shot_go("gate_%04d" % int(m.now_ms - m.open_ms))
+		else:
+			report.append("스테이지 %d이 열림, 벤 그림 %d %s" % [m.g.stage + 1, m.open_rest, "GATEOK" if m.g.stage == m.open_rest + 1 and gs_n > 30 else "GATEBAD"])
+			_finish()
+
+var tp_state := 0
+var tp_t0 := 0.0
+var tp_min := 9.0
+func _tapecheck() -> bool:
+	match tp_state:
+		0:
+			if m.mode == "play" and m.st() > 6.0:
+				m.g.state = "dead"
+				m.g.emit("dead", {"t": m.st()})
+				tp_state = 1
+				tp_t0 = sim
+			return false
+		1:
+			tp_min = minf(tp_min, m.snd.players[0].pitch_scale)
+			if sim > tp_t0 + 3.0:
+				_expect(m.mode == "dead" and tp_min < .4, "쓰러짐: 곡의 빠르기가 %.2f배까지 떨어짐" % tp_min)
+				_expect(m.snd.bend < 0 and is_equal_approx(m.snd.players[0].pitch_scale, 1.0) and m.snd.mus > .5, "다시 제 빠르기, 반주 크기 %.2f" % m.snd.mus)
+				m.key("J", now())
+				tp_state = 2
+				tp_t0 = sim
+			return true
+		2:
+			if sim > tp_t0 + 4.0:
+				_expect(m.mode == "play" and absf(m.st() - 4.0) < .15, "새 판의 곡 시계 %.2f초(4초쯤이어야 함)" % m.st())
+				tp_state = 3
+				tp_t0 = sim
+				m.g.state = "dead"
+				m.g.emit("dead", {"t": m.st()})
+			return true
+		3:
+			if sim > tp_t0 + 1.15: # 늘어지는 도중에 다시 달리기를 눌러도
+				m.key("J", now())
+				tp_state = 4
+				tp_t0 = sim
+			return true
+		4:
+			if sim > tp_t0 + 2.0:
+				_expect(m.mode == "play" and m.snd.bend < 0 and is_equal_approx(m.snd.players[0].pitch_scale, 1.0) and m.snd.mus > .6 and m.snd.lp_t > 19000, "멎기 전에 다시 달려도 곡이 멀쩡함(크기 %.2f)" % m.snd.mus)
+				report.append("끊기는 가락 %s" % ("TAPEOK" if fl_ok == 0 else "TAPEBAD"))
+				_finish()
+			return true
+	return false
+
 var mt_n := 0
 var mt := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var mt_max := 0.0
@@ -541,6 +597,10 @@ func _process(delta: float) -> void:
 	if rec_sec > 0:
 		_recmix(rec_sec)
 	if A.has("countin") and _countin():
+		return
+	if A.has("gateshot"):
+		_gateshot()
+	if A.has("tapecheck") and _tapecheck():
 		return
 	if A.has("finresize"):
 		_finresize()
@@ -2187,7 +2247,7 @@ func _book() -> bool:
 	return false
 
 ## juice: 도감 '손맛'에서 하나씩 한 바퀴(없을 때 → 있을 때)를 틀며 재고, 이름표마다 달라져야 하는 값이 정말 다른지 본다
-const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count"} # 이름표: 달라져야 하는 값
+const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count", "gate": "open", "rally": "sfx", "tape": "bend"} # 이름표: 달라져야 하는 값
 var ju_state := 0
 var ju_t := 0.0
 var ju_side := -1
@@ -2282,6 +2342,7 @@ func _juice() -> bool:
 			_ju_add("open", 1.0 if m.now_ms - m.open_ms < 600 else 0.0)
 			_ju_add("ready", 1.0 if m.now_ms - m.ult_ms < 300 else 0.0)
 			_ju_add("count", 1.0 if m.count_to > 0 else 0.0)
+			_ju_add("bend", 1.0 if m.snd.bend >= 0 else 0.0)
 			_ju_add("last", m.last_n)
 			m.last_n = 0
 			_ju_add("tally", 1.0 if J.id == "tally" and m.tally_q() < 2 else 0.0)
