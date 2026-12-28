@@ -263,3 +263,4 @@
 | 235 | 300 | 그림 51번. 웹판을 내려받는 동안의 파란 막대를 게임 속 막대(악기를 조율하는 중)와 같은 자리·모양으로, 양옆 색도 게임과 같게. 페이지 언어를 한국어로 해서 브라우저가 번역을 묻지 않게 | export_presets.cfg | 0a5f6da | `0a5f6da` |
 | 236 | 301 | 그림 52번. 적이 번쩍일 때(맞은 순간의 흰빛, 약점이 바뀔 때, 얼 때) 몸만 칠함. 보스가 휘두른 큰 궤적과 불까지 칠해져 한 색 덩어리로 보이던 것 | shaders/tint.gdshader(body), scripts/ui.gd(flashed), scripts/main.gd | 8f2f00f | `8f2f00f` |
 | 237 | 302 | 그림 53번. 도감 '읽는 법'의 글판이 쿠노이치의 머리를 어둡게 덮던 것. 글판을 위로 올리고 줄을 다시 나눔 | scripts/book.gd | 5bca86c | `5bca86c` |
+| 238 | 303 | 웹판에서만: 브라우저 소리 시계로 곡 시각을 재고(cpNow), 네 층을 같은 순간에 켜고(cpAt), 효과음을 울릴 시각에 예약하고(cpWhen), 귀에 늦게 들리는 시간을 바로 읽는다(cpLat). 음원은 불러올 때와 쉬는 화면에서 미리 푼다(sound.gd _unpack, prep). 박자를 재는 tests/web_sync.js, web_sync.py 를 web_bot.sh 에 넣음. 데스크톱판은 바뀌지 않음 | scripts/sound.gd, scripts/main.gd, export_presets.cfg, tests/testbot.gd, tests/web_sync.js, tests/web_sync.py, tests/web_bot.sh, HANDOFF.md | c04a0ad | `c04a0ad` |
