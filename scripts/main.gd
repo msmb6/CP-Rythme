@@ -51,6 +51,8 @@ func _setup() -> void:
 	sysf.font_names = PackedStringArray(["Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "NanumGothic", "Noto Sans KR", "Noto Serif CJK KR", "sans-serif"])
 	font.fallbacks = [sysf]
 	TINT = _mat("res://shaders/tint.gdshader")
+	FLASH = _mat("res://shaders/tint.gdshader")
+	FLASH.set_shader_parameter("body", true)
 	DYE = _mat("res://shaders/dye.gdshader")
 	SAT = _mat("res://shaders/sat.gdshader")
 	DISSOLVE = _mat("res://shaders/dissolve.gdshader")
@@ -1588,11 +1590,11 @@ func actors(dt: float, t: float) -> void:
 				spr(w, f.k, fan, ffr, x + dx + (1 if q else -1), y, true, tinted(f.k, KC[f.weak], .7 if boss else .4, sy))
 			spr(w, f.k, fan, ffr, x + dx, y, true, dyed(f.k, f.weak, sy))
 			if f.has("sh") and vt - f.sh < .35:
-				spr(w, f.k, fan, ffr, x + dx, y, true, tinted(f.k, KC[f.weak], 1 - (vt - f.sh) / .35, sy))
+				spr(w, f.k, fan, ffr, x + dx, y, true, flashed(f.k, KC[f.weak], 1 - (vt - f.sh) / .35, sy))
 			if since < .07:
-				spr(w, f.k, fan, ffr, x + dx, y, true, tinted(f.k, "#fff", .85, sy))
+				spr(w, f.k, fan, ffr, x + dx, y, true, flashed(f.k, "#fff", .85, sy))
 			if f.has("ice") and vt - f.ice < .6:
-				spr(w, f.k, fan, ffr, x + dx, y, true, tinted(f.k, "#74d8ff", .6 * (1 - (vt - f.ice) / .6), sy))
+				spr(w, f.k, fan, ffr, x + dx, y, true, flashed(f.k, "#74d8ff", .6 * (1 - (vt - f.ice) / .6), sy))
 			if f.burn > 0: # 붙은 불: 불티 대신 발치에서 작은 불 두 개가 탄다
 				w.use(null)
 				for q in range(2):

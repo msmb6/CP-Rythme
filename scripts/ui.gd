@@ -39,6 +39,7 @@ var w: Gfx      # 세계
 var wvp: SubViewport
 var wnode: Node2D
 var TINT: ShaderMaterial
+var FLASH: ShaderMaterial # TINT와 같되 몸만
 var DYE: ShaderMaterial
 var SAT: ShaderMaterial
 var DISSOLVE: ShaderMaterial
@@ -280,6 +281,12 @@ func tinted(c: String, col, a = null, sy = null) -> Dictionary:
 		o.a = a
 	if sy != null:
 		o.sy = sy
+	return o
+
+## 적이 번쩍일 때(맞은 순간의 흰빛, 약점이 바뀔 때, 얼 때): 몸만 칠한다. 궤적까지 칠하면 커다란 한 색 덩어리가 된다(sprites_auto/번쩍몸만)
+func flashed(c: String, col, a: float, sy = null) -> Dictionary:
+	var o := tinted(c, col, a, sy)
+	o.mat = FLASH
 	return o
 
 func dyed(c: String, e: String, sy = null) -> Dictionary:
