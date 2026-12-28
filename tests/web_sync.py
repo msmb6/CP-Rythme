@@ -29,7 +29,7 @@ for j, nm in ((1, 'now_song(소리 낼 때 기준)'), (2, 'mix_pos(효과음 시
     print('%-22s − 실제: 가운데 %+.1f ms, 흔들림(표준편차) %.1f, 범위 %+.1f ~ %+.1f' % (nm, M[-1], e.std(), e.min(), e.max()))
 lat = (I['base'] + I['outl']) * 1000 + 6
 at_err = max(abs(e) for e, x in zip(E, P) if x['kind'] == 'at') # 미리 예약한 소리. 'near'는 느린 컴퓨터에서 프레임이 박을 지나쳐 부르면 늦을 수 있다
-K = [] # 키(TODO 304): 게임이 그 키를 눌렀다고 아는 때 − 정말 누른 때(브라우저 시계, ms)
+K = [] # 키(TODO 307): 게임이 그 키를 눌렀다고 아는 때 − 정말 누른 때(브라우저 시계, ms)
 for v in I.get('keys', []):
     d0 = np.array(I['down']); K.append(v - d0[np.argmin(np.abs(d0 - v))])
 if K: print('누른 키 %d번: 게임이 아는 때 − 정말 누른 때 평균 %+.1f ms, 흔들림(표준편차) %.1f, 범위 %+.1f ~ %+.1f' % (len(K), np.mean(K), np.std(K), min(K), max(K)))

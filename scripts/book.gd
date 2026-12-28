@@ -72,6 +72,8 @@ const PLAY := { # 보기: [[몇 박째, 할 일] …], 한 차례의 길이(박)
 	"ui_tally": [[[0, "tally"]], 5.0, 60.0],
 	"ui_start": [[[.5, "open"]], 3.0, 60.0],
 	"ui_gate": [[[.5, "gate"]], 3.0, 60.0],
+	"tune": [[[0, "cue0"], [1, "par"], [1.5, "cue1"], [2.5, "par"], [3, "eA"], [3.5, "eA"]], 5.5, 100.0], # 예고음, 쳐내기, 얼음
+	"vary": [[[0, "eD"], [.5, "eD"], [1, "eD"], [1.5, "eD"], [2, "eD"], [2.5, "die"]], 5.0, 100.0], # 번개 다섯 번, 쓰러뜨림
 	"rally": [[[0, "par"], [.5, "par"], [1, "par"], [1.5, "par"]], 4.0, 100.0], # 보스를 세워 자세 막대도 함께 보여 준다
 	"ui_edge": [[[0, "par"], [1, "par"]], 5.0, 100.0], # 두 번 쳐내면 무너지기 직전까지 찬다
 	"ui_pulse": [[[0, "J"], [1, "J"], [2, "J"], [3, "J"]], 5.0, 60.0], # 박마다 치면서 깜박임이 맞는지 본다
@@ -424,18 +426,22 @@ func juice_do(m, t: float, what: String) -> void:
 	var g = m.g
 	var f: Dictionary = g.foes[0]
 	match what:
-		"J", "K", "miss", "missK", "good", "great", "perfect": # 게임에서 친 것과 똑같이 처리되게 규칙의 사건을 그대로 낸다
-			var k := "K" if what.ends_with("K") else "J"
+		"J", "K", "miss", "missK", "good", "great", "perfect", "eA", "eD": # 게임에서 친 것과 똑같이 처리되게 규칙의 사건을 그대로 낸다
+			var el = what[1] if what.begins_with("e") else null # 속성 키
+			var k: String = el if el != null else "K" if what.ends_with("K") else "J"
 			var miss := what.begins_with("miss")
 			var gr := what if Core.GM.has(what) else "great"
-			j_lab = ("헛친 " if miss else "") + ("강공" if k == "K" else what.to_upper() if Core.GM.has(what) else "약공") + (", 방패에 막힘" if f.guard and k == "J" else "")
-			g.emit("note", {"t": t, "e": t, "dt": 0.0, "g": gr, "key": k, "el": null, "n": 1, "c": [], "fin": null, "hit": null if miss else f, "song": null})
+			j_lab = ("헛친 " if miss else "") + ("강공" if k == "K" else what.to_upper() if Core.GM.has(what) else "얼음" if k == "A" else "번개" if k == "D" else "약공") + (", 방패에 막힘" if f.guard and k == "J" else "")
+			g.emit("note", {"t": t, "e": t, "dt": 0.0, "g": gr, "key": k, "el": el, "n": 1, "c": [], "fin": null, "hit": null if miss else f, "song": null})
 			if not miss:
 				if k == "K" and f.guard:
 					j_lab = "강공, 방패가 깨짐"
 					f.guard = false
 					g.emit("guard", {"t": t, "f": f})
 				g.damage(f, (9.0 if k == "K" else 5.0) * Core.GM[gr], t, "slash", false, null)
+		"cue0", "cue1": # 적이 치기 전에 울리는 소리(박, 엇박)
+			m.snd.cue(t, int(what[3]))
+			j_lab = "적의 예고음"
 		"pJ", "pK": # 규칙에 그대로 누른다
 			if not g.songs.has("petals"):
 				g.songs.append("petals")

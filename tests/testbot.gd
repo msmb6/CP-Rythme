@@ -54,6 +54,7 @@
 ##   dare         달의 시험 (DAREOK)               save1/save2  저장 유지 (두 번 실행)
 ##   full         F11 전체 화면                    resize    창 크기 4가지 터치 좌표
 ##   sync         효과음 박자 녹음 — tests/sync_analyze.py 로 분석(실제 오디오 장치 필요, syncafter=초: 곡이 돈 뒤에)
+##                 syncpause는 재기 전에 쉼표를 세 번 걸었다 풀고, synctape는 곡을 한 번 늘어뜨린다. rawkey는 웹에서 키가 전해진 때를 누른 때로 치는 예전 방식(견주기용)
 ##   voices       효과음 동시 재생 수·끊긴 소리·많이 되풀이된 소리    perf      프레임 준비 시간·그리기 항목
 ##   first        첫 25초 프레임 준비 최대          soak      긴 연주 중 메모리·예약 큐
 ##   startup      시작 시간                        boottime  곡·효과음 불러오기 시간
@@ -442,7 +443,7 @@ func _countin() -> bool: # 참이면 이 프레임은 봇이 치지 않는다
 				ci_state = 3
 				ci_t = sim
 				return true
-			if ci_state == 4 and ci_pre < 0 and m.count_to > 0 and m.count_to - m.now_ms < 60: # 이어지기 바로 앞에 친 키(TODO 304)
+			if ci_state == 4 and ci_pre < 0 and m.count_to > 0 and m.count_to - m.now_ms < 60: # 이어지기 바로 앞에 친 키(TODO 307)
 				ci_pre = _judged()
 				m.key("J", now())
 				_expect(_judged() == ci_pre, "세는 중에는 아직 판정하지 않음")
@@ -654,7 +655,7 @@ func _process(delta: float) -> void:
 		poly_max = maxi(poly_max, n)
 		if m.snd.slog == null:
 			m.snd.slog = []
-		for e in m.snd.slog: # 같은 소리가 얼마나 되풀이되는지(TODO 304)
+		for e in m.snd.slog: # 같은 소리가 얼마나 되풀이되는지(TODO 307)
 			var nm: String = e.get_slice(" ", 0)
 			var v: Array = vo.get(nm, [0, 0, -9.0])
 			v[0] += 1
@@ -812,7 +813,7 @@ func _sync() -> void:
 	var snd = m.snd
 	var bar: float = 4 * 60.0 / 112.0
 	if not sync_on:
-		# syncpause: 재기 전에 쉼표를 세 번 걸었다 푼다. synctape: 재기 전에 곡이 한 번 늘어진다(TODO 304)
+		# syncpause: 재기 전에 쉼표를 세 번 걸었다 푼다. synctape: 재기 전에 곡이 한 번 늘어진다(TODO 307)
 		if A.has("syncpause") and sync_pre < 6:
 			if snd.now_song() > .5 and sim > sync_pt:
 				sync_pre += 1
@@ -2384,7 +2385,7 @@ func _book() -> bool:
 	return false
 
 ## juice: 도감 '손맛'에서 하나씩 한 바퀴(없을 때 → 있을 때)를 틀며 재고, 이름표마다 달라져야 하는 값이 정말 다른지 본다
-const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count", "gate": "open", "rally": "sfx", "tape": "bend", "heal": "heal", "snap": "snap", "edge": "edge", "pulse": "pulse", "hush": "hush", "close": "lean", "enter": "soft", "deal": "sfx"} # 이름표: 달라져야 하는 값
+const JU_WANT := {"tune": "sfx", "vary": "sfx", "grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count", "gate": "open", "rally": "sfx", "tape": "bend", "heal": "heal", "snap": "snap", "edge": "edge", "pulse": "pulse", "hush": "hush", "close": "lean", "enter": "soft", "deal": "sfx"} # 이름표: 달라져야 하는 값
 var ju_only := 0
 var ju_state := 0
 var ju_t := 0.0

@@ -925,7 +925,7 @@ func key(k: String, ts: int) -> void:
 			pause(false, true)
 			to_title()
 		return
-	if count_to > 0: # 쉼표에서 돌아와 박을 세는 동안(ESC로 다시 쉴 수만 있다). 이어지기 바로 앞에 친 키는 이어진 뒤에, 친 때 그대로 판정한다(TODO 304)
+	if count_to > 0: # 쉼표에서 돌아와 박을 세는 동안(ESC로 다시 쉴 수만 있다). 이어지기 바로 앞에 친 키는 이어진 뒤에, 친 때 그대로 판정한다(TODO 307)
 		if mode == "play" and count_to - now_ms < 150 and k.length() == 1 and " WASDJKL".contains(k):
 			count_keys.append([k, ts])
 		return

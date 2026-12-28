@@ -67,7 +67,7 @@
 | `scripts/ui.gd` | MAN 표(시트 칸), 저장, 그리기 도구, 악보, HUD, 컷인, 강화·결과·QTE 화면 |
 | `scripts/hero12.gd` · `foe12.gd` | 쿠노이치·적의 사이 장(12/28 사용자가 스프라이트 대화에서 시킨 것). main.gd가 정한 동작 이름을 받아 **박에 맞는 장**을 고르기만 한다. 그림 `art/hero12.png`·`art/foe12_*.png`, 다시 만들기는 `sprites_auto\쿠노이치_12원칙_v1\rebuild`·`적_12원칙_v1\rebuild` |
 | `scripts/book.gd` | 도감(처음 화면 B): 적·컷인·필살기·악구·읽는 법·손맛 |
-| `scripts/juice.gd` | **손맛 목록**(12/28): 타격감을 위해 넣은 것 32가지의 이름·설명·배운 것. 넣은 자리마다 `Juice.on("이름표")`로 켜고 끈다. 도감 손맛 칸이 이 목록을 그대로 보여 준다. 배운 것·출처·값·넣지 않은 것은 `docs/게임쥬스.md` |
+| `scripts/juice.gd` | **손맛 목록**(12/28): 타격감을 위해 넣은 것 모두의 이름·설명·배운 것. 넣은 자리마다 `Juice.on("이름표")`로 켜고 끈다. 도감 손맛 칸이 이 목록을 그대로 보여 준다. 배운 것·출처·값·넣지 않은 것은 `docs/게임쥬스.md` |
 | `scripts/sound.gd` · `ultfx.gd` · `opening.gd` · `gfx.gd` · `debug.gd` | 소리·곡 시계·음량 / 필살기 연출 / 오프닝·엔딩 / 캔버스 2D 흉내 층 / 디버그 모드 |
 | `art/` | 그림(시트·배경·컷인·효과). `*.bak_*`는 스프라이트 스크립트가 남긴 이전 그림(git에는 안 올림) |
 | `audio/music`, `audio/sfx` | 미리 녹음한 곡(층 4개씩)과 효과음 |
@@ -111,7 +111,7 @@
 - 내보내기 템플릿 4.8.stable이 있어야 한다(Godot 편집기 → 편집기 → 내보내기 템플릿 관리)
 - Windows: `godot --headless --path . --export-release "Windows Desktop" build/windows/DalBeneunGarak.exe` → exe 하나에 pck가 들어감. 묶음 안 목록 `python3 tests/pck_list.py <exe> --check`
 - 웹판의 소리: Godot는 웹에서 버스 효과(필터·압축기)를 쓰지 못한다(Sample 방식). 그래서 `export_presets.cfg` 의 `html/head_include` 맨 앞에 넣은 스크립트가 같은 값의 브라우저 필터와 압축기를 끼운다(TODO 297). `sound.gd` 의 `_buses` 값을 바꾸면 거기도 같이 바꾸고, `node tests/web_audio.js <주소>` 로 잰다. 재생 방식을 Stream으로 바꾸면 효과는 듣지만 웹에서 늦고 끊길 수 있어 쓰지 않았다
-- 웹판의 박자(TODO 303): 엔진이 알려 주는 재생 위치를 쓰지 않고 브라우저의 소리 시계로 곡 시각을 잰다. 곡의 네 층은 같은 순간에 켜고, 친 소리는 울릴 시각을 브라우저에 맡긴다(`sound.gd` 의 `web…`, `export_presets.cfg` 의 `cpNow`·`cpAt`·`cpWhen`·`cpLat`). 고치기 전에는 새 곡이 처음 나올 때마다 게임이 아는 박이 귀에 들리는 곡보다 0.2~0.7초 늦고 층끼리도 어긋났다. `sh tests/web_bot.sh <godot>` 의 `WEBSYNC` 줄이 잰다(예약한 소리 오차, 곡 시계, 판정 시계)
+- 웹판의 박자(TODO 303): 엔진이 알려 주는 재생 위치를 쓰지 않고 브라우저의 소리 시계로 곡 시각을 잰다. 곡의 네 층은 같은 순간에 켜고, 친 소리는 울릴 시각을 브라우저에 맡긴다(`sound.gd` 의 `web…`, `export_presets.cfg` 의 `cpNow`·`cpAt`·`cpWhen`·`cpLat`). 키를 누른 때도 브라우저가 적어 둔 것을 쓴다(`cpAge`, TODO 307): 화면을 그리느라 바쁘면 게임에는 키가 늦게 전해져서, 느린 브라우저에서는 평균 12ms, 많으면 36ms 늦게 친 것으로 쳤다. 재는 법은 `tests/web_sync.js`·`web_sync.py`. 고치기 전에는 새 곡이 처음 나올 때마다 게임이 아는 박이 귀에 들리는 곡보다 0.2~0.7초 늦고 층끼리도 어긋났다. `sh tests/web_bot.sh <godot>` 의 `WEBSYNC` 줄이 잰다(예약한 소리 오차, 곡 시계, 판정 시계)
 - 웹: `godot --headless --path . --export-release "Web" build/web/index.html`
 - **웹판 배포 = main 브랜치에 push**(GitHub Actions `deploy-web.yml`이 가져오기 → 보스 발도 성공·실패 시험 → 웹 내보내기 → Pages). **작업 하나가 끝나고 빠른 시험이 실패 0이면 묻지 않고 올린다**(12/28 16:41 "깃허브에 물어보지말고 계속올려"). 하는 법: `git checkout main && git merge auto-work && git push origin main`, 2~3분 뒤 https://msmb6.github.io/CP-Rythme/ 에서 확인(안 바뀌면 https://github.com/msmb6/CP-Rythme/actions). 올린 뒤 무엇이 바뀌었는지 사용자에게 알린다
 

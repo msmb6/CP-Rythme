@@ -103,7 +103,7 @@ func _ready() -> void:
 		p.bus = "Music"
 		add_child(p)
 		players.append(p)
-	for i in range(32):
+	for i in range(48): # 32개면 필살기를 마구 칠 때 울리던 음이 끊겼다(75초에 6~10번, TODO 308)
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX"
 		add_child(p)
@@ -170,7 +170,7 @@ func prep(nm: String) -> void:
 	for i in range(3, -1, -1):
 		web_q.push_front(stems[nm][i])
 
-## 웹판: 키를 누른 바로 그때. 화면을 그리느라 바쁘면 게임에는 늦게 전해진다(TODO 304)
+## 웹판: 키를 누른 바로 그때. 화면을 그리느라 바쁘면 게임에는 늦게 전해진다(TODO 307)
 func key_ts(pk: int, ts: int) -> int:
 	if web == null or web_raw:
 		return ts
@@ -356,19 +356,28 @@ func _process(delta: float) -> void:
 		var keep: Array = []
 		for e in sched:
 			if e.at - ns <= LEAD:
-				_fire_at(e.name, e.at, e.vol)
+				_fire_at(e.name, e.at, e.vol, e.pit)
 			else:
 				keep.append(e)
 		sched = keep
 
 ## song 위치(곡 시간)에서 소리가 시작되게 튼다. target이 null이면 바로.
 ## 오디오 스레드를 잠그고 위치를 읽어야, 읽은 뒤 섞기가 한 번 지나가 한 덩어리(약 12ms) 늦는 일이 없다
-var slog = null # 시험용: 배열이면 튼 소리의 이름과 크기를 적는다
-func _fire_at(nm: String, target, vol := 1.0) -> void:
+## 매번 다른 소리(손맛 vary, TODO 308): 되풀이되는 소리 가운데 음이 없는 것(바람 소리에 가까운 것)만 높이를 다섯 가지로 돌린다.
+## 음이 있는 것(가락, 종소리, 쇳소리)과 알아들어야 하는 신호는 늘 같다. 무작위가 아니라 차례로 돌려 같은 소리가 잇달아 나올 수 없다
+const VARY := {"note_click": .05, "elem_W": .05, "elem_S": .05, "elem_D": .06, "kill": .05}
+const VARY_K := [0.0, 1.0, -.7, .5, -1.0]
+var vary_i := {}
+
+var slog = null # 시험용: 배열이면 튼 소리의 이름과 크기, 높이를 적는다
+func _fire_at(nm: String, target, vol := 1.0, pit := 1.0) -> void:
 	if closed:
 		return
+	if VARY.has(nm) and Juice.on("vary"):
+		vary_i[nm] = vary_i.get(nm, -1) + 1
+		pit *= 1.0 + VARY[nm] * VARY_K[vary_i[nm] % 5]
 	if slog != null:
-		slog.append("%s %.2f" % [nm, vol])
+		slog.append("%s %.2f%s" % [nm, vol, "" if is_equal_approx(pit, 1.0) else " x%.3f" % pit])
 	var st := sfx_stream(nm)
 	if st == null:
 		return
@@ -386,6 +395,7 @@ func _fire_at(nm: String, target, vol := 1.0) -> void:
 	AudioServer.lock() # 막 끝난 재생기를 다시 쓸 때 섞는 쪽이 그것을 치우는 중일 수 있어 음원·음량을 바꾸는 것부터 잠근다(TODO 274)
 	p.stream = st
 	p.volume_db = linear_to_db(maxf(1e-5, vol))
+	p.pitch_scale = pit
 	var d: float = 0.0 if target == null else float(target) - mix_pos()
 	if web != null: # 앞의 무음을 건너뛰고, 울릴 시각을 그대로 브라우저에 맡긴다(늦었으면 바로)
 		var pre := clampf(d, 0.0, .01)
@@ -398,19 +408,19 @@ func _fire_at(nm: String, target, vol := 1.0) -> void:
 	AudioServer.unlock()
 
 ## song 시각(곡 시간)에 울린다. 이미 지났으면 바로
-func _at(nm: String, song: float, vol := 1.0) -> void:
+func _at(nm: String, song: float, vol := 1.0, pit := 1.0) -> void:
 	if song - mix_pos() > LEAD:
-		sched.append({"name": nm, "at": song, "vol": vol})
+		sched.append({"name": nm, "at": song, "vol": vol, "pit": pit})
 	else:
-		_fire_at(nm, song, vol)
+		_fire_at(nm, song, vol, pit)
 
 func _now(nm: String, vol := 1.0) -> void:
 	_fire_at(nm, null, vol)
 
 ## 조금 일찍 누르면 박자 위에 떨어지게 최대 70ms 미룬다
-func _near(nm: String, song: float, vol := 1.0) -> void:
+func _near(nm: String, song: float, vol := 1.0, pit := 1.0) -> void:
 	var ns := now_song()
-	_fire_at(nm, ns + clampf(song - ns, 0.0, .07), vol)
+	_fire_at(nm, ns + clampf(song - ns, 0.0, .07), vol, pit)
 
 # ---------- 곡
 func play(nm: String) -> void:
@@ -557,17 +567,31 @@ func blow(song: float, i: int, n: int) -> void:
 	var lst := 1 if (i == n - 1 and n > 1) else 0
 	_at("blow_%s_%d_%d" % [chord(song), mini(i, 4), lst], song)
 
+## 곡 안의 소리(손맛 tune, TODO 308): 쇳소리·예고음·얼음 종소리는 음이 있는데 늘 같은 높이라, 화음에 따라 어울리다 말다 했다.
+## 그때의 화음(없으면 음계) 안으로 반음 단위로 옮긴다. 화음 이름은 A=라단조화음 … B=내림나장조화음(tools/sound_src.js)
+const TUNE_PARRY := {"A": [0, 0, 0, 2], "F": [0, 0, 1, 2], "G": [-1, 0, 0, 0], "C": [0, 0, 0, 0], "E": [-1, 0, 0, 1], "D": [2, 2, 1, 2], "Em": [-1, 0, 0, 0], "B": [-2, -2, -2, -2]} # 도·레·미·솔에서
+const TUNE_CUE := {"A": [2, 0], "F": [2, 0], "G": [0, -1], "C": [0, 0], "E": [1, -1], "D": [2, 2], "Em": [0, -1], "B": [-2, -2]} # 솔(박), 도(엇박)에서. 낮은 것과 높은 것의 차례는 그대로
+const CUE_FIX := [392.0 / 383.5, 523.25 / 511.0] # 예고음은 392→370, 520→500으로 미끄러져 가운데가 음에서 40센트쯤 처져 있다
+const TUNE_ICE := {"E": -3, "D": 2, "Em": -3, "B": -2} # 솔과 도로 된 종소리에서. 없는 것은 그대로
+
+func _tuned(song: float) -> String: # 옮길 화음. 끈 때는 빈 글
+	return chord(song) if cur != null and Juice.on("tune") else ""
+
 ## n: 잇달아 몇 번째 쳐내기인지(0부터). 이어 갈수록 한 음씩 높아진다
 func parry(song: float, n := 0) -> void:
-	_near("parry" if n <= 0 else "parry_%d" % mini(n, 3), song)
+	n = clampi(n, 0, 3)
+	var ch := _tuned(song)
+	_near("parry" if n == 0 else "parry_%d" % n, song, 1.0, pow(2.0, TUNE_PARRY[ch][n] / 12.0) if ch != "" else 1.0)
 
 func cue(song: float, slot: int) -> void:
-	_at("cue_%d" % (slot % 2), song)
+	var ch := _tuned(song)
+	_at("cue_%d" % (slot % 2), song, 1.0, CUE_FIX[slot % 2] * pow(2.0, TUNE_CUE[ch][slot % 2] / 12.0) if ch != "" else 1.0)
 
 func elem(el, song: float, v: float) -> void:
 	if el == null or not ("WASD".contains(el)):
 		return
-	_near("elem_" + el, song, v)
+	var ch := _tuned(song) if el == "A" else ""
+	_near("elem_" + el, song, v, pow(2.0, TUNE_ICE.get(ch, 0) / 12.0))
 
 func weak(song: float) -> void:
 	_now("weak_" + chord(song))
