@@ -27,6 +27,11 @@ func _setup() -> void:
 	depth = clampi(sget("depth", 0), 0, deepMax)
 	shakeOn = sget("shake", true)
 	cal = clampf(sget("cal", 0.0), -.2, .2)
+	if OS.has_feature("web") and not nosave and not sget("calweb", false): # 웹판의 판정 시계를 바로잡은 뒤(TODO 303) 처음 한 번: 예전에 맞춘 값에는 그 어긋남이 들어 있어 비운다
+		sset("calweb", true)
+		if cal != 0:
+			cal = 0
+			sset("cal", 0.0)
 	guide = sget("guide", true)
 	keyAll = sget("keyall", false)
 	Juice.off = {} # 도감 '손맛' 칸에서 꺼 둔 것
