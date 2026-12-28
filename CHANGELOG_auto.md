@@ -245,3 +245,4 @@
 | 217 | 285 | 그림 38 적의 불을 도트 불꽃으로. 꾸러미의 넣는 스크립트 그대로 | scripts/foe12.gd, art/foe12_*.png | 0559e2b | `0559e2b` |
 | 218 | 285 | 그림 39 오프닝·엔딩·컷인 같은 큰 그림들의 점을 게임 속 점 크기로. 꾸러미의 넣는 스크립트 그대로 | art/*.png 17장, scripts/main.gd, scripts/ui.gd | 2bc1a2d | `2bc1a2d` |
 | 219 | 285 | 그림 41 오프닝 성 앞의 군대를 지금 적으로. 기준 그림 13장을 새로 찍음(ddc32df) | art/op5.png | 2b1c950 | `2b1c950` |
+| 220 | 286 | scripts/juice.gd(새 파일, 목록과 켜고 끄기), book.gd 손맛 칸, main.gd hit_juice·음표·마무리·적의 밀림과 떨림, ui.gd 적 체력 막대와 피해 숫자를 따로 뗌(도감에서도 그리려고), 글꼴에 글자 33개, 시험 juice. 막 나타난 적이 한순간 하얘지던 것 고침. 배운 것과 출처 docs/게임쥬스.md | scripts/juice.gd, scripts/book.gd, scripts/main.gd, scripts/ui.gd, font/Galmuri.ttf, tests/testbot.gd, tools/fast_test.py, docs/게임쥬스.md | 62b2379 | `62b2379` |
