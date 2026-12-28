@@ -11,6 +11,7 @@ var pool_mat: Array = []
 var idx := -1
 var item: RID
 var cur_mat = null
+var base = null        # 재질을 고르지 않았을 때 쓰는 것(점 크기를 고르게: main.gd 의 even_px)
 var item_xf := Transform2D.IDENTITY
 var xf := Transform2D.IDENTITY
 var stack: Array = []
@@ -75,9 +76,10 @@ func _next(mat) -> void:
 		pool.append(r)
 		pool_mat.append(null)
 	item = pool[idx]
-	if pool_mat[idx] != mat:
-		RenderingServer.canvas_item_set_material(item, mat.get_rid() if mat else RID())
-		pool_mat[idx] = mat
+	var real = mat if mat else base
+	if pool_mat[idx] != real:
+		RenderingServer.canvas_item_set_material(item, real.get_rid() if real else RID())
+		pool_mat[idx] = real
 	RenderingServer.canvas_item_set_copy_to_backbuffer(item, false, Rect2())
 	cur_mat = mat
 	item_xf = Transform2D.IDENTITY

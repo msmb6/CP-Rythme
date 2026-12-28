@@ -55,6 +55,7 @@ const FIN_FALL_END := .60
 var qte: Dictionary = {} # 보스를 벤 뒤 키 입력 중
 var fin: Dictionary = {} # 발도 성공 연출 중
 var IMPACT: ShaderMaterial
+var SHARP: ShaderMaterial
 var font: Font
 var cfg := ConfigFile.new()
 var nosave := false

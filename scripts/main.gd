@@ -55,6 +55,7 @@ func _setup() -> void:
 	SAT = _mat("res://shaders/sat.gdshader")
 	DISSOLVE = _mat("res://shaders/dissolve.gdshader")
 	IMPACT = _mat("res://shaders/impact.gdshader")
+	SHARP = _mat("res://shaders/sharp.gdshader")
 	wvp = SubViewport.new()
 	wvp.size = Vector2i(640, 360)
 	wvp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
@@ -84,6 +85,12 @@ func _mat(p: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load(p)
 	return m
+
+## 창이 딱 맞는 배수가 아니면(브라우저 창이 거의 그렇다) 점이 두 칸·세 칸으로 들쭉날쭉해진다. 그때만 점 크기를 고르게 키운다(sprites_auto/점고르게)
+func even_px() -> ShaderMaterial:
+	var ws := get_window().size
+	var k := minf(ws.x / (W * S), ws.y / (H * S)) * 1.5 # 그림의 점 하나가 화면에서 차지하는 칸 수
+	return SHARP if absf(k - roundf(k)) > .002 else null
 
 # ---------- 흐름
 func new_run() -> void:
@@ -2073,6 +2080,7 @@ func _frame(delta: float) -> void:
 		for n in nums:
 			if n.t < .2:
 				place_num(n)
+	X.base = even_px()
 	X.begin()
 	w.begin()
 	if font_flush:

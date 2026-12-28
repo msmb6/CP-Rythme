@@ -34,7 +34,7 @@ W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 ·
 | `scripts/ultfx.gd` | 필살기 연출 | `ULTFX` |
 | `scripts/opening.gd` | 오프닝과 엔딩 그림 | `OPENING.draw` |
 | `scripts/gfx.gd` | 캔버스 2D 그리기를 흉내 내는 층. 원본 그리기 코드를 거의 그대로 옮기기 위해 만들었습니다 | (없음) |
-| `shaders/` | 한 색 칠하기(tint), 약점 색 물들이기(dye), 잿빛(sat), 반전 섬광(impact) | 캔버스 합성 모드 |
+| `shaders/` | 한 색 칠하기(tint), 약점 색 물들이기(dye), 잿빛(sat), 반전 섬광(impact), 창이 딱 맞는 배수가 아닐 때 점 크기 고르기(sharp) | 캔버스 합성 모드 |
 | `art/` | 원본 그림. `hero.png`, `hero_b.png`, `hero_t.png`는 쿠노이치 v7 게임용 시트(합친 것, 몸, 궤적)입니다 | `ART` |
 | `art/hero_t_W/A/S/D/K/J.png` | 궤적의 흰 부분을 속성 색으로 미리 칠한 시트. 원본 `heroImg()`와 같은 계산입니다 | `heroImg()` |
 | `audio/music/` | 곡 6개 × 층 4개, 오프닝과 엔딩. 스테이지마다 다른 곡: 1 road, 2 mist(Godot 판에서 더함), 3 king, 4 fire, 5 shrine(Godot 판에서 더함), 6 moon | `Sound.render`, `OPENING.music` |
