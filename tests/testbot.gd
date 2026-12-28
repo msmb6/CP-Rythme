@@ -1788,6 +1788,18 @@ func _hints() -> bool:
 var ms_i := 0
 var ms_t := 0.0
 func _click_text(line: String, part: String) -> bool:
+	var kl: Array = m.keys_log if m.get("keys_log") != null else [] # 글쇠 그림이 섞인 줄(sprites_auto/글쇠안내)
+	for q in range(kl.size() - 1, -1, -1):
+		var i0: int = str(kl[q][0]).find(part)
+		if str(kl[q][0]).begins_with(line) and i0 >= 0:
+			var at := []
+			for i in [i0, i0 + part.length()]:
+				for c in kl[q][3]:
+					if i >= c[0] and i <= c[0] + c[1].length() and not (i == i0 and i == c[0] + c[1].length()):
+						at.append(c[2] + (c[3] if i > c[0] else 0.0) if c[4] else c[2] + m.key_w([c[1].substr(0, i - c[0]), false], kl[q][2]))
+						break
+			m.pointer(Vector2((at[0] + at[1]) / 2, kl[q][1] - 4 * kl[q][2]), now())
+			return true
 	for e in m.text_log:
 		if str(e[0]).begins_with(line):
 			var sz := int(round(12 * e[2] * m.S))

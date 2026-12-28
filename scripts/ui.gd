@@ -387,6 +387,48 @@ func keycap(k: String, x: float, y: float, s := 1.0, a := 1.0, fil := 1) -> void
 	if ga != 1:
 		pass
 
+## 안내 글 속의 글쇠를 그림으로(sprites_auto/글쇠안내): "[E] 난이도" 처럼 대괄호 안은 글쇠로, 나머지는 글로. 폭을 재서 al 에 맞춘다
+var keys_log := [] # 시험용: 글쇠가 섞인 줄 [글, y, 크기, [[몇째 글자부터, 글, x, 폭, 글쇠인지]]]
+func key_parts(s: String) -> Array:
+	var L := []
+	for p in s.split("["):
+		var q := p.split("]")
+		if q.size() > 1:
+			L.append([q[0], true])
+		if q[-1] != "":
+			L.append([q[-1], false])
+	return L
+
+func key_w(p: Array, z: float) -> float:
+	return font.get_string_size(p[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(jr(12 * z * (.72 if p[1] else 1.0) * S))).x / S + (6.0 * z if p[1] else 0.0)
+
+func keys_w(s: String, z: float) -> float:
+	return key_parts(s).reduce(func(a, p): return a + key_w(p, z), 0.0)
+
+func keyline(s: String, x: float, y: float, c = "#fff", z := 1.0, al := "left", kc = "#9d95b8") -> void:
+	var ww := keys_w(s, z)
+	x -= ww / 2 if al == "center" else ww if al == "right" else 0.0
+	var done := ""
+	var spot := []
+	for p in key_parts(s):
+		var wd := key_w(p, z)
+		if p[1]:
+			var col: Color = Gfx.C(KC.get(p[0], kc) if kc is String and kc == "act" else kc)
+			var h := 13.5 * z
+			var t := y - 11.4 * z
+			box(x, t, wd, h, "#0b0a14")
+			box(x + .75, t + .75, wd - 1.5, h - 1.5, col)
+			box(x + .75, t + .75, wd - 1.5, .75, col.lightened(.45)) # 건반처럼 위는 밝게 아래는 어둡게
+			box(x + .75, t + h - 2.25, wd - 1.5, 1.5, col.darkened(.38))
+			text(p[0], x + wd / 2 + .2, y - 1.25 * z, "#14101f", z * .72, "center", null)
+		else:
+			text(p[0], x, y, c, z, "left")
+		spot.append([done.length(), p[0], x, wd, p[1]])
+		done += p[0]
+		x += wd
+	if text_log != null and X.alpha > .3:
+		keys_log = keys_log.slice(-60) + [[done, y, z, spot]]
+
 func sheet(_t: float) -> void: # 수렵피리식 악보: 첫 음을 치면 이어질 수 있는 악구만 남는다
 	var P = g.phrase
 	var x0 := 322.0
@@ -771,7 +813,7 @@ func hud(t: float) -> void:
 		X.alpha = 1
 	match hint_pick(t):
 		"ult": # 필살기가 처음 가득 찼을 때
-			text("L 단추를 누르고, 그다음엔 아무 단추나 마음대로" if touch else "L 을 누르고, 그다음엔 아무 키나 마음대로", 164, 76, "#ffe27a", .95, "center")
+			keyline("L 단추를 누르고, 그다음엔 아무 단추나 마음대로" if touch else "[L] 누르고, 그다음엔 아무 키나 마음대로", 164, 76, "#ffe27a", .95, "center")
 		"mash":
 			box(52, 84, 230, 36, "rgba(6,4,14,.85)")
 			text("연타하면 비틀거려요", 167, 100, "#ffe27a", 1.1, "center")
@@ -786,7 +828,7 @@ func hud(t: float) -> void:
 		"color":
 			text("적의 색이 약점! 악보에서 같은 색을 골라 치세요", 164, 76, "#ffe9a8", .9, "center")
 		"guard":
-			text("방패는 강공 K나 악구 마무리로 깨요", 160, 76, "#c9d2e8", .9, "center")
+			keyline("방패는 강공 K나 악구 마무리로 깨요" if touch else "방패는 강공 [K]나 악구 마무리로 깨요", 160, 76, "#c9d2e8", .9, "center")
 		"posture":
 			text("쳐내면 금빛 막대가 차고, 가득 차면 보스가 무너져요", 164, 76, "#ffd75e", .9, "center")
 		"parry":
@@ -985,7 +1027,7 @@ func upgrade() -> void:
 		box(380, 243, 92, 19, "#3a1626" if g.dare else "#130f20")
 		frame(380, 243, 92, 19, "#ff5b6b" if g.dare else "#3c3350")
 		X.image(I["ic_dare"], 14 if g.dare else 0, 0, 14, 14, 385 * S, 247.25 * S, 10.5 * S, 10.5 * S)
-		text("W 달의 시험", 433, 256, "#ff8fa3" if g.dare else "#9b93ad", .9, "center")
+		keyline("W 달의 시험" if touch else "[W] 달의 시험", 433, 256, "#ff8fa3" if g.dare else "#9b93ad", .9, "center")
 		if not g.dare: # 켜기 전에도 무엇인지 알 수 있게 칸 위에 한 줄(TODO 245). 켜면 가운데 줄에 자세히 나온다
 			text("적이 세지고 강화 2번", 426, 239, "#b8b0c8", .72, "center")
 	if g.dare:
@@ -1025,7 +1067,7 @@ func upgrade() -> void:
 						keycap(Core.FOE[it[0]].weak, it[1] + it[2] - 8, yy - 4, .85 * sz / .9)
 				break
 	if not g.dare:
-		text("카드를 두 번 누르면 결정" if touch else "A · D 이동    J 결정    또는 1 2 3", 240, 232, "#b8b0c8", .92, "center")
+		keyline("카드를 두 번 누르면 결정" if touch else "[A] [D] 이동    [J] 결정    또는 [1] [2] [3]", 240, 232, "#b8b0c8", .92, "center")
 
 ## 쓰러졌을 때 할 말 후보(TODO 252·275): 그 판의 기록에 맞는 것만, 급한 것부터 [이름, 글]
 func tip_list() -> Array:
@@ -1114,7 +1156,7 @@ func result(win: bool) -> void:
 		text(wl[i], 300, 156 + i * 14, "#fff", .92)
 	text("점수 " + num(g.score) + ("   새 기록" if newRec else ""), 240, 214, "#ffe27a", 1.3, "center")
 	if not win:
-		text(deadTip, 248, 230, "#9fe8ff", .85, "center")
+		keyline(deadTip.replace("SPACE를", "[SPACE]를").replace("C 박자", "[C] 박자").replace("L을", "[L]을").replace("E로", "[E]로").replace("B 도감", "[B] 도감"), 248, 230, "#9fe8ff", .85, "center")
 	if vt - endAt > 1.1:
-		text("눌러서 다시 달리기" if touch else "J 다시 달리기    Q 처음 화면", 240, 242 if win else 248, "#d9d2e6", .95, "center")
+		keyline("눌러서 다시 달리기" if touch else "[J] 다시 달리기    [Q] 처음 화면", 240, 242 if win else 248, "#d9d2e6", .95, "center")
 	X.alpha = 1

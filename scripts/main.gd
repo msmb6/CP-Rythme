@@ -855,6 +855,8 @@ func vol_step(k: String) -> void:
 	snd.ui(1)
 
 func text_w(s: String, sz: float) -> float:
+	if s.contains("["): # 글쇠 그림이 섞인 줄(sprites_auto/글쇠안내)
+		return keys_w(s, sz)
 	return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(jr(12 * sz * S))).x / S
 
 ## 이어 붙인 글(segs) 가운데 x 가 닿은 것의 번호. 없으면 -1. cx 는 가운데 맞춤의 중심
@@ -874,13 +876,13 @@ func title_click(x: float, y: float) -> String:
 	if y > 121 and y <= 136 and deepMax:
 		return "N"
 	if y > 153 and y <= 169:
-		var ow := text_w("O 오프닝 다시 보기  ", .9) if opBuf else 0.0
+		var ow := text_w("[O] 오프닝 다시 보기  ", .9) if opBuf else 0.0
 		if x < 30 + ow:
 			return "O"
-		return "B" if x < 30 + ow + text_w("  B 도감", .9) + 4 else ""
-	if y > 169 and y <= 185 and x > 30 + text_w("ESC 쉼표 ", .9) and x < 34 + text_w("ESC 쉼표 · F11 전체 화면", .9):
+		return "B" if x < 30 + ow + text_w("  [B] 도감", .9) + 4 else ""
+	if y > 169 and y <= 185 and x > 30 + text_w("[ESC] 쉼표 ", .9) and x < 34 + text_w("[ESC] 쉼표   [F11] 전체 화면", .9):
 		return "F11"
-	if y > 202 and y <= 217 and x < 34 + text_w("X 약점 글쇠 늘 보이기 끔", .9):
+	if y > 202 and y <= 217 and x < 34 + text_w("[X] 약점 글쇠 늘 보이기 끔", .9):
 		return "X"
 	return ""
 
@@ -891,16 +893,16 @@ func pause_click(x: float, y: float) -> String:
 
 func pause_hit(x: float, y: float) -> String:
 	if y > 137 and y <= 153:
-		return ["Escape", "R", "Q", ""][seg_at(["ESC 계속    ", "R 처음부터    ", "Q 처음 화면   "], x, 240, 1)]
+		return ["Escape", "R", "Q", ""][seg_at(["[ESC] 계속    ", "[R] 처음부터    ", "[Q] 처음 화면   "], x, 240, 1)]
 	if y > 157 and y <= 173 and absf(x - 240) < 90:
-		return "M" if x < 240 else "F"
+		return "M" if x < 235 else "F"
 	if y > 175 and y <= 191:
-		return ["V", "ArrowLeft", "ArrowRight", "ArrowRight", ""][seg_at(["V 흔들림·번쩍임 %s   " % ("켬" if shakeOn else "끔"), " ← ", "→ ", "박자 %s%dms" % ["+" if cal >= 0 else "", int(jr(cal * 1000))]], x, 240, .92)]
+		return ["V", "ArrowLeft", "ArrowRight", "ArrowRight", ""][seg_at(["[V] 흔들림·번쩍임 %s   " % ("켬" if shakeOn else "끔"), " [←]", " [→]", " 박자 %s%dms" % ["+" if cal >= 0 else "", int(jr(cal * 1000))]], x, 240, .92)]
 	return ""
 
 func vol_ui(x: float, y: float, al: String) -> void:
-	var s := "M 곡 %d%%    F 효과음 %d%%" % [int(roundf(mvol * 100)), int(roundf(svol * 100))]
-	text(s, x, y, "#b8b0c8", .9, al)
+	var s := ("M 곡 %d%%    F 효과음 %d%%" if touch else "[M] 곡 %d%%   [F] 효과음 %d%%") % [int(roundf(mvol * 100)), int(roundf(svol * 100))]
+	keyline(s, x, y, "#b8b0c8", .9, al)
 
 func _keyname(e: InputEventKey) -> String:
 	var c := e.physical_keycode
@@ -965,7 +967,7 @@ func pointer(p: Vector2, ts: int) -> void:
 			key("E" if x < 96 else "G" if x < 208 else "C" if x < 336 else "V", ts)
 			return
 		if y > 186 and y < 202 and x < 190: # 음량 줄: 왼쪽 곡, 오른쪽 효과음
-			key("M" if x < 86 else "F", ts)
+			key("M" if x < (86 if touch else 99) else "F", ts)
 			return
 		key("Enter", ts)
 		return
@@ -1006,7 +1008,7 @@ func result_click(x: float, y: float) -> String:
 	var ty := 242.0 if mode == "win" else 248.0
 	if y < ty - 11 or y > ty + 5 or vt < endAt + 1.1:
 		return ""
-	return ["J", "Q", ""][seg_at(["J 다시 달리기    ", "Q 처음 화면"], x, 240, .95)]
+	return ["J", "Q", ""][seg_at(["[J] 다시 달리기    ", "[Q] 처음 화면"], x, 240, .95)]
 
 # ---------- 마우스 화살표(TODO 277): 누를 수 있는 글 위에서는 손 모양, 연주 중 2초 동안 가만두면 숨긴다
 var mpos := Vector2(-9, -9)   # 마지막 마우스 자리(480×270)
@@ -1859,26 +1861,34 @@ func _draw_frame(dt: float, t: float) -> void:
 			else:
 				text("아무 키나 누르거나 화면을 누르세요", 240, 226, Gfx.rgba(255, 243, 207, .65 + .35 * sin(now_ms / 300)), 1.1, "center")
 		else:
-			text(("O 오프닝 다시 보기    " if opBuf else "") + ("" if touch else "B 도감"), 30, 164, "#b8b0c8", .9)
+			keyline((("O" if touch else "[O]") + " 오프닝 다시 보기    " if opBuf else "") + ("" if touch else "[B] 도감"), 30, 164, "#b8b0c8", .9)
 			if not touch:
-				text("ESC 쉼표 · F11 전체 화면", 30, 180, "#b8b0c8", .9) # 오른쪽은 새 타이틀 그림의 주인공 자리
+				keyline("[ESC] 쉼표   [F11] 전체 화면", 30, 180, "#b8b0c8", .9) # 오른쪽은 새 타이틀 그림의 주인공 자리
 			vol_ui(30, 196, "left")
 			if not touch: # 약점을 색만으로 가리기 어려우면 켠다(기본은 첫 스테이지에만 글쇠)
-				text("X 약점 글쇠 늘 보이기 " + ("켬" if keyAll else "끔"), 30, 212, "#9dffb0" if keyAll else "#b8b0c8", .9)
+				keyline("[X] 약점 글쇠 늘 보이기 " + ("켬" if keyAll else "끔"), 30, 212, "#9dffb0" if keyAll else "#b8b0c8", .9)
 			if vt - tipT < 2.5: # G·E·N을 누른 뒤 2.5초: 시작 글 자리에 무엇인지 한 줄
 				X.alpha = cl((2.5 - (vt - tipT)) * 4)
 				text(tipS, 302, 210, tipC, .9, "center") # 왼쪽 X 줄과 겹치지 않게 오른쪽으로
 				X.alpha = 1
 			else:
-				text("화면을 눌러 시작" if touch else "J 를 눌러 시작", 240, 212, "#fff3cf", 1.2 + b * .08, "center")
+				if touch or I.get("start") == null:
+					text("화면을 눌러 시작" if touch else "J 를 눌러 시작", 240, 212, "#fff3cf", 1.2 + b * .08, "center")
+				else: # 붓글씨 "눌러 시작"(sprites_auto/글쇠안내)
+					var sw: float = I["start"].get_width()
+					var sh: float = I["start"].get_height() / 2.0
+					var gx := 246 - (20 + sw * .75) / 2
+					var gy := 219.5 - sh * .75
+					keycap("J", gx + 8.5, 205, 1.3)
+					X.image(I["start"], 0, sh, sw, sh, (gx + 20) * S, gy * S, sw * .75 * S, sh * .75 * S, Gfx.C("#0b0a14"))
+					X.image(I["start"], 0, 0, sw, sh, (gx + 20) * S, gy * S, sw * .75 * S, sh * .75 * S, Gfx.C("#fff3cf").lerp(Color.WHITE, b))
 			var opts := [["E 난이도 " + ("쉬움" if easy else "보통"), 58, easy], ["G 추천 음표 " + ("켬" if guide else "끔"), 148, false], ["C 박자 맞추기 %s%dms" % ["+" if cal >= 0 else "", int(jr(cal * 1000))], 272, false], ["V 흔들림·번쩍임 " + ("켬" if shakeOn else "끔"), 406, false]]
 			for o in opts:
-				text(o[0], o[1], 230, "#9dffb0" if o[2] else "#d9d2e6", .92, "center")
+				keyline(o[0] if touch else "[" + o[0].insert(1, "]"), o[1], 230, "#9dffb0" if o[2] else "#d9d2e6", .92, "center")
 			var ks := [["W", "바람"], ["A", "얼음"], ["S", "불"], ["D", "번개"], ["J", "약공"], ["K", "강공"], ["L", "필살"]]
 			for i in range(ks.size()):
-				keycap(ks[i][0], 40 + i * 49, 249, .95)
-				text(ks[i][1], 50 + i * 49, 253, KC[ks[i][0]], .88)
-			text("SPACE 쳐내기", 386, 253, "#ff9aa6", .88)
+				keyline("[%s] %s" % ks[i], 33.5 + i * 49, 253, KC[ks[i][0]], .88, "left", "act")
+			keyline("[SPACE] 쳐내기", 384, 253, "#ff9aa6", .88, "left", "#ff9aa6")
 			var uk: Dictionary = sget("ult", {})
 			if uk.size():
 				text("필살기 %d / 11" % uk.size(), 30, 148, "#ffe27a", .95)
@@ -1889,7 +1899,7 @@ func _draw_frame(dt: float, t: float) -> void:
 			elif far[0] > 0: # 아직 완주하지 못했으면 가장 멀리 간 곳(TODO 262)
 				text("최고 %d스테이지  %s점" % [far[0], num(far[1])], 30, 116, "#ffe27a", .9)
 			if deepMax:
-				text("N 밤의 깊이 %d / %d" % [depth, deepMax], 30, 132, "#c9b6ff", .95)
+				keyline(("N" if touch else "[N]") + " 밤의 깊이 %d / %d" % [depth, deepMax], 30, 132, "#c9b6ff", .95)
 		return
 	world(dt, t)
 	actors(dt, t)
@@ -1967,10 +1977,10 @@ func _draw_frame(dt: float, t: float) -> void:
 			X.image(I["ic_pause"], 0, 0, 64, 64, 216 * S, 48 * S, 48 * S, 48 * S)
 		if not ink_name("잠깐 쉼표", 240, 129, "#f4ecd8"):
 			text("잠깐 쉼표", 240, 120, "#f4ecd8", 2, "center")
-		text("화면을 누르면 계속" if touch else "ESC 계속    R 처음부터    Q 처음 화면", 240, 148, "#d9d2e6", 1, "center")
+		keyline("화면을 누르면 계속" if touch else "[ESC] 계속    [R] 처음부터    [Q] 처음 화면", 240, 148, "#d9d2e6", 1, "center")
 		if not touch:
 			vol_ui(240, 168, "center")
-			text("V 흔들림·번쩍임 %s    ← → 박자 %s%dms" % ["켬" if shakeOn else "끔", "+" if cal >= 0 else "", int(jr(cal * 1000))], 240, 186, "#d9d2e6", .92, "center")
+			keyline("[V] 흔들림·번쩍임 %s    [←] [→] 박자 %s%dms" % ["켬" if shakeOn else "끔", "+" if cal >= 0 else "", int(jr(cal * 1000))], 240, 186, "#d9d2e6", .92, "center")
 			text("'느림'이 자주 뜨면 → , '빠름'이 자주 뜨면 ←", 240, 201, "#9b93ad", .8, "center")
 	dbg.draw(self, t)
 

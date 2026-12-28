@@ -391,4 +391,4 @@ func draw(m, _t: float) -> void:
 			m.text("%d단" % S.tier, x0 + 124, 249, "#b8b0c8", .85)
 		4:
 			m.text("어디에: " + READ[sel[4]][1], x0, 234, "#d9d2e6", .9)
-	m.text("A D 종류    W S 고르기    %sK 배경    ESC 처음 화면" % ("J 다음 동작    L 약점 색    " if tab == 0 else "" if tab == 4 else "J 다시 보기    "), 240, 265, "#8b83a0", .8, "center")
+	m.keyline("[A] [D] 종류    [W] [S] 고르기    %s[K] 배경    [ESC] 처음 화면" % ("[J] 다음 동작    [L] 약점 색    " if tab == 0 else "" if tab == 4 else "[J] 다시 보기    "), 240, 265, "#8b83a0", .8, "center")
