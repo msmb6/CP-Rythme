@@ -43,6 +43,8 @@
 ##   focus        포커스 잃으면 쉼표              calib     박자 맞추기 +40ms 입력
 ##   touch        터치 연주·강화 (TOUCHOK, touchpause: 쉼표에서 눌러 계속 TPAUSEOK)         tbuttons  터치 단추 8개 (TBOK)
 ##   keys         한글 입력기·Shift·Ctrl·같은 프레임 두 키 (KEYSOK)
+##   monkey=씨앗  봇이 연주하는 사이사이 아무 키나 마구 누름(쉼표·도감·강화·발도·되돌아가기…). 오류가 없고 화면과 소리의 상태가 늘 맞는지(MONKEYOK, TODO 294)
+##               mkturn 을 더하면 연주는 봇에게 맡기고 넘어가는 때(발도·판 끝·강화·문 열림·필살기·쓰러짐)에만 몰아서 누름
 ##   hitshot      주인공이 맞는 네 장을 찍음 (die와 함께, shots=폴더, HITSHOTOK)
 ##   opvol        오프닝이 시작되면 Op 버스 끝에서 12초 녹음(shots=폴더, OPREC → tests/opvol_check.py)
 ##   volume       곡·효과음 음량(M·F, 처음 화면·쉼표·화면 누르기, 저장) (VOLOK)
@@ -111,6 +113,10 @@ func _ready() -> void:
 			seed(int(a.substr(6)))
 		elif a.begins_with("nskill="):
 			nov_skill = int(a.substr(7))
+		elif a.begins_with("monkey="):
+			mk_on = true
+			mk.seed = int(a.substr(7))
+			seed(int(a.substr(7)))
 
 func now() -> int:
 	return Time.get_ticks_usec()
@@ -635,6 +641,8 @@ func _process(delta: float) -> void:
 			if p.playing:
 				n += 1
 		poly_max = maxi(poly_max, n)
+	if mk_on:
+		_monkey(delta)
 	if quit_at > 0 and sim > quit_at:
 		_finish()
 		return
@@ -659,6 +667,8 @@ func _finish() -> void:
 	if finished:
 		return
 	finished = true
+	if mk_on:
+		_monkey_say()
 	if A.has("meter"):
 		_meter_say()
 	if A.has("textbox"):
@@ -682,6 +692,75 @@ func _finish() -> void:
 	report = []
 	set_process(false)
 	m.quit_clean.call_deferred()
+
+## 아무 키나 마구 누르기(monkey). 화면·소리·연출의 상태가 서로 어긋나면 적어 둔다
+var mk_on := false
+var mk := RandomNumberGenerator.new()
+var mk_n := 0
+var mk_burst := 0
+var mk_seen := {} # 화면마다 머문 초
+var mk_bad := {} # 어긋남 → [프레임 수, 처음 본 때]
+var mk_t := {} # 상태마다 이어진 초
+var mk_last := ""
+const MK_PLAY := "WASDJKWASDJKWASDJK     LLL"
+const MK_ELSE := ["Escape", "Escape", "Escape", "Escape", "P", "Enter", "Enter", "1", "2", "3", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "R", "Q", "B", "B", "E", "N", "G", "G", "V", "V", "X", "X", "M", "F", "C", "O", "Backspace", "Tab"]
+
+func _mk_for(k: String, on: bool, dt: float) -> float: # 그 상태가 이어진 시간
+	mk_t[k] = mk_t.get(k, 0.0) + dt if on else 0.0
+	return mk_t[k]
+
+func _mk_ok(ok: bool, why: String) -> void:
+	if ok:
+		return
+	if not mk_bad.has(why):
+		mk_bad[why] = [0, sim]
+		print("MONKEYSEE %.2f초 %s (mode=%s paused=%s)" % [sim, why, m.mode, m.paused])
+	mk_bad[why][0] += 1
+
+func _monkey(dt: float) -> void:
+	if m.mode == "load":
+		return
+	mk_seen[m.mode] = mk_seen.get(m.mode, 0.0) + dt
+	if mk_burst <= 0 and mk.randf() < .004: # 4초에 한 번쯤은 여러 키를 잇달아
+		mk_burst = mk.randi_range(3, 14)
+	if m.mode == "title" and mk_last != "title" and mk.randf() < .6: # 처음 화면에 돌아올 때마다 절반 넘게 도감에 들른다(봇이 곧바로 새 판을 시작하므로)
+		m.key("B", now())
+	mk_last = m.mode
+	var p := .5 if mk_burst > 0 else .12 if m.mode == "book" or m.mode == "up" else .03
+	if A.has("mkturn"):
+		var turn: bool = m.mode != "play" or not m.qte.is_empty() or not m.fin.is_empty() or not m.stands.is_empty() or m.paused or m.count_to > 0 or m.now_ms - m.open_ms < 1500 or (m.g != null and m.g.u != null)
+		p = .15 if turn else .001
+	if mk.randf() < p:
+		mk_burst -= 1
+		var k: String = MK_PLAY[mk.randi() % MK_PLAY.length()] if mk.randf() < .6 else MK_ELSE[mk.randi() % MK_ELSE.size()]
+		m.key(k, now())
+		mk_n += 1
+	var play: bool = m.mode == "play" or m.mode == "cleared"
+	var held: bool = m.paused or m.count_to > 0
+	_mk_ok(not play or m.snd.paused == held, "쉼표인데 소리가 나거나, 아닌데 소리가 멎어 있음")
+	_mk_ok(play or not m.paused, "연주 밖에서 쉼표가 걸려 있음")
+	_mk_ok(play or not m.snd.paused, "연주 밖에서 소리가 멎어 있음")
+	_mk_ok(m.mode == "book" or Juice.demo.is_empty(), "도감을 나왔는데 손맛 보기가 남음")
+	_mk_ok(not play or (is_finite(m.hero.x) and absf(m.hero.x) < 2000), "주인공 자리가 이상함")
+	_mk_ok(m.mode == "up" or m.pickT < 0, "강화 화면 밖에서 카드가 골라지는 중")
+	_mk_ok(play or m.mode == "book" or m.qte.is_empty(), "연주 밖에서 발도가 남음")
+	_mk_ok(play or m.mode == "book" or m.fin.is_empty(), "연주 밖에서 발도 연출이 남음")
+	_mk_ok(_mk_for("quiet", (m.mode == "title" or m.mode == "up" or (m.mode == "book" and m.qte.is_empty() and m.fin.is_empty() and m.g != null and m.g.u == null)) and m.snd.bend < 0, dt) < .5 or m.snd.mus_t > .7, "곡이 작아진 채 남음")
+	_mk_ok(_mk_for("cleared", m.mode == "cleared" and not held, dt) < 25, "판이 끝났는데 넘어가지 않음")
+	_mk_ok(_mk_for("count", m.count_to > 0, dt) < 3.5, "박을 세다가 멈춰 있음")
+	_mk_ok(_mk_for("pick", m.pickT >= 0, dt) < 2, "고른 카드가 떠 있는 채 멈춤")
+	_mk_ok(_mk_for("stand", play and not held and m.g != null and m.g.u == null and not m.stands.is_empty(), dt) < 6, "마지막 적이 갈라지지 않고 서 있음")
+	var calm: float = _mk_for("calm", m.mode == "play" and not held and m.g != null and m.g.u == null and m.qte.is_empty() and m.fin.is_empty(), dt) # 발도 동안은 일부러 작아진다
+	if calm > 1.5:
+		_mk_ok(m.snd.bend < 0, "늘어지던 곡이 되돌아오지 않음")
+		_mk_ok(m.snd.mus_t > .7, "필살기가 끝났는데 곡이 작음")
+		_mk_ok(m.snd.lp_t > 19000, "연주 중인데 곡이 먹먹함")
+
+func _monkey_say() -> void:
+	var L := []
+	for k in mk_seen:
+		L.append("%s %.0f" % [k, mk_seen[k]])
+	report.append("MONKEY 키 %d번, 머문 초(%s), 어긋남 %s %s" % [mk_n, ", ".join(L), str(mk_bad) if mk_bad.size() else "없음", "MONKEYOK" if mk_bad.is_empty() and mk_n > 50 else "MONKEYBAD"])
 
 func _shot_go(nm: String) -> void:
 	_shot.call_deferred(nm)
@@ -2249,7 +2328,7 @@ func _book() -> bool:
 	return false
 
 ## juice: 도감 '손맛'에서 하나씩 한 바퀴(없을 때 → 있을 때)를 틀며 재고, 이름표마다 달라져야 하는 값이 정말 다른지 본다
-const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count", "gate": "open", "rally": "sfx", "tape": "bend", "heal": "heal", "snap": "snap", "edge": "edge", "pulse": "pulse"} # 이름표: 달라져야 하는 값
+const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count", "gate": "open", "rally": "sfx", "tape": "bend", "heal": "heal", "snap": "snap", "edge": "edge", "pulse": "pulse", "hush": "hush", "close": "lean"} # 이름표: 달라져야 하는 값
 var ju_only := 0
 var ju_state := 0
 var ju_t := 0.0
@@ -2363,6 +2442,7 @@ func _juice() -> bool:
 			_ju_add("lag", m.hp_lag(f) - f.hp / f.max)
 			_ju_add("dip", m.snd.dipv)
 			_ju_add("lean", m.lean * 100)
+			_ju_add("hush", 1.0 if m.snd.mus_t < .1 else 0.0)
 			_ju_add("lamp", absi(m.lamp_sway()))
 			if m.slices.size() and not ju_v[ju_side].has("cut"): # 갈라진 때(차례가 시작된 뒤 몇 박)
 				ju_v[ju_side]["cut"] = snappedf((m.st() - bk.j_t) / m.g.beat, .01)
