@@ -70,7 +70,7 @@
 | `art/` | 그림(시트·배경·컷인·효과). `*.bak_*`는 스프라이트 스크립트가 남긴 이전 그림(git에는 안 올림) |
 | `audio/music`, `audio/sfx` | 미리 녹음한 곡(층 4개씩)과 효과음 |
 | `shaders/` · `font/` · `licenses/` · `web/` | 셰이더 / Galmuri 글꼴(OFL) / Godot 라이선스 / 웹 미리보기 그림 |
-| `tests/` | 시험 봇(`testbot.gd`, 모드 설명은 README), 회귀 그림 43장(`golden/`), 규칙 대조(`rules/`), 시트 검사(`sprites/`), 웹 시험(js) |
+| `tests/` | 시험 봇(`testbot.gd`, 모드 설명은 README), 회귀 그림 44장(`golden/`), 규칙 대조(`rules/`), 시트 검사(`sprites/`), 웹 시험(js) |
 | `tools/` | `fast_test.py`(창 없는 빠른 시험, 2분), `test_all.sh`·`test_all.bat`(창을 띄우는 시험 묶음), `render.js`(소리 다시 만들기, `package.json`), `add_glyphs.py`(글꼴에 글자 더하기), `boss_preview.sh`(보스 마무리 영상), `make_trail_colors.py`, `auto/rec.py`(할 일 기록), `auto/sprite_install.sh` |
 | `.github/workflows/deploy-web.yml` | main에 push하면 웹 내보내기 → GitHub Pages(그 전에 보스 마무리 시험) |
 | `export_presets.cfg` | 내보내기 설정: "Windows Desktop"(build/windows/DalBeneunGarak.exe), "Web"(build/web/index.html) |
@@ -95,11 +95,11 @@
 - git으로 잇기: 한 칸 위 `HANDOFF.md` 8절. 저장소만 새로 받으려면 `git clone -b auto-work https://github.com/msmb6/CP-Rythme.git`(처음 push할 때 사용자의 GitHub 로그인 창이 뜬다. 커밋은 로그인 없이 할 수 있다)
 
 ## 6. 시험
-- **빨리: `python tools/fast_test.py [godot 콘솔판]`** — 창도 소리도 없이 2분 안쪽에 42가지. 파이썬만 있으면 되고(node·Pillow·NumPy·fontTools가 있으면 규칙 대조와 그림·글꼴 검사도), 사용자의 저장 파일을 건드리지 않는다. 고칠 때마다 이것부터(12/28 만듦)
+- **빨리: `python tools/fast_test.py [godot 콘솔판]`** — 창도 소리도 없이 2분쯤에 42가지. 파이썬만 있으면 되고(node·Pillow·NumPy·fontTools가 있으면 규칙 대조와 그림·글꼴 검사도), 사용자의 저장 파일을 건드리지 않는다. 고칠 때마다 이것부터(12/28 만듦)
 - 아래의 창을 띄우는 묶음은 픽셀 비교, 실제 소리 장치, 내보내기까지 본다. `test_all.bat`은 창을 마흔 번 넘게 열었다 닫고 소리도 나며 40분 넘게 걸리니(리눅스에서 잰 시간) 사용자가 PC를 쓰지 않을 때 돌린다. 도중에 끊으면 시험 값이 저장 파일에 남을 수 있다 → `%TEMP%\cp_test_*\save_backup.cfg`를 저장 파일 자리로 되돌린다
 - 회귀 그림(`tests/golden/`)은 리눅스의 소프트웨어 GPU로 찍었다. 다른 그래픽 카드에서는 고치지 않았는데도 '다름'이 나올 수 있다(미확인). 그러면 고치기 전에 그 PC에서 새로 찍어 기준으로 삼는다
 - 전체: `sh tools/test_all.sh <godot>`(약 46분) / 빠른 모드 `--quick`(약 13분: 규칙 대조·회귀 그림·악구 26·필살기 11·흐름·시계·스테이지 곡·디버그·음량·오프닝 음량·보스 발도). Windows `tools\test_all.bat "<godot exe>"`(Godot만으로 되는 시험, 규칙 대조는 node·python이 있어야 해서 sh 쪽에서). 결과 줄이 `PASS`/`FAIL`, 마지막에 실패 수
-- 회귀 그림: `sh tests/golden_check.sh <godot>` — 43장(새로 찍기는 뒤에 `update`). 느린 컴퓨터에서 장이 '없음'으로 나오면 `CP_TIMEOUT=900 sh tests/golden_check.sh <godot>`(한 묶음 제한 시간 초, 기본 300). 그림을 일부러 바꾸면 '다름'으로 나온 장을 눈으로 확인한 뒤 결과 폴더(`/tmp/cp_golden_*` 중 최신)의 그림을 `tests/golden/`에 복사해 새 기준으로
+- 회귀 그림: `sh tests/golden_check.sh <godot>` — 44장(새로 찍기는 뒤에 `update`. 8분쯤 걸리고 창이 여섯 번 뜬다. `sh`는 Git Bash의 것). 느린 컴퓨터에서 장이 '없음'으로 나오면 `CP_TIMEOUT=900 sh tests/golden_check.sh <godot>`(한 묶음 제한 시간 초, 기본 300). 그림을 일부러 바꾸면 '다름'으로 나온 장을 눈으로 확인한 뒤 결과 폴더(`/tmp/cp_golden_*` 중 최신)의 그림을 `tests/golden/`에 복사해 새 기준으로
 - 그림(스프라이트)을 넣은 뒤에는 꼭: 가져오기 오류 0, 해당 화면 시험(악구 `fx` — `quit`을 붙이지 않아야 26개를 다 돈다, 필살기 `ultfx fixed`, 보스 `fixed fallcheck glass stage=2`, 강화 화면 `fixed golden toup textbox glass stage=N`), 회귀 그림 새로
 - 웹: 내보낸 웹판을 로컬 서버로 띄워 `tests/web_check.js`, `tests/web_perf.js`, 웹판 보스 발도 `PW=<playwright 폴더> CHROME=<chrome> sh tests/web_bot.sh <godot>`
   - 12/28 04:3x에 잰 값(소프트웨어 GPU, 이 값과 견줄 것): 내려받기 pck 32.5MB(gzip 29.9MB)·wasm 9.6MB(gzip), 로딩 화면 사라짐 3.0초, 프레임 평균 37ms·상위 5% 50ms, wasm 메모리 115MB에서 3분 동안 늘지 않음. 묶음 안: 효과음 13.9MB(479개, 겹치는 파일 없음·모두 쓰임)·노래 10.9MB·그림 5.5MB
@@ -109,7 +109,7 @@
 - 내보내기 템플릿 4.8.stable이 있어야 한다(Godot 편집기 → 편집기 → 내보내기 템플릿 관리)
 - Windows: `godot --headless --path . --export-release "Windows Desktop" build/windows/DalBeneunGarak.exe` → exe 하나에 pck가 들어감. 묶음 안 목록 `python3 tests/pck_list.py <exe> --check`
 - 웹: `godot --headless --path . --export-release "Web" build/web/index.html`
-- **웹판 배포 = main 브랜치에 push**(GitHub Actions `deploy-web.yml`이 가져오기 → 보스 발도 성공·실패 시험 → 웹 내보내기 → Pages). **사용자가 올리라고 할 때만** 한다. 하는 법: `git checkout main && git merge auto-work && git push origin main`, 1분쯤 뒤 https://msmb6.github.io/CP-Rythme/ 에서 확인. 사용자가 말하지 않았으면 하지 않는다
+- **웹판 배포 = main 브랜치에 push**(GitHub Actions `deploy-web.yml`이 가져오기 → 보스 발도 성공·실패 시험 → 웹 내보내기 → Pages). **사용자가 올리라고 할 때만** 한다. 하는 법: `git checkout main && git merge auto-work && git push origin main`, 2~3분 뒤 https://msmb6.github.io/CP-Rythme/ 에서 확인(안 바뀌면 https://github.com/msmb6/CP-Rythme/actions). 사용자가 말하지 않았으면 하지 않는다
 
 ## 8. 필요한 프로그램과 버전 (Claude의 리눅스 작업 공간에서 실제로 쓴 것)
 | 프로그램 | 버전 | 쓰는 곳 |
@@ -143,7 +143,7 @@ Windows에서 같은 버전으로 돌려 본 적은 없다(미확인). 버전이
 - 그림은 다른 대화가 맡아 `D:\Cluade\CP-Rythme\sprites_auto\`에 번호 꾸러미로 만들었다. 그 인계 문서는 `sprites_auto\HANDOFF.md`·`DECISIONS.md`·`TODO.md`·`START_PROMPT.md`(사본: `D:\Cluade\Jemini\sprites\문서\`). 꾸러미마다 `README.md`와 넣는 스크립트, `한번에_넣기\넣기.py`(번호로 넣기)가 있다
 - 1~33, 36·37, 40, 42~48번이 게임에 들어 있다(고르지 않은 안 제외). **34·35·38·39·41은 사용자가 고르기를 기다리는 후보** — 고르기 그림 `sprites_auto\한번에_넣기\고르기_한장_2.png`
 - 넣는 법: `python -I <꾸러미 스크립트> <game 폴더>` → `godot --headless --path <game 폴더> --import` → 해당 시험 → 회귀 그림 → 커밋. 스크립트가 "자리를 찾지 못함"이라고 멈추면 그 근처 코드가 바뀐 것이라 손으로 맞춘다
-- 되돌리기: `CHANGELOG_auto.md`의 그 번호 커밋을 `git revert`
+- 되돌리기: 13절의 방법
 - 규칙(사용자 12/26): 지금 디자인을 다듬은 것·고친 것은 넣고 알린다. 새 디자인·고르기 후보는 먼저 묻는다
 - 44번(쿠노이치 사이 장)을 다시 넣으면 `hero12.gd`의 흙먼지 두 줄(`m.puff`)이 되살아난다 — 다시 뺀다("이펙트는 더 얹지 마")
 
@@ -151,21 +151,21 @@ Windows에서 같은 버전으로 돌려 본 적은 없다(미확인). 버전이
 Claude가 스스로 일하던 규칙과 예약(12/27 13:26~12/28 07:04)은 사용자 말로 모두 끝났다. 앞으로는 사용자가 시키는 것만 한다. 그때 규칙과 날마다의 기록은 `docs/지난기록_자동작업.md`(찾아볼 때만)
 
 ## 13. 되돌리기
-- 항목 하나(`CHANGELOG_auto.md`의 번호): 그 줄의 커밋을 되돌린다. 줄 끝의 `git revert <커밋>`은 기록 문서(TODO·CHANGELOG)에서 부딪히니, 문서와 회귀 그림은 두고 코드·그림만 되돌리는 아래 방법을 쓴다. PowerShell에서 `git diff … | git apply …`로 바로 잇지 않는다(그림과 한글이 깨진다)
+- 항목 하나(`CHANGELOG_auto.md`의 번호): 그 줄의 커밋을 되돌린다. `git revert`는 기록 문서(TODO·CHANGELOG)에서 부딪히니, 문서와 회귀 그림은 두고 코드·그림만 되돌리는 아래 방법을 쓴다. PowerShell에서 `git diff … | git apply …`로 바로 잇지 않는다(그림과 한글이 깨진다)
   ```
   git status                      (깨끗해야 한다. 고친 것이 있으면 먼저 커밋)
   git diff --binary --output=..\back.diff <커밋>~1 <커밋> -- . ":!*.md" ":!tests/golden"
   git apply -R --3way --index ..\back.diff
   ```
   끝나면 `--import` → 시험 → 커밋. `with conflicts`가 나오면 뒤에 고친 것과 같은 줄이라 `<<<<<<<` 자리를 손으로 고친다
-  - 12/28에 하나씩 되돌려 본 결과(오류 없이 빠지는지만 봄): 197·198·199·203·204·206·207·208·209·210번은 깨끗이 빠진다. 180·182·184·185·186·187·189·200·202번은 손으로 고칠 곳이 있다. 나머지 최근 번호는 문서만 바꾼 것
+  - 12/28에 하나씩 되돌리고 `tools/fast_test.py`까지 돌려 본 결과: 197·198·199·204(205와 한 커밋)·206·208·209·210번은 깨끗이 빠지고 실패 0. 203번은 '곡 네 층이 함께 시작'이, 207번은 '처음 하는 사람 흉내 두 판'이 실패로 바뀐다(되돌린 것을 시험하던 항목이라 맞는 실패). 180·182·184~187·189·200·202번은 손으로 고칠 곳이 있다. 나머지 최근 번호는 문서만 바꾼 것
 - 스프라이트 꾸러미 하나: 그 꾸러미 스크립트 뒤에 `되돌리기`(넣은 부분만, `*.bak_*` 필요) 또는 위의 git 방법
-- 사용자가 "N번만 되돌려"라고 하면: 지금 상태를 먼저 백업(git 태그 + `D:\Cluade\Jemini\backup_되돌리기전_날짜시각\`)한 뒤 되돌린다. 그림 번호(`넣기.py`의 번호)와 헷갈리지 않게 어느 쪽인지 확인한다
+- 사용자가 "N번만 되돌려"라고 하면: 지금 상태를 먼저 백업(커밋, 또는 `D:\Cluade\Jemini\backup\날짜_시각\`에 복사)한 뒤 되돌린다. 그림 번호(`넣기.py`의 번호)와 헷갈리지 않게 어느 쪽인지 확인한다
 - 단계 통째로: 커밋 번호로 간다(git 태그 이름은 GitHub에 없고 `restore\`의 git 기록에만 있다) — 사이 장 넣기 전 `f9c4bd1`, 스프라이트 후보 넣기 전 `02b7a6d`, 품질 올리기 전 `e1f1e44`, 2차 자동 작업 전 `7bc4bc9`, 인계 직전 `8500ba6`. 통째로 되돌리기는 먼저 사용자에게 묻고, `git reset` 대신 `git switch -c 되돌린판 <커밋>`으로 새 가지에서 보여 준다. 또는 PC의 backup 폴더(3절)
 
 ## 마지막 시험 결과
 12월 28일 오전, 리눅스 작업 공간. 게임 코드는 `6c3da52`에서 바뀌지 않았다(그 뒤는 문서와 시험 도구만)
-- 빠른 시험 `test_all.sh --quick`: 20가지 모두 통과, 실패 0(회귀 그림 43장 포함)
+- 빠른 시험 `test_all.sh --quick`: 20가지 모두 통과, 실패 0(회귀 그림 43장 포함. 그 뒤 `d2500.png` 한 장을 더해 44장)
 - 창 없는 시험 `tools/fast_test.py`: 42가지 모두 통과, 1분 50초
 - 웹판 시험 `tests/web_bot.sh`(크롬): 여왕 발도 성공·실패, `?debug` 있을 때·없을 때 모두 통과(WEBBOTOK)
 - 전체 시험 `test_all.sh`(12/28 07시, `7203542`): 55가지 가운데 통과 52, 건너뜀 1(소리 장치 없음), 실패 2. 실패 둘은 게임 잘못이 아니라 시험의 문제였고 고쳤다(저장 시험이 앞 시험의 설정에 영향받던 것, 웹판 시험이 git 없는 폴더에서 멈추던 것)
