@@ -618,12 +618,12 @@ func draw(m, _t: float) -> void:
 			m.box(x - 20, 21, 40, 1.5, "#ffe27a")
 	m.text("배경  " + Core.STAGES[bg].name, 470, 16, "#b8b0c8", .85, "right")
 	if tab == 4: # 가운데: 읽는 법
-		m.box(24, 44, 330, 112, "rgba(6,4,14,.8)")
-		m.box(24, 44, 2, 112, "#ffe27a")
-		m.text(READ[sel[4]][0], 38, 66, "#ffe27a", 1.35)
-		var ls: Array = m.wrapw(READ[sel[4]][2], 28)
+		m.box(24, 32, 330, 102, "rgba(6,4,14,.8)") # 아래 끝은 쿠노이치의 머리(138) 위까지(sprites_auto/읽는법자리)
+		m.box(24, 32, 2, 102, "#ffe27a")
+		m.text(READ[sel[4]][0], 38, 54, "#ffe27a", 1.35)
+		var ls: Array = m.wrapw(READ[sel[4]][2], 29)
 		for i in range(ls.size()):
-			m.text(ls[i], 38, 88 + i * 16, "#f4ecd8", .95)
+			m.text(ls[i], 38, 76 + i * 16, "#f4ecd8", .95)
 	elif tab == JT: # 가운데 위: 지금 보는 것이 없을 때인지 있을 때인지, 그리고 배운 것
 		var J: Dictionary = Juice.LIST[sel[JT]]
 		var live: bool = not Juice.off.has(J.id)
