@@ -1,13 +1,13 @@
 # 달 베는 가락 — Godot 판
 
-> **이어받는 사람은 먼저** `HANDOFF.md`(지금 상태·폴더·실행·시험·배포) → `DECISIONS.md`(정해진 방향·금지) → `TODO.md`(남은 일) 순서로 읽으세요. 다른 AI에게는 `START_PROMPT.md`를 그대로 붙여 넣으면 됩니다.
+> **이어받는 사람은 먼저**: 사용자의 PC라면 한 칸 위 `D:\Cluade\Jemini\GEMINI.md`부터(그 폴더 맨 위의 문서가 기준). 이 저장소만 받았다면 `GEMINI.md` → `HANDOFF.md`(지금 상태·폴더·실행·시험·배포) → `DECISIONS.md`(정해진 방향·금지) → `TODO.md`(남은 일) 순서로 읽으세요.
 
 **웹에서 바로 하기: https://msmb6.github.io/CP-Rythme/** (`main`에 올리면 GitHub Actions가 1분쯤 뒤 자동으로 다시 올림)
 
 > **빠른 시작**
 > 1. Godot 4.8 → 가져오기 → 이 폴더의 `project.godot` → F5
 > 2. W 바람 · A 얼음 · S 불 · D 번개 · J 약공 · K 강공 · L 필살 · SPACE 쳐내기 · ESC 쉼표 · F11 전체 화면
-> 3. 시험: Windows `tools\test_all.bat "Godot 실행 파일"` / Linux·mac `sh tools/test_all.sh godot [--quick]`
+> 3. 시험: `python tools/fast_test.py "Godot 콘솔판"`(창 없이 2분) / 전체는 Windows `tools\test_all.bat "Godot 실행 파일"`, Linux·mac `sh tools/test_all.sh godot [--quick]`
 
 `달베는가락_쿠노이치_v4.html`을 Godot 4.8로 옮긴 프로젝트입니다. 규칙, 화면 배치, 연출, 타이밍은 원본과 같습니다.
 

@@ -1,12 +1,13 @@
 # CHANGELOG_auto — 자동 작업 기록
 
+> 앞으로 바꾼 것은 한 칸 위 `D:\Cluade\Jemini\CHANGELOG_auto.md`에 적는다. 이 글은 Claude가 바꾼 1~213번의 기록이다(그 폴더 없이 이 저장소만 받았다면 여기에 이어 적는다)
+
 표의 칸: **번호 | TODO 번호 | 바꾼 내용 | 바꾼 파일 | 커밋 | 되돌리는 명령**. 한 줄 = 할 일 하나(TODO 번호의 결과는 `TODO_완료.md`)
-- 한 줄만 되돌리기: 그 줄의 `git revert <커밋>`. TODO.md·TODO_완료.md가 충돌하면 기록 문서는 두고 코드·그림만 되돌린다:
-  `git diff --binary <커밋>^ <커밋> -- . ':!TODO.md' ':!TODO_완료.md' ':!CHANGELOG_auto.md' | git apply -R --3way --index` 뒤 커밋
-- 스프라이트 꾸러미를 넣은 줄은 꾸러미 스크립트 뒤에 `되돌리기`를 붙여도 된다(넣은 부분만, `*.bak_*` 파일이 있어야 함)
-- 단계 통째로: 태그 `backup_인계전_20261227_1334`(3차 인계 직전, 146까지) · `before-sprites3`(145까지) · `before-sprites2` · `before-quality` · `before-auto2`(74까지). 또는 PC의 `backup_*` 폴더(`HANDOFF.md` 3절)
-- 사용자가 "N번만 되돌려"라고 하면 지금 상태를 먼저 백업(태그 + PC 백업 폴더)한 뒤 되돌린다
-- **3차 자동 작업(인계, 12/27 13:26 ~ 12/29 05:00)은 146번부터**
+- **한 줄만 되돌리기**: 줄 끝의 `git revert`는 기록 문서에서 부딪힌다. 문서와 회귀 그림은 두고 코드·그림만 되돌린다. PowerShell에서 `|`로 바로 잇지 않고 파일로 거친다(그림과 한글이 깨짐):
+  `git diff --binary --output=..\back.diff <커밋>~1 <커밋> -- . ":!*.md" ":!tests/golden"` → `git apply -R --3way --index ..\back.diff` → 시험 → 커밋. 어느 번호가 깨끗이 빠지는지는 `HANDOFF.md` 13절
+- 사용자가 "N번만 되돌려"라고 하면 지금 상태를 먼저 백업(커밋 또는 폴더 복사)한 뒤 되돌린다. 그림 번호(`넣기.py`의 번호)와 이 번호는 다르다
+- 단계 통째로: `HANDOFF.md` 13절의 커밋 번호. 또는 PC의 `backup_*` 폴더(`HANDOFF.md` 3절)
+- 3차 자동 작업(인계, 12/27 13:26 ~ 12/28 07:04)은 146번부터
 
 - 시작 전 백업: `D:\Cluade\CP-Rythme\backup_시작전_20261223_2229\` (v4 HTML + Godot zip). 수정 금지
 - **2차 자동 작업(12/25 20:30~, 75번부터) 시작 전 백업**: `D:\Cluade\CP-Rythme\backup_시작전_20261225_2030\` (기록 74, 커밋 7bc4bc9 — 코드그림 zip + 소리 zip + git 기록 두 조각, `되살리는_법.txt`). 수정 금지. 2차 작업 전체를 되돌리기: `git reset --hard 7bc4bc9`
@@ -243,7 +244,7 @@
 | 202 | 275 | ui.gd: tip_list()·pick_tip()·deadTip(result_tip() 대신). main.gd: 헛손질·자세 붕괴 횟수를 g.st에, 쓰러질 때 pick_tip(). testbot.gd: deadtip 아홉 경우, novice=n·nseed·nskill | scripts/ui.gd, scripts/main.gd, tests/testbot.gd | 498d0fb | `git revert 498d0fb` |
 | 203 | 274 | sound.gd play()의 네 층과 _fire_at()의 음원·음량 바꾸기를 AudioServer.lock() 안에서, 네 층 음량은 0.01dB 넘게 달라질 때만 씀. testbot.gd layers, test_all.sh·bat에 더함 | scripts/sound.gd, tests/testbot.gd, tools/test_all.sh, tools/test_all.bat, HANDOFF.md | 9184f50 | `git revert 9184f50` |
 | 204 | 276 | main.gd result_click(), pointer() 끝. 277의 손 모양·화살표 숨김 코드(hot()·cursor_step(), book.gd hot())도 이 커밋에 함께 | scripts/main.gd, scripts/book.gd, tests/testbot.gd | 39555db | `git revert 39555db` |
-| 205 | 277 | 코드는 276 커밋에 함께(main.gd hot()·cursor_step()·pause_hit()) | scripts/main.gd, scripts/book.gd | ead3ee7 | `git revert ead3ee7` |
+| 205 | 277 | 코드는 276 커밋에 함께(main.gd hot()·cursor_step()·pause_hit()) | scripts/main.gd, scripts/book.gd | 39555db (276과 한 커밋. ead3ee7은 기록만) | `git revert 39555db` — 276과 277이 함께 빠진다 |
 | 206 | 278 | export_presets.cfg 두 설정의 exclude_filter에 옛 적 시트 여덟 장과 ult_reeds.png. 271(사이 장)을 되돌리면 이 줄도 함께 되돌려야 함(README에 적음) | export_presets.cfg, README.md | 2797a2d | `git revert 2797a2d` |
 | 207 | 279 | ui.gd sheet(): 남는 줄 자리를 먼저 세고, 옅어지는 줄이 닿으면 지움. testbot.gd novice의 결과 줄. test_all.sh·bat | scripts/ui.gd, tests/testbot.gd, tools/test_all.sh, tools/test_all.bat | 0c8daca | `git revert 0c8daca` |
 | 208 | 281 | main.gd whiff 이벤트(seen.wl·wh), ui.gd hint_pick()과 안내 글. 규칙(core.gd)은 그대로 | scripts/main.gd, scripts/ui.gd, tests/testbot.gd | 2fb5db6 | `git revert 2fb5db6` |
