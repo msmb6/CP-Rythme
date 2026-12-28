@@ -2120,6 +2120,25 @@ func _warm() -> void:
 	space_cut(wvp.get_texture(), -1.0)
 	X.image(I.iai_cut, 0, 0, 8, 8, 0, 0, 1, 1, Color(1, 1, 1, .004))
 
+## 화면이 흔들려 가장자리가 드러나면 바로 옆 그림을 뒤집어 잇는다. 예전에는 바탕색 띠가 보였다(sprites_auto/흔들림가장자리)
+func edge_fill(wt: Texture2D, r: Rect2) -> void:
+	var gx := maxf(r.position.x, W * S - r.end.x)
+	var gy := maxf(r.position.y, H * S - r.end.y)
+	if gx <= 0 and gy <= 0:
+		return
+	var k := r.size.x / 640
+	X.image(wt, 0, 0, 640, 360, -gx, -gy, W * S + gx * 2, H * S + gy * 2) # 모서리까지 덮는 밑그림
+	var n := ceilf(gx / k)
+	var m := ceilf(gy / k)
+	if r.position.x > 0:
+		X.image(wt, 0, 0, n, 360, r.position.x - n * k, r.position.y, -n * k, r.size.y)
+	elif gx > 0:
+		X.image(wt, 640 - n, 0, n, 360, r.end.x, r.position.y, -n * k, r.size.y)
+	if r.position.y > 0:
+		X.image(wt, 0, 0, 640, m, r.position.x, r.position.y - m * k, r.size.x, -m * k)
+	elif gy > 0:
+		X.image(wt, 0, 360 - m, 640, m, r.position.x, r.end.y, r.size.x, -m * k)
+
 func _draw_frame(dt: float, t: float) -> void:
 	X.alpha = 1
 	if warmed < 3:
@@ -2229,7 +2248,9 @@ func _draw_frame(dt: float, t: float) -> void:
 			w.use(null)
 			w.restore()
 	var wt := wvp.get_texture()
-	X.image(wt, 0, 0, 640, 360, jr((sx - (z - 1) * W * .35 - lean * W * lx) * S), jr((sy - (z - 1 + lean) * H * .7) * S), jr(W * S * (z + lean)), jr(H * S * (z + lean)))
+	var wr := Rect2(jr((sx - (z - 1) * W * .35 - lean * W * lx) * S), jr((sy - (z - 1 + lean) * H * .7) * S), jr(W * S * (z + lean)), jr(H * S * (z + lean)))
+	edge_fill(wt, wr)
+	X.image(wt, 0, 0, 640, 360, wr.position.x, wr.position.y, wr.size.x, wr.size.y)
 	if vt - split < .75:
 		var k := sin(cl((vt - split) / .75) * 3.14) * 9 * S
 		var m := H * S * .6
