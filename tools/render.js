@@ -56,6 +56,8 @@ async function sfx(name,fn,len=3){
  for(let i=0;i<4;i++)await sfx('ui_'+i,()=>snd.ui(i));
  for(const k of'JKS')for(let v=0;v<3;v++)await sfx(`hit_${k}_${v}`,()=>snd.hit(k,v),.6); // 새 소리는 늘 맨 뒤에: 앞의 난수 차례가 그대로여야 한다
  await sfx('crack',()=>snd.crack(),.8);
+ for(let i=0;i<6;i++)await sfx('tick_'+i,()=>snd.tick(i),1.2);
+ await sfx('stamp',()=>snd.stamp(),1.6);
  if(!ONLYN)fs.writeFileSync('sfx_log.json',JSON.stringify(log));console.log('sfx',log.length,Math.max(...log.map(x=>x[2])));
  }
  if(!only||only==='music'){

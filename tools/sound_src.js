@@ -143,6 +143,9 @@ class Sound{
   else{[1310,1967,2903,4210].forEach((f,i)=>this.T(t,f*k,.26-i*.03,.15-i*.02,'triangle'));this.N(t,.035,.3,'highpass',4200,1);this.T(t,300*k,.07,.26,'sine',150);}}
  // 방패가 깨지는 소리(TODO 287): 쇠가 갈라지고 조각이 떨어진다
  crack(){const t=this.ctx.currentTime;this.N(t,.16,.34,'bandpass',1800,.7,500);this.T(t,210,.16,.42,'sine',60);[1.5,2.62,4.1].forEach((q,i)=>this.T(t+.02+i*.035,620*q,.14-i*.03,.05,'triangle'));}
+ // 결과 정산(TODO 289): 줄마다 한 음씩 높아지는 작은 소리, 등급이 찍히는 소리
+ tick(i){const t=this.ctx.currentTime;this.P(t,69+[0,3,5,7,10,12][i],.2,.6);}
+ stamp(){const t=this.ctx.currentTime;this.T(t,130,.26,.55,'sine',46);this.N(t,.08,.3,'lowpass',2400,.8,300);[57,64,69].forEach((m,i)=>this.P(t+i*.01,m,.3,.75));}
  finish(song,pw,flaw){const t=this.when(song),[b,ch]=this.chord(song);this.T(t,110,.7,.8,'sine',36,1);this.N(t,.35,.36,'lowpass',5200,.7,300);ch.forEach((m,i)=>this.P(t+i*.012,m+12,.4,.95));this.P(t,b+12,.6,.9);if(flaw)ch.forEach((m,i)=>this.T(t+.04*i,mid(m+24),.6,.06,'triangle',0,1));}
  blow(song,i=0,n=1){const t=this.when(song),ch=this.chord(song)[1].slice().sort((a,b)=>a-b);this.P(t,ch[i%3]+12*(1+Math.floor(i/3))+12,.5,.95);if(i===n-1&&n>1){this.P(t,ch[0]+24,.5,.95);this.T(t,90,.5,.5,'sine',34,1);}this.N(t,.14,.36,'bandpass',3200,.7,700);this.T(t,160,.2,.5,'sine',48);}
  parry(song){const t=Math.max(this.ctx.currentTime,Math.min(this.ctx.currentTime+.07,this.at(song)));[2093,3136,4710].forEach((f,i)=>this.T(t,f*(1+Math.random()*.01),.35-i*.07,.1,'triangle',0,1));this.N(t,.05,.4,'highpass',4500,1);}

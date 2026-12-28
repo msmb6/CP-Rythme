@@ -483,6 +483,13 @@ func ult_out() -> void:
 func swell(song: float) -> void:
 	_now("swell_" + chord(song))
 
+## 결과 정산: 줄마다 한 음씩 높아지는 작은 소리, 등급이 찍히는 소리
+func tick(i: int) -> void:
+	_now("tick_%d" % clampi(i, 0, 5))
+
+func stamp() -> void:
+	_now("stamp")
+
 func hurt() -> void:
 	_now("hurt")
 	lp_sweep = 0

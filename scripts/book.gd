@@ -62,6 +62,12 @@ const PLAY := { # 보기: [[몇 박째, 할 일] …], 한 차례의 길이(박)
 	"last": [[[0, "J"], [1, "die"]], 4.0, 60.0],
 	"down": [[[0, "J"], [1, "die"]], 4.0, 60.0],
 	"build": [[[0, "pJ"], [.5, "pJ"], [1, "pJ"], [1.5, "pJ"], [2, "pK"]], 7.0, 700.0], # 난무를 실제로 친다
+	# 화면 표시: 가운데에 그 표시를 그려 보여 준다
+	"ui_pop": [[[.19, "pJ"], [1.12, "pJ"], [2, "pK"], [4.31, "pJ"]], 6.0, 700.0], # GOOD, GREAT, PERFECT, 엇나감
+	"ui_hp": [[[0, "hurt"], [2, "hurt"]], 4.0, 60.0],
+	"ui_combo": [[[0, "cJ"], [.5, "cJ"], [1, "cJ"], [1.5, "cJ"]], 4.0, 60.0],
+	"ui_card": [[[0, "cards"], [2, "pick"]], 4.0, 60.0],
+	"ui_tally": [[[0, "tally"]], 5.0, 60.0],
 	"guard": [[[0, "J"], [1, "J"], [2, "K"]], 4.0, 100.0], # 방패: 막힘 둘, 강공에 깨짐
 }
 
@@ -107,6 +113,14 @@ func close(m) -> void:
 func clear(m) -> void:
 	var g = m.g
 	Juice.demo = []
+	m.offers = null
+	m.pickT = -1.0
+	m.pops = []
+	m.judge = null
+	m.my_lag = 1.0
+	m.hurt_ms = -1e9
+	m.combo_ms = -1e9
+	g.combo = 0
 	if g.u != null:
 		g.u = null
 		m.snd.ult_out()
@@ -237,7 +251,8 @@ func top() -> int:
 ## 매 프레임: 연습판을 한 걸음 돌린다
 func step(m, t: float) -> void:
 	var g = m.g
-	g.hp = g.maxhp
+	if tab != JT or Juice.LIST[sel[JT]].v != "ui_hp":
+		g.hp = g.maxhp
 	g.groove = 50.0
 	for f in g.foes:
 		if f.hp > 0 and tab != JT: # 손맛에서는 깎이는 것도 보여 준다
@@ -337,10 +352,22 @@ func juice_step(m, t: float) -> void:
 		j_lab = ""
 		Juice.demo = [J.id, side == 1]
 		g.phrase = null
+		g.combo = 8 if J.v == "ui_combo" else 0
+		g.hp = g.maxhp
+		m.my_lag = 1.0
+		m.offers = null
+		m.pickT = -1.0
 		jfoes(m)
 	while j_i < P[0].size() and t >= j_t + P[0][j_i][0] * g.beat - .004:
 		juice_do(m, t, P[0][j_i][1])
 		j_i += 1
+	if J.v == "ui_tally" and j_i > 0:
+		m.tally_step()
+	if J.v == "ui_pop" and m.judge != null:
+		j_lab = {"perfect": "PERFECT", "great": "GREAT", "good": "GOOD", "off": "엇나감"}.get(m.judge.g, "")
+	if m.pickT >= 0 and m.vt > m.pickT + g.beat * .5: # 고른 뒤에는 다음 스테이지로 넘어간다
+		m.offers = null
+		m.pickT = -1.0
 
 func juice_do(m, t: float, what: String) -> void:
 	var g = m.g
@@ -363,6 +390,31 @@ func juice_do(m, t: float, what: String) -> void:
 				g.songs.append("petals")
 			g.press(what[1], t + g.bias)
 			j_lab = "%d번째 음" % (j_i + 1)
+		"cJ":
+			g.combo += 1
+			juice_do(m, t, "J")
+			j_lab = "%d연속" % g.combo
+		"hurt":
+			j_lab = "맞음"
+			g.hp -= 26
+			g.emit("hurt", {"t": t, "s": null})
+		"cards":
+			j_lab = "강화 고르기"
+			m.offers = [{"k": "boon", "id": "leech"}, {"k": "boon", "id": "metro"}]
+			m.sel = 1
+			m.upAt = m.vt - .3
+		"pick":
+			j_lab = "고름"
+			m.snd.ui(3)
+			if Juice.on("pick"):
+				m.pickT = m.vt
+			else: # 예전에는 고르는 순간 바로 넘어갔다
+				m.offers = null
+		"tally":
+			j_lab = "결과 화면"
+			m.tally_at = m.endAt
+			m.tally_b0 = t + g.beat
+			m.tally_n = 0
 		"die":
 			j_lab = "쓰러뜨림"
 			f.hp = 1.0
@@ -447,6 +499,20 @@ func draw(m, _t: float) -> void:
 		var live: bool = not Juice.off.has(J.id)
 		m.foe_bars(m.st())
 		m.dmg_nums()
+		match J.v:
+			"ui_pop": m.lane(m.st(), -146.0, true)
+			"ui_hp": m.my_bar(18, 82)
+			"ui_combo": m.combo_num(18, 100)
+			"ui_card":
+				m.box(8, 72, 350, 146, "rgba(6,4,14,.72)")
+				if m.offers != null:
+					m.cards(70.0, 2)
+			"ui_tally":
+				m.box(8, 72, 350, 146, "rgba(6,4,14,.8)")
+				if j_i > 0:
+					m.rank_medal("A", 74, 124, true)
+					m.tally_rows([["PERFECT", 182], ["GREAT", 64], ["GOOD", 21], ["엇나감", 9], ["쳐내기", 17], ["최고 연속", 58]], 150, 262, 96)
+					m.text("점수 " + m.num(m.tally_val(1.5, .5, 48210)), 183, 204, "#ffe27a", 1.3, "center")
 		m.box(8, 30, 350, 40, "rgba(6,4,14,.8)")
 		m.box(8, 30, 2, 40, "#ffe27a" if side else "#8b83a0")
 		m.text("있을 때" if side else "없을 때", 18, 47, "#ffe27a" if side else "#b8b0c8", 1.25)

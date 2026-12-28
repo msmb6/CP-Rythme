@@ -374,9 +374,9 @@ func _golden() -> void:
 			_shot_go(gp + "_cut")
 		if em == "ending" and k in [300, 1200]:
 			_shot_go("%s_ending%04d" % [gp, k])
-		if em == "win" and k == 90:
+		if em == "win" and k == 170: # 결과 정산이 끝난 뒤(TODO 289)
 			_shot_go(gp + "_win") # 엔딩 뒤 이긴 결과 화면(결과 장면 그림)
-		if em == "win" and k > 95:
+		if em == "win" and k > 175:
 			_finish()
 		return
 	mode_frames[md] = mode_frames.get(md, 0) + 1
@@ -393,9 +393,9 @@ func _golden() -> void:
 		_finish()
 	elif md == "cleared" and n == 36 and m.g.stage == 0:
 		_shot_go(gp + "_clear") # 1스테이지를 깬 뒤 칼을 넣는 자세
-	elif md == "dead" and n == 110:
+	elif md == "dead" and n == 170: # 결과 정산이 끝난 뒤(TODO 289)
 		_shot_go(gp + "_dead")
-	elif md == "dead" and n == 120:
+	elif md == "dead" and n == 180:
 		_finish()
 	if A.has("goldop") and md != "open" and mode_frames.get("open", 0) > 0:
 		_finish() # 오프닝만 찍는다
@@ -882,6 +882,10 @@ var dr_after1 := ""
 
 ## 달의 시험 시험: 강화 화면에서 W → 다음 판 적 체력 1.3배 → 깨면 강화 두 번
 func _dare(g) -> bool:
+	if dr_state == 4 and sim > dr_t + .2:
+		report.append("J 한 번 → %s, 두 번 → %s, 스테이지 %d→%d %s" % [dr_after1, m.mode, dr_st0, g.stage, "DAREOK" if dr_after1 == "up" and m.mode == "play" and g.stage == dr_st0 + 1 else "FAIL"])
+		_finish()
+		return true
 	if m.mode == "play" and g != null:
 		# 빨리 깨려고 도착한 적의 체력을 1로 (처음 본 최대 체력은 기록)
 		for f in g.foes:
@@ -910,8 +914,7 @@ func _dare(g) -> bool:
 			dr_state = 3 # 고른 뒤 0.35초는 키를 받지 않는다(원본과 같음). 기다렸다가 한 번 더
 		elif dr_state == 3:
 			m.key("J", now())
-			report.append("J 한 번 → %s, 두 번 → %s, 스테이지 %d→%d %s" % [dr_after1, m.mode, dr_st0, g.stage, "DAREOK" if dr_after1 == "up" and m.mode == "play" and g.stage == dr_st0 + 1 else "FAIL"])
-			_finish()
+			dr_state = 4 # 고른 카드를 보여 주는 반 박(TODO 289) 뒤에 넘어간다
 		return true
 	return false
 
@@ -2060,7 +2063,7 @@ func _book() -> bool:
 	return false
 
 ## juice: 도감 '손맛'에서 하나씩 한 바퀴(없을 때 → 있을 때)를 틀며 재고, 이름표마다 달라져야 하는 값이 정말 다른지 본다
-const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp"} # 이름표: 달라져야 하는 값
+const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally"} # 이름표: 달라져야 하는 값
 var ju_state := 0
 var ju_t := 0.0
 var ju_side := -1
@@ -2148,6 +2151,11 @@ func _juice() -> bool:
 			_ju_add("lamp", absi(m.lamp_sway()))
 			if m.slices.size() and not ju_v[ju_side].has("cut"): # 갈라진 때(차례가 시작된 뒤 몇 박)
 				ju_v[ju_side]["cut"] = snappedf((m.st() - bk.j_t) / m.g.beat, .01)
+			_ju_add("pops", m.pops.filter(func(q): return m.vt - q.t < m.bt() / 3).size())
+			_ju_add("hot", 1.0 if m.combo_hot() else 0.0)
+			_ju_add("mylag", (maxf(0.0, m.my_lag - m.g.hp / m.g.maxhp)) if Juice.on("mybar") else 0.0)
+			_ju_add("pick", 1.0 if m.pickT >= 0 else 0.0)
+			_ju_add("tally", 1.0 if J.id == "tally" and m.tally_q() < 2 else 0.0)
 			if m.g.foes.size() > 1 and f.hp > 0: # 앞의 적이 쓰러진 뒤 여섯 프레임 동안 뒤의 적이 나온 거리(움찔하면 그동안은 멈춰 있다)
 				ju_x2 = m.foeX.get(m.g.foes[1].id, 0.0)
 				ju_v[ju_side].n2 = 0

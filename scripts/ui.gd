@@ -113,6 +113,12 @@ var svol := 1.0 # 효과음 음량 (F)
 const VOLS := [1.0, .75, .5, .25, 0.0]
 var fmsg = null
 var hits: Array = []
+var pops: Array = []       # 방금 친 글쇠(손맛 pop) [{k, g, t, x}]
+var my_lag := 1.0          # 내 체력 막대에 남은 자국(손맛 mybar)
+var my_r := 1.0            # 바로 앞 프레임의 내 체력 비율
+var hurt_ms := -1e9        # 맞은 진짜 시각
+var combo_ms := -1e9       # 연속 고비를 넘은 진짜 시각(손맛 combo)
+var pickT := -1.0          # 강화 카드를 고른 때(손맛 pick)
 var learned: Array = []
 var cal := 0.0
 var picks := 1
@@ -530,16 +536,17 @@ func sheet_starts(x0: float, ww: float) -> void:
 		text("악구 %d개" % ids.size(), x0 + ww - 6, y + rh / 2 + 3, "#a49cb6", .66, "right", null) # 바탕과 대비 4.5:1 넘게(예전 #8b8398은 3.8~4.4:1, TODO 248)
 		y += rh
 
-func lane(t: float) -> void:
+func lane(t: float, dy := 0.0, only := false) -> void: # dy·only: 도감에서 윗줄만 다른 높이에
+	var Ly := LY + dy
 	var b := bt()
 	var e8 := b / 2
 	var ph := fposmod(t / b, 1.0)
 	var pl := pow(1 - ph, 2.5)
-	box(0, LY - 14, W, 28, "rgba(7,5,16,.86)")
-	box(0, LY - 14, W, .7, "rgba(255,235,190,.35)")
-	box(0, LY + 13.5, W, .7, "rgba(255,235,190,.35)")
+	box(0, Ly - 14, W, 28, "rgba(7,5,16,.86)")
+	box(0, Ly - 14, W, .7, "rgba(255,235,190,.35)")
+	box(0, Ly + 13.5, W, .7, "rgba(255,235,190,.35)")
 	for q in range(-2, 3): # 옅은 오선
-		box(0, LY + q * 4.5 - .3, W, .75, "rgba(255,235,190,.07)")
+		box(0, Ly + q * 4.5 - .3, W, .75, "rgba(255,235,190,.07)")
 	var xs := func(q: float) -> float: return LX + (q - t) / b * PB
 	var i0 := int(floor((t - b * 2) / b))
 	var i := i0
@@ -547,9 +554,83 @@ func lane(t: float) -> void:
 		var x: float = xs.call(i * b)
 		var B := posmod(i, 4) == 0
 		if x > LX - 10: # 판정 고리에서 사라진다. 왼쪽 판정 글자 위로 지나가지 않게(sprites_auto/반쪽)
-			box(x - .5, LY - (13 if B else 5), 1.4 if B else 1.0, 26 if B else 10, "rgba(255,235,190,.55)" if B else "rgba(255,235,190,.28)")
+			box(x - .5, Ly - (13 if B else 5), 1.4 if B else 1.0, 26 if B else 10, "rgba(255,235,190,.55)" if B else "rgba(255,235,190,.28)")
 		i += 1
-	# 아래 줄: 쳐내기 전용
+	if not only:
+		lane_parry(t, xs)
+	var P = g.phrase
+	var put := {}
+	var add := func(id: String, t0: float, n: int, a: float) -> void:
+		var s: Dictionary = Core.SONGS[id]
+		for j in range(n, s.keys.length()):
+			var q: float = t0 + s.slots[j] * e8
+			var kk := "%.3f%s" % [q, s.keys[j]]
+			if not put.has(kk):
+				put[kk] = {"q": q, "k": s.keys[j], "a": a * (1.0 if j == n else .62), "nx": j == n}
+			else:
+				put[kk].a = maxf(put[kk].a, a * (1.0 if j == n else .62))
+	if P != null:
+		for id in P.c:
+			add.call(id, P.t0, P.n, 1.0)
+	elif (guide or g.st.songs < 3) and g.sug != null and g.alive().size():
+		add.call(g.sug.id, g.sug.t0, 0, .8)
+	var by := {}
+	for o in put.values():
+		var kq := "%.3f" % o.q
+		if not by.has(kq):
+			by[kq] = []
+		by[kq].append(o)
+	for a in by.values():
+		a.sort_custom(func(p, q): return KI.find(q.k) < KI.find(p.k))
+		for j in range(a.size()):
+			var o: Dictionary = a[j]
+			var x: float = xs.call(o.q)
+			if x < LX - 30 or x > W:
+				continue
+			keycap(o.k, x, Ly + (j - (a.size() - 1) / 2.0) * (9 if a.size() > 2 else 13), (.68 if a.size() > 2 else .95 if a.size() > 1 else 1.0) * (1.04 if o.nx else .92), o.a * (.4 if x < LX - 6 else 1.0), 1 if (P != null or o.nx) else 0)
+	var rr := 9.5 + pl * 3
+	X.begin_path()
+	X.arc(LX * S, Ly * S, rr * S, 0, 7)
+	X.fill(Color(1, 240 / 255.0, 200 / 255.0, pl * .35))
+	X.image(I["lane_ring"], (2 if pl > .6 else 1 if pl > .2 else 0) * 40, 0, 40, 40, (LX - 15) * S, (Ly - 15) * S, 30 * S, 30 * S) # 판정 고리(sprites_auto/악보줄)
+	for q in pops: # 방금 친 글쇠가 고리에서 튀어 오른다. 잘 맞을수록 크게, 엇나가면 빛을 잃고 떨어진다
+		var k: float = (vt - q.t) / (b / 3)
+		if k >= 1 or k < 0:
+			continue
+		if q.g == "off":
+			keycap(q.k, LX + q.x, Ly + 8 * k, .9, .6 * (1 - k), 0)
+			continue
+		var z: float = {"perfect": 1.6, "great": 1.35, "good": 1.1}[q.g]
+		keycap(q.k, LX, Ly - {"perfect": 6.0, "great": 4.0, "good": 1.0}[q.g] * ez(k * 2), 1 + (z - 1) * (1.0 if k < .34 else .6 if k < .67 else .3), 1 - k * k)
+	for h in hits:
+		var a: float = 1 - (vt - h.t) / 2
+		if a > 0:
+			X.alpha = a * .8
+			box(LX + h.dt / b * PB - .5, Ly + 9, 1, 4, "#ffe27a" if h.g == "perfect" else "#8a8498" if h.g == "off" else "#9fe8ff")
+			X.alpha = 1
+	if judge != null and vt - judge.t < .5:
+		var k: float = (vt - judge.t) / .5
+		var m: Array = {"perfect": ["PERFECT", "#ffe27a"], "great": ["GREAT", "#9fe8ff"], "good": ["GOOD", "#b8f5b0"], "off": ["엇나감", "#9a94a8"], "late": ["놓침", "#9a94a8"], "wrong": ["악구 끊김", "#9a94a8"]}[judge.g]
+		X.alpha = 1 - k * k
+		var ji: int = ["perfect", "great", "good"].find(judge.g)
+		if ji < 0:
+			text(m[0], LX - 47, Ly + 5 - ez(k * 2) * 2, m[1], 1.0, "center")
+		else: # 판정 글자 그림(sprites_auto/작은표시 나). 쿠노이치 발을 가리지 않게 악보 줄 왼쪽에. 점 하나(.75)씩 떠오른다
+			var jy := Ly - 6 - roundf(ez(k * 2) * 2.25 / .75) * .75
+			X.image(I["judge"], 0, ji * 20, 92, 20, (LX - 81.75) * S, jy * S, 69 * S, 15 * S)
+			if text_log != null and X.alpha > .3:
+				text_log.append([m[0], Rect2((LX - 47 - [32, 24, 19][ji]) * S, jy * S, [64, 48, 38][ji] * S, 15 * S), 1.0])
+		if ["great", "good", "off"].has(judge.g):
+			text("빠름" if judge.dt < 0 else "느림", LX - 104, Ly + 4.5, "#7cc4ff" if judge.dt < 0 else "#ffa860", .86, "left") # 색으로도 가른다(sprites_auto/글자자리)
+		X.alpha = 1
+
+
+## 아래 줄: 쳐내기 전용
+func lane_parry(t: float, xs: Callable) -> void:
+	var b := bt()
+	var pl := pow(1 - fposmod(t / b, 1.0), 2.5)
+	var i0 := int(floor((t - b * 2) / b))
+	var i := 0
 	var D := DY
 	var pk := vt - parT
 	var ok := pk < .25
@@ -590,62 +671,6 @@ func lane(t: float) -> void:
 		box(x - .5, D + 6.5, 1, 2.5, "#fff")
 	box(LX - 15, D - 9, 30, 18, Color(1, 1, 1, .85) if ok else Gfx.rgba(255, 90, 110, .12 + pl * .22))
 	X.image(I["lane_ring"], 120, 8, 40, 24, (LX - 15) * S, (D - 9) * S, 30 * S, 18 * S)
-	var P = g.phrase
-	var put := {}
-	var add := func(id: String, t0: float, n: int, a: float) -> void:
-		var s: Dictionary = Core.SONGS[id]
-		for j in range(n, s.keys.length()):
-			var q: float = t0 + s.slots[j] * e8
-			var kk := "%.3f%s" % [q, s.keys[j]]
-			if not put.has(kk):
-				put[kk] = {"q": q, "k": s.keys[j], "a": a * (1.0 if j == n else .62), "nx": j == n}
-			else:
-				put[kk].a = maxf(put[kk].a, a * (1.0 if j == n else .62))
-	if P != null:
-		for id in P.c:
-			add.call(id, P.t0, P.n, 1.0)
-	elif (guide or g.st.songs < 3) and g.sug != null and g.alive().size():
-		add.call(g.sug.id, g.sug.t0, 0, .8)
-	var by := {}
-	for o in put.values():
-		var kq := "%.3f" % o.q
-		if not by.has(kq):
-			by[kq] = []
-		by[kq].append(o)
-	for a in by.values():
-		a.sort_custom(func(p, q): return KI.find(q.k) < KI.find(p.k))
-		for j in range(a.size()):
-			var o: Dictionary = a[j]
-			var x: float = xs.call(o.q)
-			if x < LX - 30 or x > W:
-				continue
-			keycap(o.k, x, LY + (j - (a.size() - 1) / 2.0) * (9 if a.size() > 2 else 13), (.68 if a.size() > 2 else .95 if a.size() > 1 else 1.0) * (1.04 if o.nx else .92), o.a * (.4 if x < LX - 6 else 1.0), 1 if (P != null or o.nx) else 0)
-	var rr := 9.5 + pl * 3
-	X.begin_path()
-	X.arc(LX * S, LY * S, rr * S, 0, 7)
-	X.fill(Color(1, 240 / 255.0, 200 / 255.0, pl * .35))
-	X.image(I["lane_ring"], (2 if pl > .6 else 1 if pl > .2 else 0) * 40, 0, 40, 40, (LX - 15) * S, (LY - 15) * S, 30 * S, 30 * S) # 판정 고리(sprites_auto/악보줄)
-	for h in hits:
-		var a: float = 1 - (vt - h.t) / 2
-		if a > 0:
-			X.alpha = a * .8
-			box(LX + h.dt / b * PB - .5, LY + 9, 1, 4, "#ffe27a" if h.g == "perfect" else "#8a8498" if h.g == "off" else "#9fe8ff")
-			X.alpha = 1
-	if judge != null and vt - judge.t < .5:
-		var k: float = (vt - judge.t) / .5
-		var m: Array = {"perfect": ["PERFECT", "#ffe27a"], "great": ["GREAT", "#9fe8ff"], "good": ["GOOD", "#b8f5b0"], "off": ["엇나감", "#9a94a8"], "late": ["놓침", "#9a94a8"], "wrong": ["악구 끊김", "#9a94a8"]}[judge.g]
-		X.alpha = 1 - k * k
-		var ji: int = ["perfect", "great", "good"].find(judge.g)
-		if ji < 0:
-			text(m[0], LX - 47, LY + 5 - ez(k * 2) * 2, m[1], 1.0, "center")
-		else: # 판정 글자 그림(sprites_auto/작은표시 나). 쿠노이치 발을 가리지 않게 악보 줄 왼쪽에. 점 하나(.75)씩 떠오른다
-			var jy := LY - 6 - roundf(ez(k * 2) * 2.25 / .75) * .75
-			X.image(I["judge"], 0, ji * 20, 92, 20, (LX - 81.75) * S, jy * S, 69 * S, 15 * S)
-			if text_log != null and X.alpha > .3:
-				text_log.append([m[0], Rect2((LX - 47 - [32, 24, 19][ji]) * S, jy * S, [64, 48, 38][ji] * S, 15 * S), 1.0])
-		if ["great", "good", "off"].has(judge.g):
-			text("빠름" if judge.dt < 0 else "느림", LX - 104, LY + 4.5, "#7cc4ff" if judge.dt < 0 else "#ffa860", .86, "left") # 색으로도 가른다(sprites_auto/글자자리)
-		X.alpha = 1
 
 ## 숫자 그림(sprites_auto/작은표시). r: 0 작음, 1 보통, 2 큼. y 는 글자 아랫선. 테두리를 모두 깐 뒤 글자를 얹는다
 func digits(s: String, x: float, y: float, c, r: int, mid: bool, z := 1.0) -> void:
@@ -724,12 +749,34 @@ func dmg_nums() -> void:
 			text("약점", ux(n.x), uy(n.y) - ez(n.t * 2) * 14 - 15 * pop, n.c, .8, "center")
 		X.alpha = 1
 
-func hud(t: float) -> void:
+## 내 체력 막대. 맞으면 덜컥 흔들리고, 깎인 만큼 밝게 남았다가 줄어든다(손맛 mybar)
+func my_bar(x: float, y: float) -> void:
 	var k: float = g.hp / g.maxhp
-	box(8, 8, 112, 9, "#0b0a14")
-	box(9, 9, 110 * k, 7, ("#ff324a" if sin(vt * 10) > 0 else "#a01c30") if k < .3 else "#e8485a")
-	box(9, 9, 110 * k, 2, "rgba(255,255,255,.35)")
-	text(str(int(ceil(g.hp))), 124, 17, "#fff", .86)
+	var a: float = (now_ms - hurt_ms) / 1000.0
+	var on := Juice.on("mybar") and not paused
+	if on and a < .2 and shakeOn:
+		y += (1 if int(a * 30) % 2 else -1) * (1.5 if a < .1 else .75)
+	box(x, y, 112, 9, "#0b0a14")
+	if on and my_lag > k:
+		box(x + 1, y + 1, 110 * my_lag, 7, "#fff3cf")
+	box(x + 1, y + 1, 110 * k, 7, ("#ff324a" if sin(vt * 10) > 0 else "#a01c30") if k < .3 else "#e8485a")
+	box(x + 1, y + 1, 110 * k, 2, "rgba(255,255,255,.35)")
+	text(str(int(ceil(g.hp))), x + 116, y + 9, "#fff", .86)
+
+## 연속 숫자: 칠 때마다 한 번 튀어 오르고, 고비(10, 25, 50, 그 뒤로 50마다)를 넘으면 한 박 동안 금빛으로 크게(손맛 combo)
+func combo_hot() -> bool:
+	return Juice.on("combo") and (now_ms - combo_ms) / 1000.0 < bt()
+
+func combo_num(x: float, y: float) -> void:
+	var pp := cl(1 - (vt - judge.t) * 6) if judge != null else 0.0
+	var hot := combo_hot()
+	var a: float = (now_ms - combo_ms) / 1000.0
+	var z := 1.0 if not hot else 1.5 if a < .06 else 1.25
+	digits(str(g.combo), x, y if pp <= .5 or hot else y - 2, "#ffe27a" if hot else "#fff", 2, false, z)
+	text("연속", x + 2 + str(g.combo).length() * 11 * z, y, "#ffe27a" if hot else "#cfc8dc", .8)
+
+func hud(t: float) -> void:
+	my_bar(8, 8)
 	var L: int = g.level()
 	var nm: String = ["", "흥", "가락", "신명", "무아지경"][L]
 	var gc: String = ["#5c6f96", "#6fb7ff", "#7dea8c", "#ffb347", "#ffe27a"][L]
@@ -749,9 +796,7 @@ func hud(t: float) -> void:
 	X.image(I["ic_hud"], 10, 0, 10, 10, .5 * S, 20.25 * S, 7.5 * S, 7.5 * S, Gfx.C(gc) if nm != "" else Color.WHITE)
 	X.image(I["ic_hud"], 20, 0, 10, 10, .5 * S, 31.25 * S, 7.5 * S, 7.5 * S, Color(1.3, 1.3, 1.3) if p > .5 else Color.WHITE)
 	if g.combo > 4 and cut_band(30) == Vector2.ZERO: # 컷인이 지나가는 동안은 숨긴다(sprites_auto/컷인자리)
-		var pp := cl(1 - (vt - judge.t) * 6) if judge != null else 0.0
-		digits(str(g.combo), 8, 62.0 if pp <= .5 else 60.0, "#fff", 2, false) # 칠 때마다 한 번 튀어 오른다
-		text("연속", 10 + str(g.combo).length() * 11, 62, "#cfc8dc", .8)
+		combo_num(8, 62)
 	var bs = null
 	for f in g.foes:
 		if f.d.has("boss") and f.hp > 0:
@@ -995,17 +1040,32 @@ func upgrade() -> void:
 				keycap(s.keys[j], 330 + s.slots[j] * 15, y - .5, .85)
 			text("★".repeat(s.tier), 464, y + 3, "#ffd75e", .7, "right")
 	text(("클리어 회복 +%d   체력 %d / %d" % [g.healed, ceil(g.hp), g.maxhp]) if g.healed > 0 else ("체력 %d / %d" % [ceil(g.hp), g.maxhp]), 120, 46, "#9dffb0", .9, "center")
+	cards(66.0, offers.size())
+	if picks > 1:
+		text("시험을 넘었다! 한 번 더", 120, 58, "#ffd75e", .9, "center")
+	upgrade_next()
+
+## 강화 카드. y0: 윗변, n: 몇 장까지(도감 '손맛'에서는 두 장만)
+func cards(y0: float, n: int) -> void:
 	var p := pow(1 - fposmod(st() / bt(), 1.0), 3) if snd.cur != null else 0.0
-	for i in range(offers.size()):
+	var pk := (vt - pickT) / (bt() * .5) if pickT >= 0 else -1.0 # 고른 뒤 0~1
+	for i in range(mini(n, offers.size())):
 		var o: Dictionary = offers[i]
 		var x := 24.0 + i * 146
 		var a := ez((vt - upAt - i * .08) * 4)
-		var y := 66 + (1 - a) * 40
+		var y := y0 + (1 - a) * 40
 		var on := i == sel
+		if pk >= 0 and not on: # 고르지 않은 카드는 물러난다
+			a *= 1 - ez(pk * 1.3)
+			y += 14 * ez(pk)
 		var s: Dictionary = Core.BOONS[o.id] if o.k == "boon" else Core.SONGS[o.id]
 		var c := "#6fe3ff" if o.k == "song" else "#ffd75e" if o.k == "up" else "#ff8fa3"
 		X.alpha = a
 		var lift := (3 + p * 2) if on else 0.0
+		if pk >= 0 and on: # 고른 카드는 꾹 눌렸다가 떠오른다
+			lift = -2.0 if pk < .22 else 8.0 * ez((pk - .22) * 2)
+			if pk < .22:
+				c = "#ffffff"
 		box(x, y - lift, 140, 152, "#241936" if on else "#130f20")
 		const CARD_ART := ["leech", "metro", "riposte", "encore", "cresc", "offbeat", "downbeat", "variety", "refrain", "reson", "light", "heavy", "finale", "vigor", "ilseom", "crescent", "frost", "ember", "spark", "triple", "whirl", "gale", "icicle", "breath", "wall", "firework", "inferno", "chain", "draw", "twin", "glacier", "phoenix", "thunder", "storm", "petals", "typhoon", "snow", "dragon", "raiju", "requiem"] # 카드 그림(sprites_auto/카드그림)
 		var ca: int = CARD_ART.find(o.id)
@@ -1035,8 +1095,9 @@ func upgrade() -> void:
 		X.alpha = a
 		text(str(i + 1), x + 126, y + 144, "#7f7698", .9, "center")
 		X.alpha = 1
-	if picks > 1:
-		text("시험을 넘었다! 한 번 더", 120, 58, "#ffd75e", .9, "center")
+
+## 강화 화면 아래: 다음 스테이지, 달의 시험
+func upgrade_next() -> void:
 	var nx: Dictionary = Core.STAGES[g.stage + 1]
 	var bsN: bool = Core.FOE[nx.waves[0][0]].has("boss")
 	if not bsN:
@@ -1122,6 +1183,50 @@ func pick_tip() -> void:
 			sset("deadtip", q[0])
 			return
 
+# ---------- 결과 정산(손맛 tally): 줄마다 1/4박씩 세고, 점수가 오르고, 등급이 찍힌다. 도중에 다시 달리기를 눌러도 된다
+var tally_b0 := -INF # 정산이 시작되는 곡 시각
+var tally_at := -INF # 어느 결과 화면의 것인지(endAt)
+var tally_n := 0     # 소리를 낸 줄 수
+
+## 정산이 시작된 뒤 흐른 박. 꺼 두었으면 다 끝난 것으로
+func tally_q() -> float:
+	return (st() - tally_b0) / bt() if Juice.on("tally") else 99.0
+
+func tally_val(from: float, dur: float, v: int) -> int:
+	return int(v * cl((tally_q() - from) / dur))
+
+func tally_step() -> void:
+	if tally_at != endAt:
+		tally_at = endAt
+		tally_b0 = ceil((st() + .5) / bt()) * bt()
+		tally_n = 0
+	var q := tally_q()
+	if q > 90 or q < 0:
+		return
+	var n := 7 if q >= 2 else mini(6, int(q * 4) + 1)
+	if n > tally_n:
+		tally_n = n
+		if n < 7:
+			snd.tick(n - 1)
+		elif mode != "dead": # 쓰러졌을 때는 조용히
+			snd.stamp()
+
+func tally_rows(rows: Array, x0: float, x1: float, y0: float) -> void:
+	var q := tally_q()
+	for i in range(rows.size()):
+		text(rows[i][0], x0, y0 + i * 15, "#b8b0c8", .95)
+		if q >= i * .25:
+			text(tally_val(i * .25, .25, rows[i][1]), x1, y0 + i * 15, "#fff", .95, "right")
+
+## 등급: 달이 찬 만큼(S 보름달 → C 초승달) 위에 붓글씨. 정산이 끝나는 박에 쿵 찍힌다
+func rank_medal(rk: String, cx: float, cy: float, big: bool) -> void:
+	var q := tally_q()
+	if q < 2:
+		return
+	var a := (q - 2) * bt()
+	var z := 1.0 if a > .12 or not big or q > 90 else 1.25 if a > .06 else 1.5
+	X.image(I["res_rank"], ["S", "A", "B", "C"].find(rk) * 64, 0, 64, 64, (cx - 24 * z) * S, (cy - 24 * z) * S, 48 * z * S, 48 * z * S)
+
 func result(win: bool) -> void:
 	var a := cl((vt - endAt - .4) * 2)
 	if win: # 엔딩의 까만 끝에서 바로 이어지게. 싸우던 곳과 삼켜진 달이 다시 비치지 않는다(sprites_auto/글쇠글자)
@@ -1150,13 +1255,10 @@ func result(win: bool) -> void:
 	if not ink_name("달이 돌아왔다" if win else "가락이 끊겼다", 240, 60, "#ffe27a" if win else "#ff6b7c"):
 		text("달이 돌아왔다" if win else "가락이 끊겼다", 240, 54, "#ffe27a" if win else "#ff6b7c", 2.1, "center")
 	text("%d / 6  %s" % [g.stage + 1, Core.STAGES[g.stage].name], 240, 74, "#d9d2e6", 1, "center")
-	# 등급: 달이 찬 만큼(S 보름달 → C 초승달) 위에 붓글씨
-	X.image(I["res_rank"], ["S", "A", "B", "C"].find(rk) * 64, 0, 64, 64, 68 * S, 111 * S, 48 * S, 48 * S)
+	rank_medal(rk, 92, 135, win)
 	text("정확도 %.1f%%" % (ac * 100), 92, 178, "#f4ecd8", .95, "center")
 	var rows := [["PERFECT", s.perfect], ["GREAT", s.great], ["GOOD", s.good], ["엇나감", s.off], ["쳐내기", s.parry], ["최고 연속", s.best]]
-	for i in range(rows.size()):
-		text(rows[i][0], 166, 102 + i * 15, "#b8b0c8", .95)
-		text(rows[i][1], 270, 102 + i * 15, "#fff", .95, "right")
+	tally_rows(rows, 166, 270, 102)
 	var top = null
 	for id in s.use:
 		if top == null or s.use[id] > s.use[top]:
@@ -1170,7 +1272,7 @@ func result(win: bool) -> void:
 	var wl := wrapw(" ".join(bn) if bn.size() else "없음", 14)
 	for i in range(mini(4, wl.size())):
 		text(wl[i], 300, 156 + i * 14, "#fff", .92)
-	text("점수 " + num(g.score) + ("   새 기록" if newRec else ""), 240, 214, "#ffe27a", 1.3, "center")
+	text("점수 " + num(tally_val(1.5, .5, g.score)) + ("   새 기록" if newRec and tally_q() >= 2 else ""), 240, 214, "#ffe27a", 1.3, "center")
 	if not win:
 		keyline(deadTip.replace("SPACE를", "[SPACE]를").replace("C 박자", "[C] 박자").replace("L을", "[L]을").replace("E로", "[E]로").replace("B 도감", "[B] 도감"), 248, 230, "#9fe8ff", .85, "center")
 	if vt - endAt > 1.1:

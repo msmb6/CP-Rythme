@@ -120,6 +120,12 @@ func reset_run() -> void:
 	flawN = 0
 	seen = {}
 	hits = []
+	pops = []
+	my_lag = 1.0
+	my_r = 1.0
+	hurt_ms = -1e9
+	combo_ms = -1e9
+	pickT = -1.0
 	lvl = 0
 	ultN = null
 	snd.ult_out()
@@ -248,6 +254,12 @@ func handle() -> void:
 				hits.append({"dt": e.dt, "t": vt, "g": e.g})
 				if hits.size() > 12:
 					hits.pop_front()
+				if Juice.on("pop"):
+					pops.append({"k": e.key, "g": e.g, "t": vt, "x": clampf(e.dt / bt() * PB, -12, 12)})
+					if pops.size() > 4:
+						pops.pop_front()
+				if e.g != "off" and (g.combo == 10 or g.combo == 25 or (g.combo > 0 and g.combo % 50 == 0)):
+					combo_ms = now_ms
 				hero.t = vt
 				hero.an = "atk2" if hero.alt % 2 else "atk1"
 				hero.alt += 1
@@ -450,6 +462,8 @@ func handle() -> void:
 			"hurt":
 				snd.hurt()
 				hurtT = vt
+				hurt_ms = now_ms
+				my_lag = maxf(my_lag, my_r)
 				trauma = .8
 				hero.an = "hit"
 				hero.t = vt
@@ -869,6 +883,8 @@ func key(k: String, ts: int) -> void:
 		g.press(k, snd.time(ts) - cal)
 		handle()
 		return
+	if mode == "up" and pickT >= 0: # 고른 카드를 보여 주는 반 박 동안은 받지 않는다
+		return
 	if mode == "up" and vt > upAt + .35:
 		if k == "1" or k == "2" or k == "3":
 			choose(int(k) - 1)
@@ -914,10 +930,19 @@ func pause(p: bool) -> void:
 	snd.pause(p)
 
 func choose(i: int) -> void:
-	if offers == null or i >= offers.size():
+	if offers == null or i >= offers.size() or pickT >= 0:
 		return
-	g.choose(offers[i])
+	if Juice.on("pick"): # 고른 카드가 눌렸다 떠오르고 나머지는 물러난 뒤에(반 박) 넘어간다
+		sel = i
+		pickT = vt
+		snd.ui(3)
+		return
 	snd.ui(3)
+	choose_now(i)
+
+func choose_now(i: int) -> void:
+	pickT = -1.0
+	g.choose(offers[i])
 	picks -= 1
 	if picks > 0:
 		offers = g.offers()
@@ -1833,6 +1858,9 @@ func _frame(delta: float) -> void:
 				var r: float = cl(f.hp / f.max)
 				if (now_ms - f.get("jt", -1e9)) / 1000.0 > .3:
 					f.lag = maxf(r, float(f.get("lag", r)) - delta * .9)
+			my_r = g.hp / g.maxhp
+			if (now_ms - hurt_ms) / 1000.0 > .35: # 적과 같이, 잠깐 두었다가 따라 줄어든다
+				my_lag = maxf(my_r, my_lag - delta * .9)
 	var t := st() if snd.cur != null else 0.0
 	if g != null and mode == "book":
 		book.step(self, t)
@@ -1878,6 +1906,10 @@ func _frame(delta: float) -> void:
 			offers = g.offers()
 			sel = 1
 			upAt = vt
+	if mode == "up" and pickT >= 0 and vt > pickT + bt() * .5:
+		choose_now(sel)
+	if mode == "win" or mode == "dead":
+		tally_step()
 	var fight: bool = g != null and mode == "play" and g.here(t).size() > 0
 	var still: bool = mode == "book" or mode == "up" or mode == "dead" or mode == "win" or not qte.is_empty() or not fin.is_empty() # 발도 동안은 멈춰 선다
 	speed += ((0.0 if still or mode == "cleared" else .4 if fight else 1.6) - speed) * minf(1, dt * (12 if mode == "cleared" else 5))
