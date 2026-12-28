@@ -1735,7 +1735,7 @@ func actors(dt: float, t: float) -> void:
 	w.ellipse(hx + (0.0 if H12.cur.is_empty() else H12.cur[6] * (-.5 if fl else .5)), GY + 2, 14.0 if H12.cur.is_empty() else maxf(12, H12.cur[7] * .5 + 1), 3, 0, 0, 7)
 	w.fill(Color(0, 0, 0, .4))
 	if g != null and g.shield:
-		w.alpha = .6 + .3 * sin(vt * 6)
+		w.alpha = (.9 if lit(6) else .6) if Juice.on("pulse") else .6 + .3 * sin(vt * 6) # 다른 깜박임과 함께 박마다 밝아진다
 		w.begin_path()
 		w.arc(hx + 2, hy - 24, 30, 0, 7)
 		w.stroke("#9dffb0", 1)

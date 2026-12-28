@@ -18,7 +18,7 @@
 ##   mouse        처음 화면·쉼표·결과 화면의 글을 마우스로 눌러 보고, 손 모양과 연주 중 화살표 숨김을 봄(MOUSEOK, TODO 259·260·276·277)
 ##   deadtip      쓰러진 화면의 도움말 한 줄이 그 판의 기록에 맞고 바로 앞 것과 다른지 아홉 가지(DEADTIPOK, TODO 252·275)
 ##   book         처음 화면 B 도감: 적·컷인·필살기·악구·읽는 법 모든 칸을 하나씩 튼 뒤 처음 화면 → 새 판(BOOKOK, TODO 255). booktab=N N번째 종류부터, bookfull 적마다 모든 동작, bookbg 종류마다 배경도 바꿈
-##   juice        도감 '손맛'의 모든 것을 없을 때와 있을 때로 틀어, 정말 달라지는 값이 있는지 재고 L로 끄고 켜기·저장을 봄(JUICEOK, TODO 286). shots=폴더면 새로 넣은 것의 장면을 찍음(juall 모두, juonly=n 목록 앞의 n가지만)
+##   juice        도감 '손맛'의 모든 것을 없을 때와 있을 때로 틀어, 정말 달라지는 값이 있는지 재고 L로 끄고 켜기·저장을 봄. 자세 막대가 깜박이는 때가 규칙과 같은지도(JUICEOK, TODO 286·293). shots=폴더면 새로 넣은 것의 장면을 찍음(juall 모두, juonly=n 목록 앞의 n가지만)
 ##   gtip         처음 화면에서 G를 누르면 설명 한 줄이 잠깐 뜨고 시작 글이 돌아오는지(GTIPOK, TODO 251)
 ##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름, qtetouch 휴대폰처럼 화면의 터치 단추로 침) — 없으면 맞게 친다
 ##   qtequit      발도 도중 쉼표 → Q(late면 연출 중 Q, retry면 연출 중 R) → qte·fin·falls 정리 (QTEQUITOK)
@@ -2249,7 +2249,7 @@ func _book() -> bool:
 	return false
 
 ## juice: 도감 '손맛'에서 하나씩 한 바퀴(없을 때 → 있을 때)를 틀며 재고, 이름표마다 달라져야 하는 값이 정말 다른지 본다
-const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count", "gate": "open", "rally": "sfx", "tape": "bend", "heal": "heal", "snap": "snap"} # 이름표: 달라져야 하는 값
+const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count", "gate": "open", "rally": "sfx", "tape": "bend", "heal": "heal", "snap": "snap", "edge": "edge", "pulse": "pulse"} # 이름표: 달라져야 하는 값
 var ju_only := 0
 var ju_state := 0
 var ju_t := 0.0
@@ -2269,6 +2269,29 @@ func _ju_list(k: String, v: float) -> void: # 맞을 때마다 하나씩
 		ju_v[ju_side][k] = []
 	ju_v[ju_side][k].append(snappedf(v, .01))
 
+## 손맛 edge(무너지기 직전)가 규칙과 같은가: 완벽한 쳐내기 한 번에 정말 무너지는 자세에서만 켜져야 한다
+func _edge_rule() -> void:
+	for k in ["king", "sorcerer"]:
+		var bad := 0
+		var lo := -1
+		for p in range(60, 100):
+			var q = Core.Game.new({"bpmOf": func(n): return Sound.BPM[n]})
+			q.start_stage(2 if k == "king" else 5, 0.0)
+			var f := {"k": k, "id": 1, "hp": 1e6, "max": 1e6, "d": Core.FOE[k], "born": 0.0, "arrive": 0.0, "i": 0, "weak": "D", "guard": false, "burn": 0, "hitT": -9.0}
+			q.foes = [f]
+			q.posture = p
+			var g0 = m.g
+			m.g = q
+			var e: bool = m.edge(f, 10.0)
+			m.g = g0
+			q.strikes = [{"T": 10.0, "foe": f, "slot": 0, "cued": true, "done": null, "dmg": 0.0}]
+			q.guard_key(10.0)
+			if e != (q.break_until > 10.0):
+				bad += 1
+			if e and lo < 0:
+				lo = p
+		_expect(bad == 0 and lo > 0, "자세 %s: %d부터 깜박임, 완벽한 쳐내기 한 번에 무너지는 때와 같음(다른 값 %d개)" % [k, lo, bad])
+
 func _juice() -> bool:
 	var bk = m.book
 	match ju_state:
@@ -2279,6 +2302,7 @@ func _juice() -> bool:
 				_expect(m.mode == "book" and bk.tab == bk.JT and bk.count(bk.tab) == Juice.LIST.size(), "B, A → 손맛 (%d가지)" % Juice.LIST.size())
 				for j in Juice.LIST:
 					_expect(JU_WANT.has(j.id) and bk.PLAY.has(j.v), "%s: 재는 값과 보기가 정해져 있음" % j.id)
+				_edge_rule()
 				ju_state = 1
 			return m.mode == "title"
 		1:
@@ -2354,6 +2378,9 @@ func _juice() -> bool:
 			_ju_add("snap", 1.0 if m.now_ms - m.snap_ms < 550 and Juice.on("snap") else 0.0)
 			_ju_add("last", m.last_n)
 			m.last_n = 0
+			_ju_add("edge", m.edge_n)
+			m.edge_n = 0
+			_ju_add("pulse", 1.0 if m.lit(10) != (fposmod(m.st() / m.bt(), 1.0) < .5) else 0.0) # 박과 어긋나게 켜져 있거나 꺼져 있는 프레임
 			_ju_add("tally", 1.0 if J.id == "tally" and m.tally_q() < 2 else 0.0)
 			if m.g.foes.size() > 1 and f.hp > 0: # 앞의 적이 쓰러진 뒤 여섯 프레임 동안 뒤의 적이 나온 거리(움찔하면 그동안은 멈춰 있다)
 				ju_x2 = m.foeX.get(m.g.foes[1].id, 0.0)

@@ -44,7 +44,7 @@ const READ := [
 	["약점", "적의 몸 색", "같은 속성의 악구로 마무리하면 피해가 1.6배예요. 보스는 네 마디마다 색이 바뀌어요."],
 	["쳐내기", "맨 아랫줄", "붉은 표시가 칸에 들어올 때 SPACE를 누르면 막으면서 되받아쳐요. 흥과 필살도 차요."],
 	["방패", "도깨비가면의 무사", "방패를 들고 있으면 한 번 칠 때의 피해가 4분의 1이에요. 강공 K나 악구 마무리로 깨요."],
-	["보스 자세", "보스 체력 아래 금빛 막대", "보스의 공격을 쳐내면 차요. 가득 차면 두 마디 남짓 무너져서 피해가 1.8배로 들어가요."],
+	["보스 자세", "보스 체력 아래 금빛 막대", "보스의 공격을 쳐내면 차요. 하얗게 깜박이면 거의 다 온 거예요. 가득 차면 두 마디 남짓 무너져서 피해가 1.8배로 들어가요."],
 	["달의 시험", "강화를 고르는 화면", "W로 켜면 다음 스테이지 적의 체력이 1.3배가 되고 더 자주 공격해요. 대신 깨면 강화를 두 번 골라요."],
 	["밤의 깊이", "처음 화면 (끝까지 깨면 열림)", "한 칸 깊어질 때마다 적 체력이 15%, 맞는 피해가 10%씩 늘어요."],
 ]
@@ -72,7 +72,9 @@ const PLAY := { # 보기: [[몇 박째, 할 일] …], 한 차례의 길이(박)
 	"ui_tally": [[[0, "tally"]], 5.0, 60.0],
 	"ui_start": [[[.5, "open"]], 3.0, 60.0],
 	"ui_gate": [[[.5, "gate"]], 3.0, 60.0],
-	"rally": [[[0, "par"], [.5, "par"], [1, "par"], [1.5, "par"]], 4.0, 60.0],
+	"rally": [[[0, "par"], [.5, "par"], [1, "par"], [1.5, "par"]], 4.0, 100.0], # 보스를 세워 자세 막대도 함께 보여 준다
+	"ui_edge": [[[0, "par"], [1, "par"]], 5.0, 100.0], # 두 번 쳐내면 무너지기 직전까지 찬다
+	"ui_pulse": [[[0, "J"], [1, "J"], [2, "J"], [3, "J"]], 5.0, 60.0], # 박마다 치면서 깜박임이 맞는지 본다
 	"dead": [[[0, "dead"]], 6.0, 60.0],
 	"ui_ready": [[[0, "J"], [1, "J"], [1, "full"]], 4.0, 60.0],
 	"ui_last": [[[0, "pJ"], [1, "pJ"], [2, "pK"]], 5.0, 700.0], # 일섬
@@ -143,6 +145,7 @@ func clear(m) -> void:
 	g.strikes = []
 	g.phrase = null
 	g.shield = 0
+	g.posture = 0.0
 	g.foes = []
 	m.wipe_fx()
 	m.hero.fx = null
@@ -266,7 +269,7 @@ func top() -> int:
 ## 매 프레임: 연습판을 한 걸음 돌린다
 func step(m, t: float) -> void:
 	var g = m.g
-	if tab != JT or not ["ui_hp", "ui_heal"].has(Juice.LIST[sel[JT]].v):
+	if tab != JT or not ["ui_hp", "ui_heal", "ui_pulse"].has(Juice.LIST[sel[JT]].v):
 		g.hp = g.maxhp
 	g.groove = 50.0
 	for f in g.foes:
@@ -348,7 +351,7 @@ func foe_step(m, t: float) -> void:
 func jfoes(m) -> void:
 	m.g.foes = []
 	var v: String = Juice.LIST[sel[JT]].v
-	for k in ["skull" if v == "guard" else "goblin"] if v == "last" else ["skull" if v == "guard" else "goblin", "spear"]:
+	for k in ["king"] if v == "rally" or v == "ui_edge" else ["goblin"] if v == "last" else ["skull" if v == "guard" else "goblin", "spear"]:
 		var f := foe(m, k, m.g.foes.size(), m.st() - 9)
 		f.max = PLAY[v][2]
 		f.hp = f.max
@@ -373,13 +376,15 @@ func juice_step(m, t: float) -> void:
 		g.phrase = null
 		g.combo = 8 if J.v == "ui_combo" else 22 if J.v == "ui_snap" else 0
 		m.combo_was = 0
-		g.hp = g.maxhp * (.35 if J.v == "ui_heal" else 1.0)
+		g.hp = g.maxhp * (.35 if J.v == "ui_heal" else .25 if J.v == "ui_pulse" else 1.0)
 		m.my_r = g.hp / g.maxhp
 		m.my_lag = m.my_r
 		m.offers = null
 		m.pickT = -1.0
 		m.count_to = 0.0
-		g.ult = 88.0
+		g.ult = 100.0 if J.v == "ui_pulse" else 88.0
+		g.shield = 1 if J.v == "ui_pulse" else 0
+		g.posture = 52.0 if J.v == "ui_edge" else 10.0
 		m.par_t = -9.0
 		m.hero.an = "run"
 		m.hero.t = -9.0
@@ -463,6 +468,8 @@ func juice_do(m, t: float, what: String) -> void:
 			g.strikes.append({"T": t, "foe": f, "slot": 0, "cued": true, "done": "parry", "dmg": 0.0})
 			g.emit("parry", {"t": t, "e": t, "s": null, "p": true, "dt": 0.0})
 			g.damage(f, 4.0, t, "parry")
+			if f.d.has("boss"): # 완벽한 쳐내기가 채우는 만큼
+				g.posture = minf(99, g.posture + 17)
 			j_lab = "%d번째 쳐내기" % (j_i + 1)
 		"dead":
 			j_lab = "쓰러짐"
@@ -578,6 +585,12 @@ func draw(m, _t: float) -> void:
 			"ui_hp": m.my_bar(18, 82)
 			"ui_combo", "ui_snap": m.combo_num(18, 100)
 			"ui_heal": m.my_bar(18, 82)
+			"ui_pulse":
+				m.my_bar(18, 82)
+				m.ult_bar(18, 98)
+			"rally", "ui_edge":
+				if m.g.foes.size():
+					m.boss_bar(m.g.foes[0], m.st(), -146.0, 78.0)
 			"ui_card":
 				m.box(8, 72, 350, 146, "rgba(6,4,14,.72)")
 				if m.offers != null:

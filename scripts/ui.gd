@@ -127,6 +127,7 @@ var pickT := -1.0          # 강화 카드를 고른 때(손맛 pick)
 var ult_ms := -1e9         # 필살기가 막 찬 진짜 시각(손맛 ready)
 var ult_was := 0.0
 var last_n := 0            # 시험용: 마지막 음의 테를 그린 횟수
+var edge_n := 0            # 시험용: 자세 막대를 하얗게 그린 횟수(손맛 edge)
 var open_ms := -1e9        # 화면을 벤 진짜 시각(손맛 start·gate)
 var open_rest := -1        # 벤 것이 쉼터 그림이면 그 번호, 처음 화면이면 -1
 var par_ms := -1e9         # 쳐낸 진짜 시각(보스 자세 막대가 튄다. 손맛 rally)
@@ -768,6 +769,12 @@ func dmg_nums() -> void:
 			text("약점", ux(n.x), uy(n.y) - ez(n.t * 2) * 14 - 15 * pop, n.c, .8, "center")
 		X.alpha = 1
 
+## 깜박이는 표시가 켜진 순간인가. 박마다 앞 반 박은 켜지고 뒤 반 박은 꺼진다(손맛 pulse). 예전에는 저마다 다른 빠르기(old)로 깜박여 곡과 따로 놀았다
+func lit(old: float) -> bool:
+	if not Juice.on("pulse") or snd.cur == null:
+		return sin(vt * old) > 0
+	return fposmod(st() / bt(), 1.0) < .5
+
 ## 내 체력 막대. 맞으면 덜컥 흔들리고, 깎인 만큼 밝게 남았다가 줄어든다(손맛 mybar)
 func my_bar(x: float, y: float) -> void:
 	var k: float = g.hp / g.maxhp
@@ -778,7 +785,7 @@ func my_bar(x: float, y: float) -> void:
 	box(x, y, 112, 9, "#0b0a14")
 	if on and my_lag > k:
 		box(x + 1, y + 1, 110 * my_lag, 7, "#fff3cf")
-	box(x + 1, y + 1, 110 * k, 7, ("#ff324a" if sin(vt * 10) > 0 else "#a01c30") if k < .3 else "#e8485a")
+	box(x + 1, y + 1, 110 * k, 7, ("#ff324a" if lit(10) else "#a01c30") if k < .3 else "#e8485a")
 	var ha: float = (now_ms - heal_ms) / 600.0
 	var hl: bool = ha < 1 and k > heal_from and Juice.on("heal") and not paused
 	if hl: # 되찾은 만큼 초록빛으로 차오른다
@@ -788,10 +795,10 @@ func my_bar(x: float, y: float) -> void:
 	box(x + 1, y + 1, 110 * k, 2, "rgba(255,255,255,.35)")
 	text(str(int(ceil(g.hp))), x + 116, y + 9, "#9dffb0" if hl else "#fff", .86)
 
-## 필살 게이지. 막 찬 순간에는 막대가 하얗게 부푼다(손맛 ready). 돌려주는 값: 가득 찼을 때의 깜박임(0~1)
+## 필살 게이지. 막 찬 순간에는 막대가 하얗게 부푼다(손맛 ready). 돌려주는 값: 가득 차서 켜진 순간이면 1
 func ult_bar(x: float, y: float) -> float:
 	var full: bool = g.ult >= 100
-	var p := .5 + .5 * sin(vt * 9) if full else 0.0
+	var p := 1.0 if full and lit(9) else 0.0
 	var a: float = (now_ms - ult_ms) / 1000.0
 	var pop := 0.0 if not full or a > .3 or not Juice.on("ready") else 2.0 if a < .08 else 1.0 if a < .18 else .5
 	box(x - pop, y - pop, 112 + pop * 2, 8 + pop * 2, "#0b0a14")
@@ -818,6 +825,33 @@ func combo_num(x: float, y: float) -> void:
 	digits(str(g.combo), x, y if pp <= .5 or hot else y - 2, "#ffe27a" if hot else "#fff", 2, false, z)
 	text("연속", x + 2 + str(g.combo).length() * 11 * z, y, "#ffe27a" if hot else "#cfc8dc", .8)
 
+## 보스의 자세가 한 번만 더 완벽하게 쳐내면 무너질 만큼 찼나(손맛 edge). 규칙(core.gd)에서 완벽한 쳐내기는 여왕 17, 음양사 14를 채운다
+func edge(bs: Dictionary, t: float) -> bool:
+	return Juice.on("edge") and g.break_until <= t and g.posture + (17 if bs.k == "king" else 14) >= 100
+
+## 보스 막대(위쪽). dx·dy: 도감 '손맛'에서 다른 자리에
+func boss_bar(bs: Dictionary, t: float, dx := 0.0, dy := 0.0) -> void:
+	var y := 40.0 + dy
+	# 원본보다 8px 오른쪽: 외곽선이 원본 두께가 되면서(39번) 왼쪽 '무아지경'과 보스 이름이 맞닿았다
+	var bx := 8.0 + dx
+	box(158 + bx, y - 32, 152, 9, "#0b0a14")
+	box(159 + bx, y - 31, 150 * hp_lag(bs), 7, "#fff3cf") # 방금 깎인 만큼 잠깐 남았다가 줄어든다(TODO 257)
+	box(159 + bx, y - 31, 150 * cl(bs.hp / bs.max), 7, "#5a9bff" if bs.k == "king" else "#b866ff")
+	box(159 + bx, y - 31, 150 * cl(bs.hp / bs.max), 2, "rgba(255,255,255,.35)")
+	box(158 + bx, y - 22, 152, 4, "#0b0a14")
+	var pj: bool = (now_ms - par_ms) / 1000.0 < .16 and Juice.on("rally") # 쳐낸 순간 자세 막대가 하얗게 튄다
+	var ed := edge(bs, t) and fposmod(st() / bt(), 1.0) < .5 # 무너지기 직전: 박마다 앞 반 박은 하얗게
+	if ed:
+		edge_n += 1
+	box(159 + bx, y - (22.0 if pj or ed else 21.4), 150 * (cl((g.break_until - t) / g.bar / 2) if g.break_until > t else g.posture / 100), 3.6 if pj or ed else 2.6, "#fff" if pj or ed else "#ffd75e")
+	# 보스 막대 테두리: 여왕은 금과 부러진 왕관, 음양사는 보랏빛과 삼켜진 달. 막대의 자리와 길이는 그대로
+	X.image(I["ic_boss"], 0, 0 if bs.k == "king" else 32, 212, 32, (155 + bx) * S, (y - 39.5) * S, 159 * S, 24 * S)
+	text(bs.d.name, 166 + bx, y - 7, "#f4ecd8", .86)
+	var q := cl(1 - (vt - bs.get("sh", -9.0)) * 2)
+	text("약점", 270 + bx, y - 7, KC[bs.weak], .86, "right")
+	keycap(bs.weak, 281 + bx, y - 11, .9 + q * .8)
+	text(Core.ELEM[bs.weak], 290 + bx, y - 7, KC[bs.weak], .86)
+
 func hud(t: float) -> void:
 	my_bar(8, 8)
 	var L: int = g.level()
@@ -843,23 +877,7 @@ func hud(t: float) -> void:
 			break
 	foe_bars(t)
 	if bs != null:
-		var y := 40.0
-		# 원본보다 8px 오른쪽: 외곽선이 원본 두께가 되면서(39번) 왼쪽 '무아지경'과 보스 이름이 맞닿았다
-		var bx := 8.0
-		box(158 + bx, y - 32, 152, 9, "#0b0a14")
-		box(159 + bx, y - 31, 150 * hp_lag(bs), 7, "#fff3cf") # 방금 깎인 만큼 잠깐 남았다가 줄어든다(TODO 257)
-		box(159 + bx, y - 31, 150 * cl(bs.hp / bs.max), 7, "#5a9bff" if bs.k == "king" else "#b866ff")
-		box(159 + bx, y - 31, 150 * cl(bs.hp / bs.max), 2, "rgba(255,255,255,.35)")
-		box(158 + bx, y - 22, 152, 4, "#0b0a14")
-		var pj: bool = (now_ms - par_ms) / 1000.0 < .16 and Juice.on("rally") # 쳐낸 순간 자세 막대가 하얗게 튄다
-		box(159 + bx, y - (22.0 if pj else 21.4), 150 * (cl((g.break_until - t) / g.bar / 2) if g.break_until > t else g.posture / 100), 3.6 if pj else 2.6, "#fff" if pj else "#ffd75e")
-		# 보스 막대 테두리: 여왕은 금과 부러진 왕관, 음양사는 보랏빛과 삼켜진 달. 막대의 자리와 길이는 그대로
-		X.image(I["ic_boss"], 0, 0 if bs.k == "king" else 32, 212, 32, (155 + bx) * S, (y - 39.5) * S, 159 * S, 24 * S)
-		text(bs.d.name, 166 + bx, y - 7, "#f4ecd8", .86)
-		var q := cl(1 - (vt - bs.get("sh", -9.0)) * 2)
-		text("약점", 270 + bx, y - 7, KC[bs.weak], .86, "right")
-		keycap(bs.weak, 281 + bx, y - 11, .9 + q * .8)
-		text(Core.ELEM[bs.weak], 290 + bx, y - 7, KC[bs.weak], .86)
+		boss_bar(bs, t)
 	for s in g.strikes:
 		if s.done != null or s.foe.hp <= 0 or s.T - t > bt() * 1.5 or not s.foe.has("px"):
 			continue
