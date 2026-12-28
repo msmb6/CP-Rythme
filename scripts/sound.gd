@@ -419,6 +419,10 @@ func hit(kind: String, song: float, v := 1.0) -> void:
 func crack() -> void:
 	_now("crack")
 
+## 칼을 넣는 소리(찰칵). 보스를 발도로 벤 뒤와 같은 소리를 작게
+func sheathe() -> void:
+	_now("parry", .5)
+
 func finish(song: float, _pw: float, flaw: bool) -> void:
 	_at("finish_%s_%d" % [chord(song), 1 if flaw else 0], song)
 

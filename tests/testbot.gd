@@ -28,6 +28,7 @@
 ##   deep         판이 끝날 때까지 적 체력 공식 확인 (depth=n, 쉬움은 easy) (DEEPOK)
 ##   golden       회귀 그림 찍기(gp=접두어, goldop 오프닝만, goldend 처음 화면·컷인·발도·엔딩·이긴 결과 화면, goldfail 발도 실패 '단죄'까지, toup 스테이지 끝 강화 화면까지 가서 g_up 찍고 끝냄) — tests/golden_check.sh
 ##   fallshot     보스를 벤 뒤 QTE·발도·쓰러짐 동안 매 프레임 찍기(fallshot=n 이면 n프레임마다, shots=폴더) — tools/boss_preview.sh
+##   clearshot=n  보통 스테이지의 마지막 적을 벤 뒤 강화 화면이 뜰 때까지 n프레임마다 찍고, 언제 갈라졌는지 적은 뒤 끝냄(shots=폴더, TODO 288)
 ##   finresize    먹 화면 동안 창 크기·세로 창·F11 (shots=폴더에 fr_big·fr_tall·fr_back)
 ##   finshots     발도 장면 넷(iai_qte·iai_ink·iai_back·iai_fail)을 shots=폴더에    noshake 흔들림 끔    noguide 추천 음표 끔
 ##   keyall       약점 글쇠 늘 보이기를 켜고(TODO 246)
@@ -87,6 +88,8 @@ func _ready() -> void:
 			fs_every = 1
 		elif a.begins_with("fallshot="):
 			fs_every = maxi(1, int(a.substr(9)))
+		elif a.begins_with("clearshot="):
+			cs_every = maxi(1, int(a.substr(10)))
 		if a.begins_with("quit="):
 			quit_at = float(a.substr(5))
 		if a.begins_with("novice="):
@@ -287,6 +290,25 @@ func _fallshot() -> void:
 		if (fs_n - 1) % fs_every == 0:
 			_shot_go("fall%05d" % fs_n)
 
+var cs_every := 0
+var cs_n := 0
+var cs_t0 := -1.0
+var cs_cut := -1.0
+func _clearshot() -> void:
+	if m.mode == "up":
+		report.append("CLEARSHOT 마지막 적을 벤 뒤 %.2f박에 갈라짐, 깬 뒤 %.2f초에 강화 화면 %s" % [cs_cut, m.vt - m.endAt, "CLEAROK" if (cs_cut >= .95 and cs_cut < 3.6 and m.stands.is_empty()) or not Juice.on("click") else "CLEARBAD"])
+		_finish()
+		return
+	if m.g == null or not (m.mode == "cleared" or m.stands.size() or cs_n > 0):
+		return
+	if cs_t0 < 0:
+		cs_t0 = m.stands[0].t0 if m.stands.size() else m.st()
+	if m.slices.size() and cs_cut < 0:
+		cs_cut = (m.st() - cs_t0) / m.bt()
+	cs_n += 1
+	if dir != "" and (cs_n - 1) % cs_every == 0:
+		_shot_go("clear%04d" % cs_n)
+
 ## finresize: 먹 화면 동안 창 크기 1600×900 → 세로 800×1000 → F11 두 번 → 되돌림. 찍은 그림으로 먹 화면이 창을 꽉 채우는지 본다 (shots=폴더)
 var fr_i := 0
 var fr_w0 := Vector2i.ZERO
@@ -396,6 +418,8 @@ func _process(delta: float) -> void:
 		_iai_shots("iai")
 	if fs_every > 0:
 		_fallshot()
+	if cs_every > 0:
+		_clearshot()
 	if A.has("finresize"):
 		_finresize()
 	if A.has("fallcheck"):
@@ -2036,7 +2060,7 @@ func _book() -> bool:
 	return false
 
 ## juice: 도감 '손맛'에서 하나씩 한 바퀴(없을 때 → 있을 때)를 틀며 재고, 이름표마다 달라져야 하는 값이 정말 다른지 본다
-const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx"} # 이름표: 달라져야 하는 값
+const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp"} # 이름표: 달라져야 하는 값
 var ju_state := 0
 var ju_t := 0.0
 var ju_side := -1
@@ -2045,6 +2069,7 @@ var ju_puff := 0
 var ju_h := -9.0
 var ju_h0 := -9.0 # 바로 앞 프레임의 값: 차례가 바뀌는 프레임에 맞은 것도 새 차례로 센다
 var ju_x := 0.0
+var ju_x2 := 0.0
 var ju_n := 0
 func _ju_add(k: String, v: float) -> void:
 	ju_v[ju_side][k] = ju_v[ju_side].get(k, 0.0) + v
@@ -2119,6 +2144,16 @@ func _juice() -> bool:
 			_ju_add("kick", absf(m.kick) + m.kzoom * 100)
 			_ju_add("lag", m.hp_lag(f) - f.hp / f.max)
 			_ju_add("dip", m.snd.dipv)
+			_ju_add("lean", m.lean * 100)
+			_ju_add("lamp", absi(m.lamp_sway()))
+			if m.slices.size() and not ju_v[ju_side].has("cut"): # 갈라진 때(차례가 시작된 뒤 몇 박)
+				ju_v[ju_side]["cut"] = snappedf((m.st() - bk.j_t) / m.g.beat, .01)
+			if m.g.foes.size() > 1 and f.hp > 0: # 앞의 적이 쓰러진 뒤 여섯 프레임 동안 뒤의 적이 나온 거리(움찔하면 그동안은 멈춰 있다)
+				ju_x2 = m.foeX.get(m.g.foes[1].id, 0.0)
+				ju_v[ju_side].n2 = 0
+			elif m.g.foes.size() > 1 and ju_v[ju_side].get("n2", 9) < 6:
+				ju_v[ju_side].n2 += 1
+				ju_v[ju_side].x2 = ju_x2 - m.foeX.get(m.g.foes[1].id, 0.0)
 			for n in m.nums:
 				_ju_add("pop", m.num_pop(n) - 1.0)
 			if m.puffed != ju_puff:

@@ -95,6 +95,9 @@ func new_run() -> void:
 func wipe_fx() -> void:
 	parts = []
 	slices = []
+	stands = []
+	lean = 0.0
+	gust_t = -9.0
 	falls = []
 	slashes = []
 	ghosts = []
@@ -190,6 +193,10 @@ func place_num(n: Dictionary) -> void:
 ## 쿠노이치의 베는 자세·재생 시간이 늘어나지 않게 멈칫(freeze)은 더하지 않는다. 하나씩 켜고 끄는 목록은 scripts/juice.gd
 const FOE_G := {"perfect": 1.6, "great": 1.0, "good": .5, "off": .25} # 판정만큼 세게: 맞은 적의 반응
 const CAM_G := {"perfect": 1.0, "great": .7, "good": .4, "off": 0.0} # 화면은 예전보다 커지지 않게(늘 큰 것은 금방 무뎌진다)
+var lean := 0.0     # 악구를 쌓는 동안 화면이 적 쪽으로 다가간 크기(손맛 lean)
+var gust_t := -9.0  # 큰 한 방이 난 때, 세기: 등불이 흔들린다(손맛 lamp)
+var gust_p := 0.0
+var stands: Array = [] # 베였지만 아직 갈라지지 않은 마지막 적. 칼을 넣는 순간 갈라진다(손맛 click)
 const HIT_G := {"perfect": 1.0, "great": .85, "good": .7} # 맞은 소리의 크기
 var note_g := "great" # 방금 친 음의 판정
 var blow_k := 0.0     # 악구 마무리가 몇 번째 베기인지(0 처음 ~ 1 마지막)
@@ -303,6 +310,9 @@ func handle() -> void:
 				freeze = maxf(freeze, .06 if L else .03)
 				trauma = maxf(trauma, .5 if L else .2 + .15 * blow_k if Juice.on("grow") else .3) # 점점 세게
 				flash = .35 if L else .15
+				if L:
+					gust_t = vt
+					gust_p = 1.0
 				var f0 = e.tg[0] if e.tg.size() else null
 				var x: float = foeX.get(f0.id, 210.0) if f0 != null else 220.0
 				fx_blow(e.fx, x, e.q.i, L, e.tg, e.q.el)
@@ -370,6 +380,8 @@ func handle() -> void:
 				trauma = 1.0 if e.last else .45
 				freeze = .12 if e.last else .025
 				if e.last:
+					gust_t = vt
+					gust_p = 1.4
 					impact = .07
 					flash = .5
 					split = vt if e.kind == "issen" else -9.0
@@ -466,9 +478,16 @@ func handle() -> void:
 					puff(hero.x, GY - 20, 26, ["#9dffb0", "#eafff0"], 50, -70, 1)
 				mode = "cleared"
 				endAt = vt
+				for s in stands: # 칼이 다 들어가는 때: 악구의 안무가 끝나고 거두는 장과 넣는 장(1/3박씩)을 지난 뒤, 반 박 눈금에서
+					var need: float = e.t + bt() * .5
+					if hero.fx != null:
+						need = maxf(need, hero.fx.e + bt() * (1.0 if hero.fx.k == "dash" else 3.0 if hero.fx.k == "ink" else fx_back(hero.fx) + 2.0 / 3))
+					var T: float = ceil(need / (bt() * .5) - .01) * bt() * .5
+					s.T = T if s.T == INF else maxf(s.T, T)
 				if qte.is_empty():
 					snd.muffle(true)
-					say("베었다", "#ffd75e")
+					if stands.is_empty():
+						say("베었다", "#ffd75e")
 				sset("far", maxi(sget("far", 0), g.stage + 1))
 			"dead":
 				mode = "dead"
@@ -574,7 +593,18 @@ func kill(e: Dictionary) -> void:
 	var f: Dictionary = e.f
 	var m: Dictionary = MAN[f.k]
 	var x: float = foeX.get(f.id, 210.0)
-	var y := GY - (26 if f.d.has("air") else 0)
+	var y: float = GY - (26 if f.d.has("air") else 0) + f.get("ly", 0.0) # 띄워 올린 채 베면 그 높이에서 갈라져 떨어진다
+	if Juice.on("flinch"): # 옆의 적이 움찔: 1/3박 동안 무릎을 굽힌 채 떨다가 앞으로 나온다
+		for o in g.alive():
+			o.landT = vt
+			o.stay = vt + bt() / 3
+			o.jt = now_ms
+			o.jw = .8
+	if last_foe(f):
+		stands.append({"k": f.k, "weak": f.weak, "x": x, "ly": f.get("ly", 0.0), "lv": f.get("lv", 0.0), "air": 26 if f.d.has("air") else 0, "t0": e.t, "T": INF if g.u != null or g.queue.size() else e.t + bt()})
+		slashes.append({"line": 1, "x": x - 60, "x2": x + 60, "y": y - m.top * .5, "t": 0.0, "T": .2, "c": "#fff", "tilt": rnd(-18, 18)})
+		freeze = maxf(freeze, .06)
+		return
 	if mode != "book": # 도감은 되풀이해 보여 주므로 소리는 내지 않는다
 		snd.kill()
 	trauma = maxf(trauma, .5)
@@ -591,9 +621,7 @@ func kill(e: Dictionary) -> void:
 		# 보스는 갈라지지 않고 새로 그린 쓰러짐을 재생하며, 바닥에 눕기 전부터 먼지처럼 흩어진다(사용자 요청 12/24)
 		falls.append({"k": f.k, "x": x, "y": y, "t": 0.0, "dust": 0.0})
 	else:
-		slices.append({"k": f.k, "weak": f.weak, "x": x - (m.w - m.ax), "y": y - m.ay, "cx": m.w - m.ax, "cy": m.ay - m.top * .5, "t": 0.0, "kk": rnd(-.5, .5) if true else .2, "boss": f.d.has("boss")})
-		if slices[-1].kk == 0:
-			slices[-1].kk = .2
+		slice(f.k, f.weak, x, y)
 	slashes.append({"line": 1, "x": x - 60, "x2": x + 60, "y": y - m.top * .5, "t": 0.0, "T": .2, "c": "#fff", "tilt": rnd(-18, 18)})
 	puff(x, y - m.top * .5, 60 if f.d.has("boss") else 18, ["#b3203a", "#ff5b6b", "#5a0f22"], 130, 320, .8)
 	if f.d.has("boss"):
@@ -601,6 +629,40 @@ func kill(e: Dictionary) -> void:
 		impact = .09
 		freeze = .14
 		cut = {"im": "cut1", "t": vt, "T": bt() * 3, "c": "#ff5b6b", "name": "단죄"}
+
+## 반으로 갈라져 떨어진다
+func slice(k: String, weak: String, x: float, y: float) -> void:
+	var m: Dictionary = MAN[k]
+	slices.append({"k": k, "weak": weak, "x": x - (m.w - m.ax), "y": y - m.ay, "cx": m.w - m.ax, "cy": m.ay - m.top * .5, "t": 0.0, "kk": rnd(-.5, .5), "boss": Core.FOE[k].has("boss")})
+	if slices[-1].kk == 0:
+		slices[-1].kk = .2
+
+## 스테이지의 마지막 적인가(보스는 따로 발도로 끝난다)
+func last_foe(f: Dictionary) -> bool:
+	if not Juice.on("click") or f.d.has("boss") or not g.alive().is_empty():
+		return false
+	return book.tab == book.JT if mode == "book" else g.wave >= Core.STAGES[g.stage].waves.size() - 1
+
+## 마지막 적: 베인 줄도 모르고 서 있다가, 칼이 다 들어가는 박에 찰칵 소리와 함께 갈라진다
+func stands_step(dt: float, t: float) -> void:
+	for s in stands:
+		if s.ly < 0 or s.lv < 0: # 떠 있었으면 그동안 땅에 내려선다
+			s.lv += 620 * dt
+			s.ly = minf(0.0, s.ly + s.lv * dt)
+	for s in stands.filter(func(q): return t >= q.T - .004 or mode == "up"):
+		var y: float = GY - s.air + s.ly
+		var top: float = MAN[s.k].top * .5
+		slice(s.k, s.weak, s.x, y)
+		slashes.append({"line": 1, "x": s.x - 60, "x2": s.x + 60, "y": y - top, "t": 0.0, "T": .2, "c": "#fff", "tilt": rnd(-18, 18)})
+		puff(s.x, y - top, 18, ["#b3203a", "#ff5b6b", "#5a0f22"], 130, 320, .8)
+		trauma = maxf(trauma, .45)
+		H12.S.k = "move" # 이 순간 칼이 다 들어간 자세가 된다
+		H12.S.mv = "idle"
+		snd.sheathe()
+		if mode != "book":
+			snd.kill()
+			say("베었다", "#ffd75e")
+	stands = stands.filter(func(q): return t < q.T - .004 and mode != "up")
 
 ## 발도 QTE
 func qte_begin(t: float) -> void:
@@ -1185,12 +1247,27 @@ func world(_dt: float, t: float) -> void:
 	var lt: Texture2D = I["lantern"]
 	var lw := lt.get_width() / 3.0
 	var lh := float(lt.get_height())
+	var sw := lamp_sway()
 	for i in range(5):
 		var x := roundf((fposmod(i * 140 - scroll * .7, 700) - 60) * 2) / 2
-		w.alpha = minf(1, .5 + beat * .5 + lv * .04) * (1.0 if fin.is_empty() or fin.t < FIN_CUT else floorf(fin.get("out", 0.0) / INK_OUT * 3.0) / 3.0) # 먹 화면에서는 빛무리가 검은 얼룩이 되므로 뺀다(sprites_auto/고침)
+		w.alpha = minf(1, .5 + beat * .5 + lv * .04) * (1 - absi(sw) * .12) * (1.0 if fin.is_empty() or fin.t < FIN_CUT else floorf(fin.get("out", 0.0) / INK_OUT * 3.0) / 3.0) # 먹 화면에서는 빛무리가 검은 얼룩이 되므로 뺀다(sprites_auto/고침)
 		w.image(I["glow"], gk * 44, 0, 44, 44, x - 21, GY - [55, 58, 60][lk], 44, 44)
 		w.alpha = 1
-		w.image(lt, lk * lw, 0, lw, lh, x + 1 - lw / 4, GY - lh / 2, lw / 2, lh / 2)
+		if sw == 0 or lk == 1:
+			w.image(lt, lk * lw, 0, lw, lh, x + 1 - lw / 4, GY - lh / 2, lw / 2, lh / 2)
+		elif lk == 0: # 처마에 매단 등(왼쪽 26칸, 38~57줄)만 흔들린다
+			var ax := x + 1 - lw / 4
+			var ay := GY - lh / 2
+			w.image(lt, 0, 0, lw, 38, ax, ay, lw / 2, 19)
+			w.image(lt, 26, 38, lw - 26, 19, ax + 13, ay + 19, (lw - 26) / 2, 9.5)
+			w.image(lt, 0, 57, lw, lh - 57, ax, ay + 28.5, lw / 2, (lh - 57) / 2)
+			w.image(lt, 0, 38, 26, 19, ax + sw * .5, ay + 19, 13, 9.5)
+		else: # 화로: 불꽃의 윗부분일수록 크게 눕는다(0~53줄)
+			var ax := x + 1 - lw / 4
+			var ay := GY - lh / 2
+			for q in range(6):
+				w.image(lt, lk * lw, q * 9, lw, 9, ax + roundf(sw * (6 - q) / 4.0) * .5, ay + q * 4.5, lw / 2, 4.5)
+			w.image(lt, lk * lw, 54, lw, lh - 54, ax, ay + 27, lw / 2, (lh - 54) / 2)
 	w.fill_rect(0, GY, W, H - GY, pal[1])
 	w.fill_rect(0, GY, W, 2, ["#2f6a6a", "#8a3b2c", "#6a55b8", "#4b8580", "#a85a2c", "#b04dff"][bi])
 	var gnd: bool = fin.is_empty() or fin.t < FIN_CUT or fin.has("out") # 먹 화면에서는 종이의 여백을 그대로 둔다
@@ -1236,6 +1313,17 @@ func world(_dt: float, t: float) -> void:
 			w.line_to(fposmod(x + 600, 600) + lv * 18, y)
 			w.stroke(lc, 1)
 
+## 악구 마무리의 안무가 제자리로 돌아가기 시작하는 박
+func fx_back(F: Dictionary) -> float:
+	return 1.0 if F.k == "dash" else 1.15 if F.k == "moon" else 3.1 if F.k == "ink" else .5 + F.n * .5
+
+## 큰 한 방 뒤 등불이 흔들린 폭(점). 1/6박마다 한 번씩만 움직이고 1.3박쯤에 멎는다
+func lamp_sway() -> int:
+	var a := floorf((vt - gust_t) / bt() * 6) / 6
+	if a >= 1.34 or a < 0 or not Juice.on("lamp") or not shakeOn:
+		return 0
+	return roundi(4 * gust_p * (1 - a / 1.4) * cos(a * TAU * 1.5))
+
 # ---------- 화면: 배우들
 func actors(dt: float, t: float) -> void:
 	var b := bt()
@@ -1260,7 +1348,7 @@ func actors(dt: float, t: float) -> void:
 				x = tx + (1 - ez(k)) * 320
 				f.arrT = vt # 달려와 멈추는 때(sprites_auto/적_12원칙)
 			else:
-				x = tx if x == null else x + (tx - x) * minf(1, dt * 9)
+				x = tx if x == null else x if vt < f.get("stay", -9.0) else x + (tx - x) * minf(1, dt * 9)
 			if g.u != null and g.u.kind == "W" and t < g.u.fin + b * 2.5:
 				f.ly = f.get("ly", 0.0) + (-46 - f.get("ly", 0.0)) * dt * 4
 				f.lv = 0.0
@@ -1484,7 +1572,7 @@ func actors(dt: float, t: float) -> void:
 				fr = fposmod(t / b * 4, 8)
 	if F != null and mode != "dead" and U == null:
 		var u: float = (t - F.e) / b # 안무: u는 마무리 뒤로 흐른 박 수
-		var back: float = 1.0 if F.k == "dash" else 1.15 if F.k == "moon" else 3.1 if F.k == "ink" else .5 + F.n * .5
+		var back := fx_back(F)
 		if u > back + .35:
 			hero.fx = null
 		elif u > back:
@@ -1628,6 +1716,17 @@ func actors(dt: float, t: float) -> void:
 		var cutt: bool = not fin.is_empty() and fin.t >= FIN_CUT # 베인 줄도 모르고 서 있다가 천천히 쓰러진다
 		spr(w, stand.k, "death" if cutt else "stun", 0.0 if cutt else t / b / 4, stand.x, stand.y, true, {"mat": DISSOLVE, "col": Color(1, 1, 1, 1)})
 		w.use(null)
+	for s in stands: # 베였지만 아직 서 있는 마지막 적. 갈라지기 1/3박 전부터 조금 떤다
+		var sy2: float = GY - s.air + s.ly
+		var sx2: float = s.x + ((.5 if int(now_ms / 33) % 2 else -.5) if s.T - t < b / 3 and shakeOn else 0.0)
+		w.use(null)
+		w.begin_path()
+		w.ellipse(s.x, GY + 2, 13, 3, 0, 0, 7)
+		w.fill(Color(0, 0, 0, .35))
+		for q in range(2):
+			spr(w, s.k, "hit", 0, sx2 + (1 if q else -1), sy2, true, tinted(s.k, KC[s.weak], .4))
+		spr(w, s.k, "hit", 0, sx2, sy2, true, dyed(s.k, s.weak))
+		w.use(null)
 	# 베인 적: 반으로 갈라져 떨어진다
 	for s in slices:
 		var m: Dictionary = MAN[s.k]
@@ -1755,7 +1854,7 @@ func _frame(delta: float) -> void:
 			qte_fail()
 	if not fin.is_empty() and not paused:
 		fin_step(dt)
-	if mode == "cleared" and vt > endAt + 1.5 and qte.is_empty() and fin.is_empty():
+	if mode == "cleared" and vt > endAt + 1.5 and qte.is_empty() and fin.is_empty() and stands.is_empty() and not slices.any(func(s): return s.t < .8): # 갈라지는 것을 다 보고 넘어간다
 		if g.stage >= 5:
 			mode = "win"
 			endAt = vt
@@ -1801,6 +1900,16 @@ func _frame(delta: float) -> void:
 	slashes = slashes.filter(func(s): s.t += dt; return s.t < s.T)
 	ghosts = ghosts.filter(func(q): q.t -= dt; return q.t > 0)
 	slices = slices.filter(func(s): s.t += dt; return s.t < .95)
+	if stands.size():
+		stands_step(dt, t if mode == "book" else t - cal)
+	# 화면이 다가가는 크기: 음 하나마다 조금씩, 마무리하는 동안 붙어 있다가 풀린다
+	var far := .02 if dim > .6 else 0.0
+	if Juice.on("lean"):
+		if shakeOn and far == 0.0 and g != null and (mode == "play" or mode == "book"):
+			far = minf(.016, .004 * g.phrase.n) if g.phrase != null else minf(.02, .001 * g.u.keys.size()) if g.u != null and g.u.kind == null else 0.0
+		lean += (far - lean) * (1 - exp(-dt / (.05 if far > lean else .13)))
+	else:
+		lean = far
 	for fa in falls:
 		# 흩어지는 동안 먼지를 날린다(사라지는 만큼)
 		var m: Dictionary = MAN[fa.k]
@@ -1955,7 +2064,8 @@ func _draw_frame(dt: float, t: float) -> void:
 	var sy := q * 7 * sin(now_ms * .093 + 1)
 	if shakeOn:
 		sx += kick
-	var z: float = 1 + (kzoom if shakeOn else 0.0) + (.006 if g.level() >= 3 else .003) * pow(1 - fposmod(t / bt(), 1.0), 3) + (.02 if dim > .6 else 0.0)
+	var z: float = 1 + (kzoom if shakeOn else 0.0) + (.006 if g.level() >= 3 else .003) * pow(1 - fposmod(t / bt(), 1.0), 3)
+	var lx := .6 if Juice.on("lean") else .35 # 적 쪽을 가운데로
 	tone += ((([.6, .38, .18, 0, 0][g.level()]) if mode == "play" else 0.0 if mode == "book" else .3) - tone) * minf(1, dt * 2.5) # 몰입할수록 색이 돌아온다
 	X.rect_px(0, 0, W * S, H * S, Gfx.C("#04030a"))
 	if impact > 0:
@@ -1968,7 +2078,7 @@ func _draw_frame(dt: float, t: float) -> void:
 			w.use(null)
 			w.restore()
 	var wt := wvp.get_texture()
-	X.image(wt, 0, 0, 640, 360, jr((sx - (z - 1) * W * .35) * S), jr((sy - (z - 1) * H * .7) * S), jr(W * S * z), jr(H * S * z))
+	X.image(wt, 0, 0, 640, 360, jr((sx - (z - 1) * W * .35 - lean * W * lx) * S), jr((sy - (z - 1 + lean) * H * .7) * S), jr(W * S * (z + lean)), jr(H * S * (z + lean)))
 	if vt - split < .75:
 		var k := sin(cl((vt - split) / .75) * 3.14) * 9 * S
 		var m := H * S * .6

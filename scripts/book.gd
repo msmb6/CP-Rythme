@@ -59,6 +59,9 @@ const PLAY := { # 보기: [[몇 박째, 할 일] …], 한 차례의 길이(박)
 	"song": [[[0, "song"]], 5.0, 700.0],
 	"chips": [[[0, "J"], [1, "J"], [2, "miss"], [3, "song"]], 7.0, 700.0],
 	"thud": [[[0, "J"], [1, "miss"], [2, "K"], [3, "missK"]], 5.0, 60.0], # 맞음과 헛침을 번갈아
+	"last": [[[0, "J"], [1, "die"]], 4.0, 60.0],
+	"down": [[[0, "J"], [1, "die"]], 4.0, 60.0],
+	"build": [[[0, "pJ"], [.5, "pJ"], [1, "pJ"], [1.5, "pJ"], [2, "pK"]], 7.0, 700.0], # 난무를 실제로 친다
 	"guard": [[[0, "J"], [1, "J"], [2, "K"]], 4.0, 100.0], # 방패: 막힘 둘, 강공에 깨짐
 }
 
@@ -311,9 +314,10 @@ func foe_step(m, t: float) -> void:
 
 func jfoes(m) -> void:
 	m.g.foes = []
-	for k in ["skull" if Juice.LIST[sel[JT]].v == "guard" else "goblin", "spear"]:
+	var v: String = Juice.LIST[sel[JT]].v
+	for k in ["skull" if v == "guard" else "goblin"] if v == "last" else ["skull" if v == "guard" else "goblin", "spear"]:
 		var f := foe(m, k, m.g.foes.size(), m.st() - 9)
-		f.max = PLAY[Juice.LIST[sel[JT]].v][2]
+		f.max = PLAY[v][2]
 		f.hp = f.max
 		m.g.foes.append(f)
 
@@ -332,10 +336,8 @@ func juice_step(m, t: float) -> void:
 		j_i = 0
 		j_lab = ""
 		Juice.demo = [J.id, side == 1]
-		for f in g.foes:
-			f.hp = f.max
-			f.lag = 1.0
-			f.guard = f.d.has("guard")
+		g.phrase = null
+		jfoes(m)
 	while j_i < P[0].size() and t >= j_t + P[0][j_i][0] * g.beat - .004:
 		juice_do(m, t, P[0][j_i][1])
 		j_i += 1
@@ -356,6 +358,16 @@ func juice_do(m, t: float, what: String) -> void:
 					f.guard = false
 					g.emit("guard", {"t": t, "f": f})
 				g.damage(f, (9.0 if k == "K" else 5.0) * Core.GM[gr], t, "slash", false, null)
+		"pJ", "pK": # 규칙에 그대로 누른다
+			if not g.songs.has("petals"):
+				g.songs.append("petals")
+			g.press(what[1], t + g.bias)
+			j_lab = "%d번째 음" % (j_i + 1)
+		"die":
+			j_lab = "쓰러뜨림"
+			f.hp = 1.0
+			juice_do(m, t, "fin")
+			j_lab = "쓰러뜨림"
 		"up": # 바람 악구처럼 띄운다
 			j_lab = "띄우기"
 			f.lv = -230.0
