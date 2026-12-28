@@ -239,3 +239,4 @@
 | 211 | 280 | 게임 코드 변경 없음 | TODO.md | 687b2c2 | `687b2c2` |
 | 212 | 284 | tools/fast_test.py(새 파일): 시험 봇 35가지·규칙 대조·글꼴·시트 검사를 창 없이 2분 안쪽에. test_all.sh·run_all.sh·web_bot.sh: python3가 없으면 python. 게임 코드 변경 없음 | tools/fast_test.py, tools/test_all.sh, tests/rules/run_all.sh, tests/web_bot.sh, tools/README.md | e4267cb | `e4267cb` |
 | 213 | 239 | 인계 문서를 제미나이용으로: GEMINI.md(새 파일, 코드에서 자주 걸리는 것·무엇을 고쳤을 때 무엇을 돌리나), HANDOFF·DECISIONS·TODO·START_PROMPT·README는 한 칸 위 `D:\Cluade\Jemini`의 문서를 기준으로 가리키게, 지난 자동 작업 기록은 docs로. 205번의 되돌리는 명령 바로잡음. 게임 코드 변경 없음 | *.md | 45f9aea | 문서만 |
+| 214 | 239 (이어서) | 새 에이전트 점검에서 찾은 것: 되돌리기 안내를 하나로(표 끝 칸은 커밋 번호만), 번호마다 되돌렸을 때의 시험 결과, 적 그림 이름과 캐릭터 짝, 회귀 그림 d2500.png 더함(44장). 게임 코드 변경 없음 | *.md, tests/golden/d2500.png | cd0ee80 | 문서와 시험 그림만 |
