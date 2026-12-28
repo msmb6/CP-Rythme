@@ -64,6 +64,8 @@ var b_music := 0
 var b_sfx := 0
 var b_op := 0
 var lpf: AudioEffectLowPassFilter
+var web = null # 웹판의 window
+var web_lp := 0.0
 # 사용자 음량(처음 화면·쉼표의 M·F, 0~1). 곡 버스는 몰입도 연출(mus)에 곱하고, 효과음 버스는 기본 2.5배에 곱한다. 오프닝·엔딩 곡(Op)은 곡 음량을 따른다
 var user_mus := 1.0
 var user_sfx := 1.0
@@ -140,6 +142,10 @@ func _buses() -> void:
 	lim.ceiling_db = -1.0
 	AudioServer.add_bus_effect(3, lim)
 	b_music = 1
+	if OS.has_feature("web"):
+		web = JavaScriptBridge.get_interface("window")
+		if web != null and JavaScriptBridge.eval("typeof window.cpLp") != "function":
+			web = null
 
 ## 곡 층 읽기 (원본의 합성 대신). progress(0~1)를 알려준다
 var init_ms := 0.0
@@ -274,6 +280,9 @@ func _process(delta: float) -> void:
 	else:
 		lp = f.call(lp, lp_t, lp_tau)
 	lpf.cutoff_hz = clampf(lp, 20, 20500)
+	if web != null and absf(lp - web_lp) > web_lp * .01: # 웹판은 버스 효과를 쓰지 못해 브라우저의 필터를 움직인다(export_presets.cfg 의 cpLp)
+		web_lp = lp
+		web.cpLp(lp)
 	if op_fade >= 0:
 		op_fade += delta
 		op_player.volume_db = op_gain + linear_to_db(maxf(1e-5, exp(-op_fade / .08)))
