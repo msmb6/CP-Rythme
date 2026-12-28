@@ -265,3 +265,6 @@
 | 237 | 302 | 그림 53번. 도감 '읽는 법'의 글판이 쿠노이치의 머리를 어둡게 덮던 것. 글판을 위로 올리고 줄을 다시 나눔 | scripts/book.gd | 5bca86c | `5bca86c` |
 | 238 | 303 | 웹판에서만: 브라우저 소리 시계로 곡 시각을 재고(cpNow), 네 층을 같은 순간에 켜고(cpAt), 효과음을 울릴 시각에 예약하고(cpWhen), 귀에 늦게 들리는 시간을 바로 읽는다(cpLat). 음원은 불러올 때와 쉬는 화면에서 미리 푼다(sound.gd _unpack, prep). 박자를 재는 tests/web_sync.js, web_sync.py 를 web_bot.sh 에 넣음. 데스크톱판은 바뀌지 않음 | scripts/sound.gd, scripts/main.gd, export_presets.cfg, tests/testbot.gd, tests/web_sync.js, tests/web_sync.py, tests/web_bot.sh, HANDOFF.md | c04a0ad | `c04a0ad` |
 | 239 | 303 (이어서) | 웹판에서 예전에 C로 맞춘 박자 값에는 고친 어긋남이 들어 있어 처음 한 번 비운다 | scripts/main.gd | b9d80f3 | `b9d80f3` |
+| 240 | 304 | 그림 54번. 오프닝과 엔딩의 그림이 천천히 밀리고 커지는 동안 점의 폭이 이리저리 바뀌며 들끓던 것을 고르게(49번의 셰이더를 이 그림들에는 창 크기와 상관없이 씀) | scripts/opening.gd(shot), scripts/gfx.gd(sharp), scripts/main.gd, tests/golden/{o_open*,e_ending*}.png | f22d276 | `f22d276` |
+| 241 | 305 | 그림 55번. 강화 카드가 나타나기 전과 고르고 물러난 뒤에 글쇠와 설명 글만 카드 없이 떠 있던 것(keycap 이 바깥 투명도를 지우고 1로 돌려놓았음). 쉼터 그림이 베여 열릴 때 왼쪽 위·오른쪽 아래 귀퉁이가 비어 체력 하트가 비치던 것 | scripts/ui.gd(keycap), scripts/main.gd(gate_cut) | 43862c0 | `43862c0` |
+| 242 | 306 | 그림 56번. 적 넷이 붙어 한꺼번에 맞으면 빈자리를 못 찾은 피해 숫자가 한자리에 겹쳐 '788'처럼 보이던 것. 찾아보는 자리를 적의 몸 쪽과 조금 더 먼 곳까지 늘림(22 → 54곳). 봇 numlog 는 필살기가 아닐 때도, 글자 상자가 실제로 닿을 때만 셈 | scripts/main.gd(NUM_AT), tests/testbot.gd, tests/golden/{b0400,b1300,b2200}.png | 2dc794a | `2dc794a` |
