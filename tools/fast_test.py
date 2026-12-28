@@ -35,6 +35,7 @@ T = [
     ('엔딩에서 결과, 새 판까지', 'fixed winflow glass stage=5 quit=280', [('WINFLOWOK', 1)]),
     ('컷인 그림 8장', 'fixed cutshot', [('CUTOK', 1)]),
     ('도감 모든 칸, 글자 겹침', 'fixed book textbox quit=290', [('BOOKOK', 1), ('TEXTOK', 1)]),
+    ('손맛 (없을 때와 있을 때가 정말 다른지)', 'fixed juice textbox quit=280', [('JUICEOK', 1), ('TEXTOK', 1)]),
     ('글자 겹침 (1스테이지)', 'fixed textbox stage=0 quit=70', [('TEXTOK', 1)]),
     ('글자 겹침 (마지막 보스)', 'fixed textbox stage=5 quit=60', [('TEXTOK', 1)]),
     ('안내 글', 'fixed hints textbox quit=400', [('HINTSOK', 1), ('TEXTOK', 1)]),

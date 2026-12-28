@@ -18,6 +18,7 @@
 ##   mouse        처음 화면·쉼표·결과 화면의 글을 마우스로 눌러 보고, 손 모양과 연주 중 화살표 숨김을 봄(MOUSEOK, TODO 259·260·276·277)
 ##   deadtip      쓰러진 화면의 도움말 한 줄이 그 판의 기록에 맞고 바로 앞 것과 다른지 아홉 가지(DEADTIPOK, TODO 252·275)
 ##   book         처음 화면 B 도감: 적·컷인·필살기·악구·읽는 법 모든 칸을 하나씩 튼 뒤 처음 화면 → 새 판(BOOKOK, TODO 255). booktab=N N번째 종류부터, bookfull 적마다 모든 동작, bookbg 종류마다 배경도 바꿈
+##   juice        도감 '손맛'의 모든 것을 없을 때와 있을 때로 틀어, 정말 달라지는 값이 있는지 재고 L로 끄고 켜기·저장을 봄(JUICEOK, TODO 286). shots=폴더면 새로 넣은 것의 장면을 찍음(juall 모두)
 ##   gtip         처음 화면에서 G를 누르면 설명 한 줄이 잠깐 뜨고 시작 글이 돌아오는지(GTIPOK, TODO 251)
 ##   qtefail      보스 발도 QTE에서 틀린 키 (qtemiss 안 누름, qtetouch 휴대폰처럼 화면의 터치 단추로 침) — 없으면 맞게 친다
 ##   qtequit      발도 도중 쉼표 → Q(late면 연출 중 Q, retry면 연출 중 R) → qte·fin·falls 정리 (QTEQUITOK)
@@ -1320,6 +1321,8 @@ func _step() -> void:
 		return
 	if A.has("book") and _book(): # 도감(TODO 255)
 		return
+	if A.has("juice") and _juice(): # 손맛(TODO 286)
+		return
 	if A.has("gtip") and m.mode == "title": # 처음 화면 G 설명(TODO 251): G → 0.5초 뒤 찍기 → 3초 뒤 시작 글이 돌아왔는지
 		if gt_state == 0 and sim > 1.0:
 			gt_g0 = m.guide
@@ -1983,7 +1986,7 @@ func _book() -> bool:
 			var k: String = bk.FOES[bk.sel[0]]
 			var full: bool = bk.tab == 0 and (k == "skull" or (k == "king" and dir != "") or A.has("bookfull"))
 			var q: float = 1.0 if dir != "" else .5 # 그림을 찍지 않을 때는 빨리
-			var stay: float = (15.5 if full else 3.2 * q) if bk.tab == 0 else (1.8 if dir != "" else .5) if bk.tab == 1 else (4.0 if dir != "" else 2.6) if bk.tab == 2 else (2.6 if dir != "" else .9) if bk.tab == 3 else .5
+			var stay: float = (1.6 if dir == "" else 3.0) if bk.tab == bk.JT else (15.5 if full else 3.2 * q) if bk.tab == 0 else (1.8 if dir != "" else .5) if bk.tab == 1 else (4.0 if dir != "" else 2.6) if bk.tab == 2 else (2.6 if dir != "" else .9) if bk.tab == 3 else .5
 			var when: float = 2.4 if bk.tab == 0 else 1.5 if bk.tab == 1 else 2.1 if bk.tab == 2 else 1.15 if bk.tab == 3 else .3
 			if full and dir != "" and int((sim - bk_t) / .5) != int((sim - bk_t - 1.0 / 60) / .5):
 				_shot_go("book_0%s_%04.1f" % [k, sim - bk_t])
@@ -2028,6 +2031,107 @@ func _book() -> bool:
 			if sim > bk_t + 6.0:
 				_expect(m.mode == "play" and m.g.wave == 0, "새 판의 첫 적이 나옴(웨이브 %d)" % m.g.wave)
 				report.append("도감 %s" % ("BOOKOK" if fl_ok == 0 else "BOOKBAD"))
+				_finish()
+			return true
+	return false
+
+## juice: 도감 '손맛'에서 하나씩 한 바퀴(없을 때 → 있을 때)를 틀며 재고, 이름표마다 달라져야 하는 값이 정말 다른지 본다
+const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip"} # 이름표: 달라져야 하는 값
+var ju_state := 0
+var ju_t := 0.0
+var ju_side := -1
+var ju_v := [{}, {}]
+var ju_puff := 0
+var ju_h := -9.0
+var ju_h0 := -9.0 # 바로 앞 프레임의 값: 차례가 바뀌는 프레임에 맞은 것도 새 차례로 센다
+var ju_x := 0.0
+var ju_n := 0
+func _ju_add(k: String, v: float) -> void:
+	ju_v[ju_side][k] = ju_v[ju_side].get(k, 0.0) + v
+
+func _ju_list(k: String, v: float) -> void: # 맞을 때마다 하나씩
+	if not ju_v[ju_side].has(k):
+		ju_v[ju_side][k] = []
+	ju_v[ju_side][k].append(snappedf(v, .01))
+
+func _juice() -> bool:
+	var bk = m.book
+	match ju_state:
+		0:
+			if m.mode == "title" and sim > 1.0:
+				m.key("B", now())
+				m.key("A", now()) # 왼쪽으로 한 칸 = 맨 끝의 손맛
+				_expect(m.mode == "book" and bk.tab == bk.JT and bk.count(bk.tab) == Juice.LIST.size(), "B, A → 손맛 (%d가지)" % Juice.LIST.size())
+				for j in Juice.LIST:
+					_expect(JU_WANT.has(j.id) and bk.PLAY.has(j.v), "%s: 재는 값과 보기가 정해져 있음" % j.id)
+				ju_state = 1
+			return m.mode == "title"
+		1:
+			var J: Dictionary = Juice.LIST[bk.sel[bk.JT]]
+			var f: Dictionary = m.g.foes[0] if m.g.foes.size() else {}
+			if bk.j_t == -INF or f.is_empty():
+				return true
+			if ju_side == 1 and bk.side == 0: # 한 바퀴가 끝났다
+				var k: String = JU_WANT.get(J.id, "")
+				var a = ju_v[0].get(k, 0.0)
+				var b = ju_v[1].get(k, 0.0)
+				if a is Array or b is Array:
+					_expect(str(a) != str(b) and a is Array and b is Array, "손맛 %s(%s): 칠 때마다 %s 없을 때 %s → 있을 때 %s" % [J.n, J.id, k, a, b])
+				else:
+					_expect(absf(a - b) > .05 * maxf(absf(a), absf(b)) and absf(a - b) > .01, "손맛 %s(%s): %s 합 없을 때 %.2f → 있을 때 %.2f" % [J.n, J.id, k, a, b])
+				ju_side = -1
+				ju_n += 1
+				var on0: bool = Juice.on(J.id)
+				m.key("L", now())
+				_expect(Juice.off.has(J.id) and m.sget("juice", []).has(J.id), J.id + " L → 끔, 저장됨") if ju_n < 3 else null
+				m.key("L", now())
+				_expect(not Juice.off.has(J.id) and not m.sget("juice", []).has(J.id), J.id + " L → 켬, 저장됨") if ju_n < 3 else null
+				if ju_n == Juice.LIST.size():
+					m.key("Escape", now())
+					_expect(m.mode == "title" and Juice.demo.is_empty() and Juice.off.is_empty(), "나오면 모두 켜진 채")
+					ju_state = 2
+					ju_t = sim
+				else:
+					m.key("S", now())
+				return true
+			if bk.side != ju_side and (ju_side >= 0 or bk.side == 0):
+				ju_side = bk.side
+				ju_v[ju_side] = {}
+				ju_puff = m.puffed
+				ju_h = ju_h0
+			if ju_side < 0:
+				return true
+			var x: float = m.foeX.get(f.id, 0.0)
+			ju_h0 = f.get("hx", -9.0)
+			if f.get("hx", -9.0) != ju_h: # 새로 맞음
+				ju_h = f.get("hx", -9.0)
+				ju_x = x
+				_ju_list("push", f.get("push", 0.0))
+				_ju_list("jw", f.get("jw", 0.0))
+			if m.vt - ju_h < .05:
+				_ju_add("early", absf(x - ju_x))
+			_ju_add("dx", absf(f.get("px", x) - x - f.get("dx0", 0.0)))
+			_ju_add("dy", absf(f.get("py", 0.0) - (m.GY + f.get("ly", 0.0))))
+			_ju_add("sq", f.get("sq", 0.0))
+			f.sq = 0.0
+			_ju_add("kick", absf(m.kick) + m.kzoom * 100)
+			_ju_add("lag", m.hp_lag(f) - f.hp / f.max)
+			_ju_add("dip", m.snd.dipv)
+			for n in m.nums:
+				_ju_add("pop", m.num_pop(n) - 1.0)
+			if m.puffed != ju_puff:
+				_ju_list("puff", m.puffed - ju_puff)
+				ju_puff = m.puffed
+			if dir != "" and int(sim * 60) % 4 == 0:
+				var bi: float = (m.st() - bk.j_t) / m.g.beat
+				if bi >= 0 and (A.has("juall") or J.r == Juice.LAST):
+					_shot_go("ju_%s_%d_%05.2f" % [J.id, ju_side, bi])
+			return true
+		2:
+			if sim > ju_t + .5:
+				m.key("J", now())
+				_expect(m.mode == "play", "그 뒤 새 판")
+				report.append("손맛 %d가지 %s" % [ju_n, "JUICEOK" if fl_ok == 0 else "JUICEBAD"])
 				_finish()
 			return true
 	return false

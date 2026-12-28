@@ -29,6 +29,9 @@ func _setup() -> void:
 	cal = clampf(sget("cal", 0.0), -.2, .2)
 	guide = sget("guide", true)
 	keyAll = sget("keyall", false)
+	Juice.off = {} # 도감 '손맛' 칸에서 꺼 둔 것
+	for id in sget("juice", []):
+		Juice.off[id] = true
 	mvol = clampf(sget("mvol", 1.0), 0.0, 1.0)
 	svol = clampf(sget("svol", 1.0), 0.0, 1.0)
 	if sget("full", false) and not OS.get_cmdline_user_args().has("bot"):
@@ -184,32 +187,43 @@ func place_num(n: Dictionary) -> void:
 		return
 
 ## 맞은 세기(1 가벼움 · 2 강공·쳐내기 · 3 악구·필살기의 마지막)에 따라 적의 떨림·눌림·밀림, 화면 밀림, 곡 비킴을 정한다(TODO 257).
-## 쿠노이치의 베는 자세·재생 시간이 늘어나지 않게 멈칫(freeze)은 더하지 않는다
+## 쿠노이치의 베는 자세·재생 시간이 늘어나지 않게 멈칫(freeze)은 더하지 않는다. 하나씩 켜고 끄는 목록은 scripts/juice.gd
+const FOE_G := {"perfect": 1.6, "great": 1.0, "good": .5, "off": .25} # 판정만큼 세게: 맞은 적의 반응
+const CAM_G := {"perfect": 1.0, "great": .7, "good": .4, "off": 0.0} # 화면은 예전보다 커지지 않게(늘 큰 것은 금방 무뎌진다)
+var note_g := "great" # 방금 친 음의 판정
+var blow_k := 0.0     # 악구 마무리가 몇 번째 베기인지(0 처음 ~ 1 마지막)
 func hit_juice(e: Dictionary) -> void:
 	var f: Dictionary = e.f
 	if e.src == "burn" or e.src == "debug":
 		f.push = 0.0
 		return
 	var p := 1.0
+	var cam := 1.0
 	if e.src == "parry" or (e.src == "slash" and heavy_key):
 		p = 2.0
 	elif (e.src == "fin" or e.src == "ult") and e.big:
 		p = 3.0
 	elif e.src == "fin":
-		p = 1.5
+		p = 1.0 + blow_k if Juice.on("grow") else 1.5
+	var top := p >= 3.0
 	if e.weak and p < 3.0:
 		p += .5
+	if e.src == "slash" and Juice.on("grade"):
+		cam = CAM_G[note_g] * p
+		p = minf(2.8, p * FOE_G[note_g]) # 마지막 한 방(3)보다는 작게
+		cam /= p
 	if f.guard: # 방패로 막으면 거의 밀리지 않는다
 		p = minf(p, 1.0) * .5
 	if not f.has("lag") or (now_ms - f.get("jt", -1e9)) / 1000.0 > .3:
 		f.lag = maxf(float(f.get("lag", 0.0)), cl((f.hp + e.d) / f.max))
 	f.jt = now_ms
 	f.jw = p
-	f.push = 4.0 + p * 4.0
-	kick = maxf(kick, p * 1.3)
-	if p >= 2.0:
-		kzoom = maxf(kzoom, .006 * p)
-	if p >= 3.0:
+	f.push = 4.0 + p * 4.0 if Juice.on("push") else 7.0
+	if Juice.on("kick"):
+		kick = maxf(kick, p * cam * 1.3)
+		if p >= 2.0:
+			kzoom = maxf(kzoom, .006 * p * cam)
+	if top and Juice.on("dip"):
 		snd.dip() # 마지막 한 방이 들리게 곡이 잠깐 비켜선다
 
 func handle() -> void:
@@ -229,10 +243,12 @@ func handle() -> void:
 				var col = ec
 				var hv: bool = e.key == "K"
 				heavy_key = hv
+				note_g = e.g
+				var calm := Juice.on("calm") # 보통 칠 때는 조각을 줄여 마지막 한 방이 돋보이게
 				hero.an = "atk1" if hv else "atk2"
 				hero.el = e.el
 				if Core.ELEM.has(e.key):
-					puff(hero.x + 14, GY - 26, 12, [ec, "#fff"], 70, -60, .5)
+					puff(hero.x + 14, GY - 26, 6 if calm else 12, [ec, "#fff"], 70, -60, .5)
 				if e.g != "off":
 					snd.elem(e.el, e.e, 1.0 if Core.ELEM.has(e.key) else .5)
 				if e.g != "off":
@@ -243,7 +259,10 @@ func handle() -> void:
 						trauma = maxf(trauma, .36 if hv else .15)
 						freeze = maxf(freeze, (.03 if e.g == "perfect" else .016) + (.025 if hv else 0.0))
 					var fx: float = foeX.get(e.hit.id, 200.0) if e.hit != null else hero.x + 70
-					puff(fx - 6, GY - 26, 8 if e.g == "perfect" else 4, [col, "#fff"], 90, 160, .35)
+					var np := 8 if e.g == "perfect" else 4
+					if calm: # 헛치면 튀지 않는다: 맞았는지 빗나갔는지 눈으로 갈리게
+						np = 0 if e.hit == null else 5 if e.g == "perfect" else 3 if e.g == "great" else 2
+					puff(fx - 6, GY - 26, np, [col, "#fff"], 90, 160, .35)
 				else:
 					hero.an = "hit"
 			"finish":
@@ -274,8 +293,9 @@ func handle() -> void:
 			"blow":
 				snd.blow(e.q.at, e.q.i, e.q.n)
 				var L: bool = e.q.i == e.q.n - 1
+				blow_k = float(e.q.i) / maxi(1, e.q.n - 1)
 				freeze = maxf(freeze, .06 if L else .03)
-				trauma = maxf(trauma, .5 if L else .3)
+				trauma = maxf(trauma, .5 if L else .2 + .15 * blow_k if Juice.on("grow") else .3) # 점점 세게
 				flash = .35 if L else .15
 				var f0 = e.tg[0] if e.tg.size() else null
 				var x: float = foeX.get(f0.id, 210.0) if f0 != null else 220.0
@@ -540,7 +560,7 @@ func fx_blow(k: String, x: float, i: int, L: bool, tg: Array, el) -> void:
 	if k == "fire":
 		for f in tg:
 			puff(foeX.get(f.id, x), y, 14, ["#ff9b4a", "#ffd75e", "#ff4d2e"], 70, -80, .7)
-	puff(x, y, 22 if L else 10, [c, "#fff"], 170 if L else 110, 180, .5)
+	puff(x, y, 22 if L else 5 if Juice.on("calm") else 10, [c, "#fff"], 170 if L else 110, 180, .5) # 마지막 전까지는 절반만
 
 func kill(e: Dictionary) -> void:
 	var f: Dictionary = e.f
@@ -1248,10 +1268,21 @@ func actors(dt: float, t: float) -> void:
 					f.ly = 0.0
 					f.lv = 0.0
 			var since: float = vt - f.get("hx", -9.0)
-			if f.hitT != f.get("_h", null):
+			if not f.has("_h"): # 막 나타난 적은 맞은 것이 아니다
+				f._h = f.hitT
+			if f.hitT != f._h:
 				f._h = f.hitT
 				f.hx = vt
-				x += float(f.get("push", 7.0)) * (.4 if boss else 1.0) # 세게 맞을수록 멀리 밀린다(TODO 257)
+				var pd := float(f.get("push", 7.0)) * (.4 if boss else 1.0) # 세게 맞을수록 멀리 밀린다(TODO 257)
+				if Juice.on("hold"): # 1/6박은 제자리에서 버티며 떨고, 그다음에 밀려난다
+					f.pd = pd
+					f.pt = vt + b / 6
+				else:
+					x += pd
+			if f.get("pd", 0.0) > .05 and vt >= f.pt: # 남은 거리를 서너 장에 걸쳐 빠르게(끝으로 갈수록 느리게)
+				var mv: float = f.pd * (1 - exp(-dt / .03))
+				x += mv
+				f.pd -= mv
 			foeX[f.id] = x
 			var nx = null
 			for s in g.strikes:
@@ -1325,11 +1356,17 @@ func actors(dt: float, t: float) -> void:
 			var y: float = GY + f.get("ly", 0.0) - ((26 + sin(t / b * 3.14) * 4) if f.d.has("air") else 0.0) + (-absf(sin(t / b * 3.14)) * 10 if (k < 1 and f.k == "shroom") else 0.0)
 			var sy := 1 - pow(1 - fposmod(t / b, 1.0), 3) * .05
 			var ja: float = (now_ms - f.get("jt", -1e9)) / 1000.0 # 맞은 뒤 지난 진짜 시간(멈칫하는 동안에도 떨린다)
-			if ja < .16 and not paused:
-				var jk: float = float(f.jw) * (1 - ja / .16)
-				if shakeOn:
-					dx += roundf(jk * (.6 if boss else 1.0)) * (1 if int(ja * 60) % 4 < 2 else -1)
-				sy -= .035 * jk # 맞은 순간 윗몸이 눌렸다 펴진다
+			if ja < b / 3 and not paused: # 1/3박 동안 서서히 잦아든다
+				var jk: float = float(f.jw) * (1 - ja * 3 / b)
+				if shakeOn and Juice.on("shake"):
+					var jd := roundf(jk * (.6 if boss else 1.0) * 2) / 2 * (1 if int(ja * 60) % 4 < 2 else -1) # 점 하나(반 칸)까지
+					if Juice.on("air") and (f.d.has("air") or f.get("ly", 0.0) < -4): # 디딘 땅이 없으면 위아래로
+						y += jd
+					else:
+						dx += jd
+				if Juice.on("squash"):
+					sy -= .035 * jk # 맞은 순간 윗몸이 눌렸다 펴진다
+					f.sq = jk # 시험용
 			w.use(null)
 			w.begin_path()
 			# 발밑 그림자: 적 v15는 때릴 때 두 발을 크게 벌려, 그때는 그림자를 넓힌다(여왕 치마는 서 있을 때도 넓다) — 스프라이트 대화 v15 README의 한 줄

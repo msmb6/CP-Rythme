@@ -270,7 +270,9 @@ func hero_img(e) -> Texture2D:
 		return I.hero_t
 	return I["hero_t_" + e]
 
+var puffed := 0 # 시험용: 지금까지 튄 조각 수
 func puff(x: float, y: float, n: int, c, v := 60.0, gr := 120.0, life := .5, sz := 2.0) -> void:
+	puffed += n
 	for i in range(n):
 		if parts.size() >= 500:
 			break
@@ -676,7 +678,51 @@ func uy(y: float) -> float:
 
 ## 체력 막대 뒤에 남는 '방금 깎인 만큼'(0~1). 맞고 0.3초 뒤부터 따라 줄어든다
 func hp_lag(f: Dictionary) -> float:
+	if not Juice.on("lag"):
+		return cl(f.hp / f.max)
 	return maxf(cl(f.get("lag", f.hp / f.max)), cl(f.hp / f.max))
+
+## 적 머리 위 체력 막대(보스는 위쪽 큰 막대). 도감 '손맛'에서도 쓴다
+func foe_bars(t: float) -> void:
+	for f in g.alive():
+		if paused or f.d.has("boss") or t < f.arrive or not f.has("px"): # 쉼표 제목 뒤로 비치지 않게(sprites_auto/줄사이)
+			continue
+		var x := ux(f.px)
+		var y := uy(f.py - MAN[f.k].top - 3) - 4
+		var cb := cut_band(x)
+		if y - 17 < cb.y and y + 5 > cb.x: # 컷인 띠에 걸리는 동안은 숨긴다(sprites_auto/컷인자리)
+			continue
+		# 적 체력 막대 도트(sprites_auto/표와막대): 방패를 든 적은 왼쪽 끝이 방패
+		var ex := roundf((x - 13.5) / .75) * .75
+		var ey := roundf((y - .9) / .75) * .75
+		var en := maxi(1, roundi((27 if f.guard else 32) * cl(f.hp / f.max)))
+		var lag := roundi((27 if f.guard else 32) * hp_lag(f))
+		X.image(I["ic_ebar"], 0, 7 if f.guard else 0, 36, 7, ex * S, ey * S, 27 * S, 5.25 * S)
+		if lag > en: # 방금 깎인 만큼(TODO 257)
+			X.rect_px((ex + (5.25 if f.guard else 1.5) + en * .75) * S, (ey + 1.5) * S, (lag - en) * .75 * S, 2.25 * S, Gfx.C("#fff3cf"))
+		X.image(I["ic_ebar"], 0, 17 if f.guard else 14, en, 3, (ex + (5.25 if f.guard else 1.5)) * S, (ey + 1.5) * S, en * .75 * S, 2.25 * S)
+		if g.u == null and (g.stage == 0 or keyAll) and f.get("ly", 0.0) > -6:
+			keycap(f.weak, x, y - 10, 1.1) # 바람에 떠오른 적은 뺀다: 떠오른 약점 키가 첫 판 안내 글자·악보 위로 올라가 겹쳤다
+
+## 큰 숫자가 막 떴을 때의 크기
+func num_pop(n: Dictionary) -> float:
+	var age: float = (now_ms - n.get("born", -1e9)) / 1000.0
+	return 1.0 if age > .1 or paused or not Juice.on("stamp") else 1.25 if age > .05 else 1.5
+
+## 피해 숫자. 도감 '손맛'에서도 쓴다
+func dmg_nums() -> void:
+	for n in ([] if paused else nums): # 쉼표 동안 멈춘 피해 숫자도 쉼표 제목과 겹쳐 그리지 않는다(TODO 244)
+		var nb := cut_band(ux(n.x))
+		var nby := uy(n.y) - ez(n.t * 2) * 14
+		if nby > nb.x and nby - (24.0 if n.wk else 12.0 if n.big else 9.0) < nb.y: # 컷인 띠가 앞을 지나가는 동안은 숨긴다(sprites_auto/글쇠글자)
+			continue
+		X.alpha = cl(2 - n.t * 3)
+		# 큰 피해·약점·합쳐진 필살기 숫자는 크게 찍혔다 제 크기로(도트가 뭉개지지 않게 1/4 단위로만, TODO 257)
+		var pop := num_pop(n)
+		digits(str(n.s), ux(n.x), uy(n.y) - ez(n.t * 2) * 14, n.c, 2 if n.wk else 1 if n.big else 0, true, pop)
+		if n.wk:
+			text("약점", ux(n.x), uy(n.y) - ez(n.t * 2) * 14 - 15 * pop, n.c, .8, "center")
+		X.alpha = 1
 
 func hud(t: float) -> void:
 	var k: float = g.hp / g.maxhp
@@ -711,25 +757,7 @@ func hud(t: float) -> void:
 		if f.d.has("boss") and f.hp > 0:
 			bs = f
 			break
-	for f in g.alive():
-		if paused or f.d.has("boss") or t < f.arrive or not f.has("px"): # 쉼표 제목 뒤로 비치지 않게(sprites_auto/줄사이)
-			continue
-		var x := ux(f.px)
-		var y := uy(f.py - MAN[f.k].top - 3) - 4
-		var cb := cut_band(x)
-		if y - 17 < cb.y and y + 5 > cb.x: # 컷인 띠에 걸리는 동안은 숨긴다(sprites_auto/컷인자리)
-			continue
-		# 적 체력 막대 도트(sprites_auto/표와막대): 방패를 든 적은 왼쪽 끝이 방패
-		var ex := roundf((x - 13.5) / .75) * .75
-		var ey := roundf((y - .9) / .75) * .75
-		var en := maxi(1, roundi((27 if f.guard else 32) * cl(f.hp / f.max)))
-		var lag := roundi((27 if f.guard else 32) * hp_lag(f))
-		X.image(I["ic_ebar"], 0, 7 if f.guard else 0, 36, 7, ex * S, ey * S, 27 * S, 5.25 * S)
-		if lag > en: # 방금 깎인 만큼(TODO 257)
-			X.rect_px((ex + (5.25 if f.guard else 1.5) + en * .75) * S, (ey + 1.5) * S, (lag - en) * .75 * S, 2.25 * S, Gfx.C("#fff3cf"))
-		X.image(I["ic_ebar"], 0, 17 if f.guard else 14, en, 3, (ex + (5.25 if f.guard else 1.5)) * S, (ey + 1.5) * S, en * .75 * S, 2.25 * S)
-		if g.u == null and (g.stage == 0 or keyAll) and f.get("ly", 0.0) > -6:
-			keycap(f.weak, x, y - 10, 1.1) # 바람에 떠오른 적은 뺀다: 떠오른 약점 키가 첫 판 안내 글자·악보 위로 올라가 겹쳤다
+	foe_bars(t)
 	if bs != null:
 		var y := 40.0
 		# 원본보다 8px 오른쪽: 외곽선이 원본 두께가 되면서(39번) 왼쪽 '무아지경'과 보스 이름이 맞닿았다
@@ -754,19 +782,7 @@ func hud(t: float) -> void:
 		var x := ux(s.foe.px)
 		var y := uy(s.foe.py - MAN[s.foe.k].top * .55)
 		ring(x, y, 10 + q * 34, Gfx.rgba(255, 60, 80, 1 - q * .6))
-	for n in ([] if paused else nums): # 쉼표 동안 멈춘 피해 숫자도 쉼표 제목과 겹쳐 그리지 않는다(TODO 244)
-		var nb := cut_band(ux(n.x))
-		var nby := uy(n.y) - ez(n.t * 2) * 14
-		if nby > nb.x and nby - (24.0 if n.wk else 12.0 if n.big else 9.0) < nb.y: # 컷인 띠가 앞을 지나가는 동안은 숨긴다(sprites_auto/글쇠글자)
-			continue
-		X.alpha = cl(2 - n.t * 3)
-		# 큰 피해·약점·합쳐진 필살기 숫자는 크게 찍혔다 제 크기로(도트가 뭉개지지 않게 1/4 단위로만, TODO 257)
-		var age: float = (now_ms - n.get("born", -1e9)) / 1000.0
-		var pop := 1.0 if age > .1 or paused else 1.25 if age > .05 else 1.5
-		digits(str(n.s), ux(n.x), uy(n.y) - ez(n.t * 2) * 14, n.c, 2 if n.wk else 1 if n.big else 0, true, pop)
-		if n.wk:
-			text("약점", ux(n.x), uy(n.y) - ez(n.t * 2) * 14 - 15 * pop, n.c, .8, "center")
-		X.alpha = 1
+	dmg_nums()
 	# 쉼표 동안에는 멈춘 연출 글자(마음대로 쳐라·필살기 이름·악구 이름·스테이지 띠·안내 글)를 그리지 않는다 — 쉼표 제목과 겹쳤다(TODO 244)
 	if g.u != null and g.u.kind == null and not paused:
 		var q := cl((g.u.end - t) / (g.u.end - g.u.t0))

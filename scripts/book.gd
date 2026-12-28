@@ -5,7 +5,8 @@
 class_name BookMode
 extends RefCounted
 
-const TABS := ["적", "컷인", "필살기", "악구", "읽는 법"]
+const TABS := ["적", "컷인", "필살기", "악구", "읽는 법", "손맛"]
+const TW := 52.0 # 위 줄에서 종류 하나의 폭
 const FOES := ["goblin", "eye", "skull", "shroom", "spear", "ronin", "king", "sorcerer"]
 ## 규칙(core.gd)에 있는 특징만 적는다
 const TRAIT := {
@@ -49,9 +50,22 @@ const READ := [
 ]
 const ELN := {"W": "바람", "A": "얼음", "S": "불", "D": "번개"}
 const ROWS := 11
+## 손맛(12/28 "뭐넣었는지 알수있게해줘"): 같은 장면을 그것이 없을 때와 있을 때로 번갈아 보여 준다. 목록은 scripts/juice.gd
+const JT := 5
+const PLAY := { # 보기: [[몇 박째, 할 일] …], 한 차례의 길이(박), 적의 체력(다 맞아도 남게)
+	"hits": [[[0, "J"], [1, "J"], [2, "K"], [3, "fin"]], 5.0, 100.0], # 약공 둘, 강공, 마지막 한 방
+	"grade": [[[0, "good"], [1, "great"], [2, "perfect"]], 4.0, 60.0],
+	"air": [[[0, "up"], [.25, "J"], [.75, "J"], [1.25, "K"]], 3.0, 60.0],
+	"song": [[[0, "song"]], 5.0, 700.0],
+	"chips": [[[0, "J"], [1, "J"], [2, "miss"], [3, "song"]], 7.0, 700.0],
+}
 
 var tab := 0
-var sel := [0, 0, 0, 0, 0]
+var sel := [0, 0, 0, 0, 0, 0]
+var side := 1       # 손맛: 0 없을 때, 1 있을 때
+var j_t := -INF     # 이번 차례가 시작된 곡 시각
+var j_i := 0
+var j_lab := ""     # 지금 무엇을 쳤는지
 var tint := "" # 적 칸에서 L로 바꿔 보는 약점 색(빈 글이면 기본)
 var bg := 0
 var at := -1.0      # 이 시각(vt)이 되면 고른 것을 튼다
@@ -66,7 +80,7 @@ func ults() -> Array:
 	return Core.ULT.keys()
 
 func count(i: int) -> int:
-	return [FOES.size(), CUTS.size(), Core.ULT.size(), Core.SONG_ORDER.size(), READ.size()][i]
+	return [FOES.size(), CUTS.size(), Core.ULT.size(), Core.SONG_ORDER.size(), READ.size(), Juice.LIST.size()][i]
 
 func open(m) -> void:
 	m.reset_run()
@@ -87,6 +101,7 @@ func close(m) -> void:
 
 func clear(m) -> void:
 	var g = m.g
+	Juice.demo = []
 	if g.u != null:
 		g.u = null
 		m.snd.ult_out()
@@ -108,8 +123,13 @@ func pick(m) -> void:
 	at = m.vt + .3 # 빠르게 넘길 때는 틀지 않는다
 	step_i = -1
 	step_t = -INF
+	side = 1
+	j_t = -INF
+	j_lab = ""
 	if tab == 0:
 		plan = foe_plan(m, FOES[sel[0]])
+	elif tab == JT:
+		jfoes(m)
 	elif tab == 2 or tab == 3:
 		for k in ["goblin", "spear"]:
 			m.g.foes.append(foe(m, k, m.g.foes.size(), m.st() - 9))
@@ -144,7 +164,12 @@ func key(m, k: String) -> void:
 			sel[tab] = posmod(sel[tab] - 1, n)
 		"S", "ArrowDown":
 			sel[tab] = posmod(sel[tab] + 1, n)
-		"L": # 다른 약점 색: 보통 적은 4스테이지부터 네 색, 보스는 도는 색(TODO 267)
+		"L": # 다른 약점 색: 보통 적은 4스테이지부터 네 색, 보스는 도는 색(TODO 267). 손맛에서는 게임에서 켜고 끄기
+			if tab == JT:
+				Juice.flip(Juice.LIST[sel[JT]].id)
+				m.sset("juice", Juice.off.keys())
+				m.snd.ui(1)
+				return
 			if tab != 0:
 				return
 			var cyc: String = Core.FOE[FOES[sel[0]]].get("cyc", "WASD")
@@ -180,8 +205,8 @@ func click(m, x: float, y: float) -> void:
 	if y < 24:
 		if x < 60:
 			key(m, "Escape")
-		elif x < 60 + 58 * TABS.size():
-			tab = clampi(int((x - 60) / 58), 0, TABS.size() - 1)
+		elif x < 60 + TW * TABS.size():
+			tab = clampi(int((x - 60) / TW), 0, TABS.size() - 1)
 			tint = ""
 			m.snd.ui(0)
 			pick(m)
@@ -198,7 +223,7 @@ func click(m, x: float, y: float) -> void:
 ## 누르면 바뀌는 자리(위 줄의 종류, 오른쪽 목록)인가 — 마우스 모양(TODO 277)
 func hot(x: float, y: float) -> bool:
 	if y < 24:
-		return x < 60 + 58 * TABS.size()
+		return x < 60 + TW * TABS.size()
 	return x > 366 and y > 30 and y < 30 + 8 + ROWS * 16 and top() + int((y - 34) / 16) < count(tab)
 
 func top() -> int:
@@ -210,10 +235,12 @@ func step(m, t: float) -> void:
 	g.hp = g.maxhp
 	g.groove = 50.0
 	for f in g.foes:
-		if f.hp > 0:
+		if f.hp > 0 and tab != JT: # 손맛에서는 깎이는 것도 보여 준다
 			f.hp = f.max
 	if tab == 0:
 		foe_step(m, t)
+	elif tab == JT:
+		juice_step(m, t)
 	elif tab == 1:
 		if m.cut == null and m.vt >= at:
 			var c: Array = CUTS[sel[1]]
@@ -280,6 +307,63 @@ func foe_step(m, t: float) -> void:
 			else:
 				m.kill({"f": f})
 
+func jfoes(m) -> void:
+	m.g.foes = []
+	for k in ["goblin", "spear"]:
+		var f := foe(m, k, m.g.foes.size(), m.st() - 9)
+		f.max = PLAY[Juice.LIST[sel[JT]].v][2]
+		f.hp = f.max
+		m.g.foes.append(f)
+
+## 손맛: 다음 박부터 한 차례씩. 없을 때 → 있을 때 → 없을 때 …
+func juice_step(m, t: float) -> void:
+	var g = m.g
+	if at >= 0 and m.vt < at:
+		return
+	var J: Dictionary = Juice.LIST[sel[JT]]
+	var P: Array = PLAY[J.v]
+	if t >= j_t + P[1] * g.beat - .004:
+		at = -1.0
+		side = 1 - side
+		shown += 1
+		j_t = g.grid_up(t + (.05 if j_t == -INF else -.02), 2)
+		j_i = 0
+		j_lab = ""
+		Juice.demo = [J.id, side == 1]
+		for f in g.foes:
+			f.hp = f.max
+			f.lag = 1.0
+	while j_i < P[0].size() and t >= j_t + P[0][j_i][0] * g.beat - .004:
+		juice_do(m, t, P[0][j_i][1])
+		j_i += 1
+
+func juice_do(m, t: float, what: String) -> void:
+	var g = m.g
+	var f: Dictionary = g.foes[0]
+	match what:
+		"J", "K", "miss", "good", "great", "perfect": # 게임에서 친 것과 똑같이 처리되게 규칙의 사건을 그대로 낸다
+			var k := "K" if what == "K" else "J"
+			var gr := what if Core.GM.has(what) else "great"
+			j_lab = "강공" if k == "K" else "헛침" if what == "miss" else what.to_upper() if Core.GM.has(what) else "약공"
+			g.emit("note", {"t": t, "e": t, "dt": 0.0, "g": gr, "key": k, "el": null, "n": 1, "c": [], "fin": null, "hit": null if what == "miss" else f, "song": null})
+			if what != "miss":
+				g.damage(f, (9.0 if k == "K" else 5.0) * Core.GM[gr], t, "slash", false, null)
+		"up": # 바람 악구처럼 띄운다
+			j_lab = "띄우기"
+			f.lv = -230.0
+		"fin":
+			j_lab = "마지막 한 방"
+			m.heavy_key = false
+			m.hero.an = "atk1"
+			m.hero.t = m.vt
+			m.hero.el = null
+			m.trails.append({"x": m.hero.x, "an": "atk1", "t": .32, "T": .32, "el": null})
+			m.blow_k = 1.0
+			g.damage(f, 38.0, t, "fin", true, null)
+		"song":
+			j_lab = "악구 마무리"
+			play_song(g, t, "petals")
+
 ## 필살기: 그 필살기가 나오게 누른 것으로 치고, 다음 박부터 마무리 연출
 func play_ult(g, t: float, kind: String) -> void:
 	var ks := ""
@@ -316,6 +400,7 @@ func item(m, i: int) -> String:
 		1: return CUT_NAME[i]
 		2: return Core.ULT[ults()[i]].name
 		4: return READ[i][0]
+		JT: return Juice.LIST[i].n
 	return Core.SONGS[Core.SONG_ORDER[i]].name
 
 func draw(m, _t: float) -> void:
@@ -325,7 +410,7 @@ func draw(m, _t: float) -> void:
 	m.box(0, 0, m.W, 24, "rgba(6,4,14,.78)")
 	m.text("도감", 12, 17, "#f4ecd8", 1.25)
 	for i in range(TABS.size()):
-		var x := 89.0 + i * 58
+		var x := 86.0 + i * TW
 		m.text(TABS[i], x, 16, "#ffe27a" if i == tab else "#b8b0c8", 1.0, "center")
 		if i == tab:
 			m.box(x - 20, 21, 40, 1.5, "#ffe27a")
@@ -337,6 +422,17 @@ func draw(m, _t: float) -> void:
 		var ls: Array = m.wrapw(READ[sel[4]][2], 28)
 		for i in range(ls.size()):
 			m.text(ls[i], 38, 88 + i * 16, "#f4ecd8", .95)
+	elif tab == JT: # 가운데 위: 지금 보는 것이 없을 때인지 있을 때인지, 그리고 배운 것
+		var J: Dictionary = Juice.LIST[sel[JT]]
+		var live: bool = not Juice.off.has(J.id)
+		m.foe_bars(m.st())
+		m.dmg_nums()
+		m.box(8, 30, 350, 40, "rgba(6,4,14,.8)")
+		m.box(8, 30, 2, 40, "#ffe27a" if side else "#8b83a0")
+		m.text("있을 때" if side else "없을 때", 18, 47, "#ffe27a" if side else "#b8b0c8", 1.25)
+		m.text(j_lab, 84, 46, "#f4ecd8", .95)
+		m.text("게임에서  " + ("켬" if live else "끔"), 350, 46, "#9dffb0" if live else "#ff9aa6", .9, "right")
+		m.text("배운 것   " + J.p, 18, 63, "#d9d2e6", .9)
 	# 오른쪽: 고르기
 	var n := count(tab)
 	var a := top()
@@ -349,6 +445,10 @@ func draw(m, _t: float) -> void:
 			m.box(370, y, 102, 15, "rgba(255,226,122,.2)")
 			m.box(370, y, 2, 15, "#ffe27a")
 		m.text(item(m, i), 377, y + 11.5, "#fff3cf" if i == sel[tab] else "#b8b0c8", .85)
+		if tab == JT: # 새로 넣은 것, 켜고 끈 것
+			if Juice.LIST[i].r == Juice.LAST:
+				m.text("새", 458, y + 11, "#ffe27a", .75, "right")
+			m.box(461, y + 5, 5, 5, "#9dffb0" if not Juice.off.has(Juice.LIST[i].id) else "#5a4f6e")
 	if n > rows:
 		m.box(471, 34 + (rows * 16.0) * a / n, 2, rows * 16.0 * rows / n, "#8b83a0")
 	# 아래: 설명
@@ -391,4 +491,9 @@ func draw(m, _t: float) -> void:
 			m.text("%d단" % S.tier, x0 + 124, 249, "#b8b0c8", .85)
 		4:
 			m.text("어디에: " + READ[sel[4]][1], x0, 234, "#d9d2e6", .9)
-	m.keyline("[A] [D] 종류    [W] [S] 고르기    %s[K] 배경    [ESC] 처음 화면" % ("[J] 다음 동작    [L] 약점 색    " if tab == 0 else "" if tab == 4 else "[J] 다시 보기    "), 240, 265, "#8b83a0", .8, "center")
+		JT:
+			var J: Dictionary = Juice.LIST[sel[JT]]
+			m.text(J.s, x0, 234, "#d9d2e6", .9)
+			m.text(J.w, x0, 249, "#b8b0c8", .85)
+			m.text("%d차" % J.r if J.r else "처음", 470, 249, "#ffe27a" if J.r == Juice.LAST else "#8b83a0", .85, "right")
+	m.keyline("[A] [D] 종류    [W] [S] 고르기    %s[K] 배경    [ESC] 처음 화면" % ("[J] 다음 동작    [L] 약점 색    " if tab == 0 else "" if tab == 4 else "[J] 다시 보기    [L] 켜고 끄기    " if tab == JT else "[J] 다시 보기    "), 240, 265, "#8b83a0", .8, "center")

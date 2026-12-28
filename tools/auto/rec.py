@@ -2,7 +2,7 @@
 #   python tools/auto/rec.py <TODO번호> <CHANGELOG번호> "<커밋 제목>" "<TODO 결과>" "<CHANGELOG 바꾼 내용>" "<바꾼 파일>"
 #     1) TODO.md 의 "<번호>. [ ]" 를 [x] 로 바꾸고 결과 줄을 붙인 뒤, 그 항목을 TODO_완료.md 끝으로 옮긴다
 #     2) 모든 변경을 "<번호>: <제목>" 으로 커밋
-#     3) CHANGELOG_auto.md 에 한 줄(번호 | TODO | 바꾼 내용 | 파일 | 커밋 | 되돌리는 명령)을 더하고 "기록 <번호>" 로 커밋
+#     3) CHANGELOG_auto.md 에 한 줄(번호 | TODO | 바꾼 내용 | 파일 | 커밋 | 되돌릴 커밋 번호 — 하는 법은 표 위 안내)을 더하고 "기록 <번호>" 로 커밋
 #   python tools/auto/rec.py --skip <TODO번호> "<되돌린 이유>"
 #     같은 문제로 세 번 실패해 작업 전으로 되돌린 항목: [~] 로 바꾸고 이유를 적어 TODO_완료.md 로 옮긴 뒤 커밋
 #   주의: "바꾼 내용" 칸 안에 ' | ' 를 넣지 말 것(표 칸이 하나 늘어남)
@@ -46,6 +46,6 @@ if ' | ' in change:
 take(no, '[x]', '결과: ' + result)
 h = commit('%s: %s' % (no, title))
 c = rd('CHANGELOG_auto.md').rstrip('\n')
-c += '\n| %s | %s | %s | %s | %s | `git revert %s` |\n' % (cl, no, change, files, h, h)
+c += '\n| %s | %s | %s | %s | %s | `%s` |\n' % (cl, no, change, files, h, h)
 wr('CHANGELOG_auto.md', c)
 print('기록함', no, cl, h, commit('기록 ' + cl))
