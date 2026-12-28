@@ -76,6 +76,8 @@ const PLAY := { # 보기: [[몇 박째, 할 일] …], 한 차례의 길이(박)
 	"ui_edge": [[[0, "par"], [1, "par"]], 5.0, 100.0], # 두 번 쳐내면 무너지기 직전까지 찬다
 	"ui_pulse": [[[0, "J"], [1, "J"], [2, "J"], [3, "J"]], 5.0, 60.0], # 박마다 치면서 깜박임이 맞는지 본다
 	"dead": [[[0, "dead"]], 6.0, 60.0],
+	"enter": [[[0, "far"], [2, "in"], [4, "arrive"]], 7.5, 100.0], # 게임과 같이 둘째 박에 나타나 넷째 박에 멈춰 선다
+	"ui_deal": [[[.5, "deal"]], 3.5, 60.0],
 	"iai": [[[0, "iai"], [2, "q"], [3, "q"], [4, "q"], [5, "q"], [9, "click"], [10, "cut"]], 12.5, 100.0], # 보스를 발도로 벤다(쓰러지기 전까지)
 	"ui_ready": [[[0, "J"], [1, "J"], [1, "full"]], 4.0, 60.0],
 	"ui_last": [[[0, "pJ"], [1, "pJ"], [2, "pK"]], 5.0, 700.0], # 일섬
@@ -302,7 +304,7 @@ func step(m, t: float) -> void:
 		if s.done == null and t >= s.T:
 			s.done = "hit"
 	if tab == JT: # 손맛에서는 곡도 그대로 들린다(곡 비킴, 끊기는 가락을 들을 수 있게)
-		if m.snd.lp_t < 20000.0 and m.snd.bend < 0 and m.hero.an != "death" and m.qte.is_empty() and m.fin.is_empty():
+		if m.snd.lp_t < 20000.0 and m.snd.bend < 0 and m.hero.an != "death" and m.qte.is_empty() and m.fin.is_empty() and Juice.LIST[sel[JT]].v != "enter":
 			m.snd.muffle(false)
 	elif g.u == null:
 		m.snd.muffle(true)
@@ -356,10 +358,13 @@ func foe_step(m, t: float) -> void:
 func jfoes(m) -> void:
 	m.g.foes = []
 	var v: String = Juice.LIST[sel[JT]].v
-	for k in ["king"] if v == "rally" or v == "ui_edge" or v == "iai" else ["goblin"] if v == "last" else ["skull" if v == "guard" else "goblin", "spear"]:
+	for k in ["king"] if v == "rally" or v == "ui_edge" or v == "iai" or v == "enter" else ["goblin"] if v == "last" else ["skull" if v == "guard" else "goblin", "spear"]:
 		var f := foe(m, k, m.g.foes.size(), m.st() - 9)
 		f.max = PLAY[v][2]
 		f.hp = f.max
+		if v == "enter": # 부를 때까지 화면 밖에
+			f.born = 1e6
+			f.arrive = 1e6 + 1
 		m.g.foes.append(f)
 
 ## 손맛: 다음 박부터 한 차례씩. 없을 때 → 있을 때 → 없을 때 …
@@ -391,7 +396,7 @@ func juice_step(m, t: float) -> void:
 		g.shield = 1 if J.v == "ui_pulse" else 0
 		g.posture = 52.0 if J.v == "ui_edge" else 10.0
 		m.par_t = -9.0
-		if J.v == "iai":
+		if J.v == "iai" or J.v == "enter":
 			m.qte = {}
 			m.fin = {}
 			m.wipe_fx()
@@ -404,6 +409,8 @@ func juice_step(m, t: float) -> void:
 		j_i += 1
 	if J.v == "ui_tally" and j_i > 0:
 		m.tally_step()
+	if J.v == "ui_deal":
+		m.deal_step()
 	if J.v == "ui_pop" and m.judge != null:
 		j_lab = {"perfect": "PERFECT", "great": "GREAT", "good": "GOOD", "off": "엇나감"}.get(m.judge.g, "")
 	if m.pickT >= 0 and m.vt > m.pickT + g.beat * .5: # 고른 뒤에는 다음 스테이지로 넘어간다
@@ -455,6 +462,26 @@ func juice_do(m, t: float, what: String) -> void:
 			m.offers = [{"k": "boon", "id": "leech"}, {"k": "boon", "id": "metro"}]
 			m.sel = 1
 			m.upAt = m.vt - .3
+		"deal":
+			j_lab = "강화 화면"
+			m.offers = [{"k": "boon", "id": "leech"}, {"k": "boon", "id": "metro"}]
+			m.sel = -1
+			m.upAt = m.vt
+			m.deal()
+		"far":
+			j_lab = "보스 스테이지가 열림"
+			if Juice.on("enter"):
+				m.snd.hush(.4)
+		"in":
+			j_lab = "보스가 나타남"
+			f.born = t
+			f.arrive = t + g.beat * 2
+			if Juice.on("enter"):
+				m.enter_t = j_t + 4 * g.beat
+			else:
+				m.trauma = .5
+		"arrive":
+			j_lab = "멈춰 섬"
 		"pick":
 			j_lab = "고름"
 			m.snd.ui(3)
@@ -618,7 +645,7 @@ func draw(m, _t: float) -> void:
 			"rally", "ui_edge":
 				if m.g.foes.size():
 					m.boss_bar(m.g.foes[0], m.st(), -146.0, 78.0)
-			"ui_card":
+			"ui_card", "ui_deal":
 				m.box(8, 72, 350, 146, "rgba(6,4,14,.72)")
 				if m.offers != null:
 					m.cards(70.0, 2)

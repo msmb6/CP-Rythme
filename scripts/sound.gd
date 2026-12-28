@@ -393,11 +393,15 @@ func muffle(on: bool) -> void:
 	lp_tau = .12
 
 ## 보스 발도 앞의 고요(손맛 hush, TODO 295): 곡이 v배 크기로 물러나며 먹먹해진다. 0 아주 멎음, 1 그 자리에서 제 크기로
-func hush(v: float) -> void:
+## now: 서서히가 아니라 바로(곡이 막 시작될 때)
+func hush(v: float, now := false) -> void:
 	lp_sweep = -1
 	set_mus(.78 * v, .015 if v >= 1 else .03 if v <= 0 else .1)
 	lp_t = 20000.0 if v >= 1 else 500.0 + 4000.0 * v * v
 	lp_tau = .02 if v >= 1 else .1
+	if now:
+		mus = mus_t
+		lp = lp_t
 
 func _pitch(v: float) -> void:
 	for p in players:
@@ -536,6 +540,10 @@ func tick(i: int) -> void:
 
 func stamp() -> void:
 	_now("stamp")
+
+## 보스가 들어서는 발소리: 도장 찍는 낮은 소리를 조금 크게
+func land() -> void:
+	_now("stamp", 1.3)
 
 func hurt() -> void:
 	_now("hurt")

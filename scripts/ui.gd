@@ -94,6 +94,8 @@ var judge = null
 var offers = null
 var sel := 0
 var upAt := 0.0
+var dealAt := 0.0 # 강화 카드의 첫 장이 놓이는 때(손맛 deal)
+var deal_n := 0 # 놓인 장 수
 var hero := {}
 var rowA := {}
 var foeX := {}
@@ -1116,7 +1118,7 @@ func cards(y0: float, n: int) -> void:
 	for i in range(mini(n, offers.size())):
 		var o: Dictionary = offers[i]
 		var x := 24.0 + i * 146
-		var a := ez((vt - upAt - i * .08) * 4)
+		var a := ez((vt - dealAt - i * bt() / 4) * 7) if Juice.on("deal") else ez((vt - upAt - i * .08) * 4)
 		var y := y0 + (1 - a) * 40
 		var on := i == sel
 		if pk >= 0 and not on: # 고르지 않은 카드는 물러난다

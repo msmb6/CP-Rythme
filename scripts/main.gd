@@ -97,6 +97,7 @@ func wipe_fx() -> void:
 	slices = []
 	stands = []
 	lean = 0.0
+	enter_t = INF
 	gust_t = -9.0
 	falls = []
 	slashes = []
@@ -151,6 +152,8 @@ func start_stage(i: int) -> void:
 		t = ceil((st() + .1) / b) * b
 	g.start_stage(i, t)
 	snd.level(g.level())
+	if Juice.on("enter") and Core.FOE[Core.STAGES[i].waves[0][0]].has("boss"): # 보스가 들어설 때까지 곡이 낮게 깔린다
+		snd.hush(.4, true)
 	foeX = {}
 	banner = null
 	if Core.STAGES[i].waves.size() >= 2:
@@ -205,6 +208,7 @@ func place_num(n: Dictionary) -> void:
 ## 쿠노이치의 베는 자세·재생 시간이 늘어나지 않게 멈칫(freeze)은 더하지 않는다. 하나씩 켜고 끄는 목록은 scripts/juice.gd
 const FOE_G := {"perfect": 1.6, "great": 1.0, "good": .5, "off": .25} # 판정만큼 세게: 맞은 적의 반응
 const CAM_G := {"perfect": 1.0, "great": .7, "good": .4, "off": 0.0} # 화면은 예전보다 커지지 않게(늘 큰 것은 금방 무뎌진다)
+var enter_t := INF  # 보스가 들어서는 때(곡 시각). 그때까지 곡이 낮게 깔린다(손맛 enter)
 var lean := 0.0     # 악구를 쌓는 동안 화면이 적 쪽으로 다가간 크기(손맛 lean)
 var gust_t := -9.0  # 큰 한 방이 난 때, 세기: 등불이 흔들린다(손맛 lamp)
 var gust_p := 0.0
@@ -498,7 +502,10 @@ func handle() -> void:
 			"wave":
 				if e.boss != null:
 					cut = {"im": "p_" + e.boss, "t": vt, "T": bt() * 3.4, "c": "#6fb7ff" if e.boss == "king" else "#c77dff", "name": Core.FOE[e.boss].name, "boss": 1}
-					trauma = .5
+					if Juice.on("enter"):
+						enter_t = g.foes[-1].arrive
+					else:
+						trauma = .5
 			"clear":
 				if g.healed:
 					puff(hero.x, GY - 20, 26, ["#9dffb0", "#eafff0"], 50, -70, 1)
@@ -990,6 +997,17 @@ func count_step() -> bool:
 		snd.tick(0)
 	return true
 
+## 강화 카드 놓기(손맛 deal): 곡의 4분의 1박마다 한 장씩, 한 장에 한 음씩 높아진다
+func deal() -> void:
+	var q := bt() / 4
+	dealAt = vt + ceil(st() / q) * q - st()
+	deal_n = 0
+
+func deal_step() -> void:
+	if offers != null and Juice.on("deal") and deal_n < offers.size() and vt >= dealAt + deal_n * bt() / 4:
+		snd.tick(deal_n)
+		deal_n += 1
+
 func choose(i: int) -> void:
 	if offers == null or i >= offers.size() or pickT >= 0:
 		return
@@ -1009,6 +1027,7 @@ func choose_now(i: int) -> void:
 		offers = g.offers()
 		sel = 1
 		upAt = vt
+		deal()
 		return
 	offers = null
 	if Juice.on("gate"): # 쉼터 그림이 베여 갈라지며 다음 스테이지가 열린다
@@ -1953,6 +1972,14 @@ func _frame(delta: float) -> void:
 			ult_ms = now_ms
 			snd.ready()
 		ult_was = g.ult
+	if g != null and not hold and (t if mode == "book" else t - cal) >= enter_t: # 보스가 멈춰 서는 박: 발소리와 함께 곡이 열린다
+		enter_t = INF
+		trauma = maxf(trauma, .5)
+		snd.land()
+		if g.u == null:
+			snd.hush(1)
+	if mode == "up":
+		deal_step()
 	if not qte.is_empty() and not hold and (mode == "play" or mode == "cleared"):
 		if not qte.go and (g.u == null):
 			qte_begin(t - cal)
@@ -1984,6 +2011,7 @@ func _frame(delta: float) -> void:
 			offers = g.offers()
 			sel = 1
 			upAt = vt
+			deal()
 	if mode == "up" and pickT >= 0 and vt > pickT + bt() * .5:
 		choose_now(sel)
 	if mode == "win" or mode == "dead":

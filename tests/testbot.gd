@@ -750,7 +750,7 @@ func _monkey(dt: float) -> void:
 	_mk_ok(_mk_for("count", m.count_to > 0, dt) < 3.5, "박을 세다가 멈춰 있음")
 	_mk_ok(_mk_for("pick", m.pickT >= 0, dt) < 2, "고른 카드가 떠 있는 채 멈춤")
 	_mk_ok(_mk_for("stand", play and not held and m.g != null and m.g.u == null and not m.stands.is_empty(), dt) < 6, "마지막 적이 갈라지지 않고 서 있음")
-	var calm: float = _mk_for("calm", m.mode == "play" and not held and m.g != null and m.g.u == null and m.qte.is_empty() and m.fin.is_empty(), dt) # 발도 동안은 일부러 작아진다
+	var calm: float = _mk_for("calm", m.mode == "play" and not held and m.g != null and m.g.u == null and m.qte.is_empty() and m.fin.is_empty() and not (m.g.stage in [2, 5] and m.st() < 8 * m.bt()), dt) # 발도 동안과 보스가 들어설 때까지는 일부러 작아진다
 	if calm > 1.5:
 		_mk_ok(m.snd.bend < 0, "늘어지던 곡이 되돌아오지 않음")
 		_mk_ok(m.snd.mus_t > .7, "필살기가 끝났는데 곡이 작음")
@@ -2328,7 +2328,7 @@ func _book() -> bool:
 	return false
 
 ## juice: 도감 '손맛'에서 하나씩 한 바퀴(없을 때 → 있을 때)를 틀며 재고, 이름표마다 달라져야 하는 값이 정말 다른지 본다
-const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count", "gate": "open", "rally": "sfx", "tape": "bend", "heal": "heal", "snap": "snap", "edge": "edge", "pulse": "pulse", "hush": "hush", "close": "lean"} # 이름표: 달라져야 하는 값
+const JU_WANT := {"grade": "push", "hold": "early", "air": "dy", "grow": "jw", "calm": "puff", "shake": "dx", "squash": "sq", "push": "push", "kick": "kick", "stamp": "pop", "lag": "lag", "dip": "dip", "thud": "sfx", "clang": "sfx", "click": "cut", "lean": "lean", "flinch": "x2", "lamp": "lamp", "pop": "pops", "combo": "hot", "mybar": "mylag", "pick": "pick", "tally": "tally", "start": "open", "last": "last", "ready": "ready", "count": "count", "gate": "open", "rally": "sfx", "tape": "bend", "heal": "heal", "snap": "snap", "edge": "edge", "pulse": "pulse", "hush": "hush", "close": "lean", "enter": "soft", "deal": "sfx"} # 이름표: 달라져야 하는 값
 var ju_only := 0
 var ju_state := 0
 var ju_t := 0.0
@@ -2443,6 +2443,7 @@ func _juice() -> bool:
 			_ju_add("dip", m.snd.dipv)
 			_ju_add("lean", m.lean * 100)
 			_ju_add("hush", 1.0 if m.snd.mus_t < .1 else 0.0)
+			_ju_add("soft", 1.0 if m.snd.mus_t < .5 else 0.0)
 			_ju_add("lamp", absi(m.lamp_sway()))
 			if m.slices.size() and not ju_v[ju_side].has("cut"): # 갈라진 때(차례가 시작된 뒤 몇 박)
 				ju_v[ju_side]["cut"] = snappedf((m.st() - bk.j_t) / m.g.beat, .01)
