@@ -426,6 +426,8 @@ func handle() -> void:
 				dmg_made += v
 				dmg_shown += v
 				hit_juice(e)
+				if e.src != "burn" and e.src != "debug":
+					cloth_puff(x, GY - MAN[e.f.k].top * .55 + e.f.get("ly", 0.0), e.f.k, 3 if big else 1 if Juice.on("calm") else 2)
 				if e.src == "slash" and e.f.guard:
 					seen.gn = seen.get("gn", 0) + 1
 					seen.gt = vt
@@ -1687,8 +1689,8 @@ func actors(dt: float, t: float) -> void:
 			elif vt - f.get("landT", -9.0) < b / 3 and f.get("hx", -9.0) < f.landT and not f.guard: # 땅에 닿으면 1/3박 동안 무릎을 굽힌다
 				fan = "stop"
 				ffr = 0.0
-			elif vt - f.get("arrT", -9.0) < b / 3 and since >= b and not f.guard: # 달려와 멈추는 1/3박(그 사이에 맞으면 맞은 동작)
-				fan = "stop"
+			elif vt - f.get("arrT", -9.0) < (b * .65 if boss else b * .45) and since >= b: # 적마다 고유한 첫 등장 자세(12/30)
+				fan = "intro"
 				ffr = 0.0
 			elif since < b and not (f.guard and man.an.has("guard")): # 막고 있으면 방패를 든 채
 				fan = "hit"
@@ -1699,6 +1701,15 @@ func actors(dt: float, t: float) -> void:
 			f.dx0 = dx # 떨림(아래)은 여기 넣지 않는다
 			var y: float = GY + f.get("ly", 0.0) - ((26 + sin(t / b * 3.14) * 4) if f.d.has("air") else 0.0) + (-absf(sin(t / b * 3.14)) * 10 if (k < 1 and f.k == "shroom") else 0.0)
 			var sy := 1 - pow(1 - fposmod(t / b, 1.0), 3) * .05
+			if fan == "intro":
+				var idur := b * .65 if boss else b * .45
+				var ip := cl((vt - f.get("arrT", -9.0)) / idur)
+				if f.k == "eye":
+					y -= (1.0 - ip) * 14.0
+				elif f.k == "sorcerer":
+					y -= (1.0 - ip) * 10.0
+				elif f.k == "shroom" or f.k == "goblin":
+					sy -= (1.0 - ip) * .07
 			var ja: float = (now_ms - f.get("jt", -1e9)) / 1000.0 # 맞은 뒤 지난 진짜 시간(멈칫하는 동안에도 떨린다)
 			if ja < b / 3 and not paused: # 1/3박 동안 서서히 잦아든다
 				var jk: float = float(f.jw) * (1 - ja * 3 / b)
@@ -1719,6 +1730,8 @@ func actors(dt: float, t: float) -> void:
 			for q in range(2):
 				spr(w, f.k, fan, ffr, x + dx + (1 if q else -1), y, true, tinted(f.k, KC[f.weak], .7 if boss else .4, sy))
 			spr(w, f.k, fan, ffr, x + dx, y, true, dyed(f.k, f.weak, sy))
+			if f.k == "king" and f.hp < f.max * .7 and fan != "death": # 체력이 줄면 갑옷에 금이 가는 여왕(12/30)
+				_draw_king_cracks(roundf((x + dx) * 2) / 2, roundf(y * 2) / 2, sy, 2 if f.hp <= f.max * .35 else 1)
 			if f.has("sh") and vt - f.sh < .35:
 				spr(w, f.k, fan, ffr, x + dx, y, true, flashed(f.k, KC[f.weak], 1 - (vt - f.sh) / .35, sy))
 			if since < .07:
@@ -2049,7 +2062,33 @@ func actors(dt: float, t: float) -> void:
 		w.alpha = 1
 	for p in parts:
 		w.alpha = cl(p.t / p.T * 2)
-		w.image(I["fx_chip"], int(absf(p.vx) * 7) % 4 * 8, clampi(roundi(p.s * 2) - 2, 0, 4) * 8, 8, 8, roundf(p.x * 2) / 2 - 2, roundf(p.y * 2) / 2 - 2, 4, 4, Gfx.C(p.c)) # 조각 그림(sprites_auto/튀는조각). 점 하나가 0.5단위
+		if p.get("cloth", false):
+			var px := roundf(p.x * 2) / 2
+			var py := roundf(p.y * 2) / 2
+			var cw: float = p.get("cw", 2.0)
+			var ch: float = p.get("ch", 1.0)
+			var flip_c := sin(vt * 12.0 + float(p.get("ph", 0.0))) < 0.0
+			w.fill_rect(px - 1, py - 1, ch if flip_c else cw, cw if flip_c else ch, p.c)
+		else:
+			w.image(I["fx_chip"], int(absf(p.vx) * 7) % 4 * 8, clampi(roundi(p.s * 2) - 2, 0, 4) * 8, 8, 8, roundf(p.x * 2) / 2 - 2, roundf(p.y * 2) / 2 - 2, 4, 4, Gfx.C(p.c)) # 조각 그림(sprites_auto/튀는조각). 점 하나가 0.5단위
+	w.alpha = 1
+
+## 망국의 여왕 체력이 줄면 갑옷 위에 단계적으로 금이 간다(1단: 70% 이하, 2단: 35% 이하)
+func _draw_king_cracks(cx: float, cy: float, sy: float, tier: int) -> void:
+	w.use(null)
+	w.alpha = .92
+	var by := cy - 42.0 * sy
+	# 1단계: 흉갑 대각선 금
+	var segs1 := [[cx - 4.0, by - 2.0, 2.0, .5], [cx - 2.5, by - 1.5, 1.5, .5], [cx - 1.5, by - 1.0, 2.0, .5], [cx + .5, by - .5, 1.5, .5], [cx + 1.5, by + .5, 1.5, .5], [cx + 2.5, by + 1.5, 1.0, 1.0]]
+	for s in segs1:
+		w.fill_rect(s[0], s[1] + .5, s[2], s[3], "#6b4c1c")
+		w.fill_rect(s[0], s[1], s[2], s[3], "#1e1414")
+	if tier >= 2:
+		# 2단계: 어깨·허리 갑주까지 깊게 갈라진 금 + 미세한 균열 빛
+		var segs2 := [[cx + 3.0, by - 6.0, 1.5, .5], [cx + 2.0, by - 5.0, 1.5, 1.0], [cx + 1.0, by - 4.0, 1.5, 1.0], [cx - 3.5, by + 6.0, 2.0, .5], [cx - 2.0, by + 7.0, 2.0, .5], [cx - .5, by + 8.0, 2.5, .5], [cx + 1.5, by + 9.0, 2.0, 1.0], [cx + 3.0, by + 10.5, 1.5, 1.0], [cx - 1.0, by + 1.0, 1.0, 2.5]]
+		for s in segs2:
+			w.fill_rect(s[0] + .5, s[1], s[2], s[3], "#fff3cf")
+			w.fill_rect(s[0], s[1], s[2], s[3], "#180f10")
 	w.alpha = 1
 
 # ---------- 매 프레임
@@ -2172,9 +2211,15 @@ func _frame(delta: float) -> void:
 	for p in parts:
 		p.t -= dt
 		if p.t > 0:
-			p.vy += p.g * dt
-			p.x += p.vx * dt - speed * 20 * dt
-			p.y += p.vy * dt
+			if p.get("cloth", false):
+				p.vx *= maxf(0.0, 1.0 - dt * 3.2)
+				p.vy = minf(68.0, p.vy + p.g * dt)
+				p.x += (p.vx + sin(vt * 13.0 + float(p.get("ph", 0.0))) * 22.0) * dt - speed * 20 * dt
+				p.y += p.vy * dt
+			else:
+				p.vy += p.g * dt
+				p.x += p.vx * dt - speed * 20 * dt
+				p.y += p.vy * dt
 			np.append(p)
 	parts = np
 	slashes = slashes.filter(func(s): s.t += dt; return s.t < s.T)

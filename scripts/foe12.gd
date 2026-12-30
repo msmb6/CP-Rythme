@@ -8,10 +8,11 @@ const PRE := [1.2, 1.0, 2.0 / 3, 1.0 / 3, 1.0 / 6]              # 치기 몇 박
 const POST := [0.0, 1.0 / 6, 1.0 / 3, 2.0 / 3]                   # 친 뒤 몇 박: 침 → 지나침 → 되돌리는 중간 둘 → (한 박) 대기
 const POST2 := {"ronin": [0.0, 1.0 / 6, 1.0 / 3, .5, .75], "sorcerer": [0.0, 1.0 / 6, 1.0 / 3, .5, 2.0 / 3, 5.0 / 6]} # 궤적이 여러 장인 둘
 const HIT := [0.0, 1.0 / 3, 2.0 / 3]                             # 맞음: 젖혀짐 → 배를 접음 → 다시 서는 중간
+const INTRO := {"goblin": ["atk", 2], "eye": ["atk", 1], "skull": ["guard", 0], "shroom": ["atk", 3], "spear": ["atk", 2], "ronin": ["atk", 1], "king": ["atk", 1], "sorcerer": ["atk", 1]} # 적마다 첫 등장 자세(12/30)
 static var tex := {}
 
 static func has(c: String, an: String) -> bool:
-	return T.has(c) and (T[c].has(an) or an == "stop")
+	return T.has(c) and (T[c].has(an) or an == "stop" or an == "intro")
 
 static func _step(L: Array, e: float) -> int:
 	var i := 0
@@ -23,6 +24,9 @@ static func _step(L: Array, e: float) -> int:
 static func frame(c: String, an: String, f: float, n: float, b: float) -> Array:
 	if an == "stop": # 달려와 멈추는 장
 		return T[c].atk[-2]
+	if an == "intro": # 적마다 고유한 첫 등장 자세
+		var p: Array = INTRO[c]
+		return T[c][p[0]][p[1]]
 	var L: Array = T[c][an]
 	var i := 0
 	match an:

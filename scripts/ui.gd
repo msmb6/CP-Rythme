@@ -317,6 +317,28 @@ func puff(x: float, y: float, n: int, c, v := 60.0, gr := 120.0, life := .5, sz 
 		var s := v * (.3 + randf())
 		parts.append({"x": x, "y": y, "vx": cos(a) * s, "vy": sin(a) * s - 20, "g": gr, "t": life * (.5 + randf()), "T": life, "c": c[i % c.size()] if c is Array else c, "s": sz * (.6 + randf() * .8)})
 
+const CLOTH := {
+	"goblin": ["#a89448", "#3a4a6a"],
+	"eye": ["#e8e4f6", "#5a4e86"],
+	"skull": ["#9e3540", "#3a354a"],
+	"shroom": ["#f4dae6", "#cc5d80"],
+	"spear": ["#daa860", "#eee6d6"],
+	"ronin": ["#cbd6ea", "#303e60"],
+	"king": ["#f2c84b", "#ebe6f4"],
+	"sorcerer": ["#9c6ad8", "#f0eaf8"],
+}
+
+## 맞을 때 적의 옷 색깔로 튀어 흩날리는 옷자락 조각(12/30)
+func cloth_puff(x: float, y: float, k: String, n: int) -> void:
+	var cols: Array = CLOTH.get(k, ["#e8e4f6", "#8a8498"])
+	for i in range(n):
+		if parts.size() >= 500:
+			break
+		var vx := 28.0 + randf() * 58.0
+		var vy := -52.0 - randf() * 38.0
+		var life := .55 + randf() * .35
+		parts.append({"x": x + (randf() - .5) * 12.0, "y": y + (randf() - .5) * 16.0, "vx": vx, "vy": vy, "g": 82.0, "t": life, "T": life, "c": cols[i % cols.size()], "s": 2.0, "cloth": true, "ph": randf() * TAU, "cw": 2.5 if i % 2 == 0 else 2.0, "ch": 1.0 if i % 2 == 0 else 1.5})
+
 func cres(x: float, y: float, r: float, a0: float, a1: float, th: float, c, life := .18) -> void:
 	slashes.append({"x": x, "y": y, "r": r, "a0": a0, "a1": a1, "th": th, "c": c, "t": 0.0, "T": life})
 
