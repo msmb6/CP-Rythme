@@ -363,19 +363,29 @@ func _process(delta: float) -> void:
 
 ## song 위치(곡 시간)에서 소리가 시작되게 튼다. target이 null이면 바로.
 ## 오디오 스레드를 잠그고 위치를 읽어야, 읽은 뒤 섞기가 한 번 지나가 한 덩어리(약 12ms) 늦는 일이 없다
-## 매번 다른 소리(손맛 vary, TODO 308): 되풀이되는 소리 가운데 음이 없는 것(바람 소리에 가까운 것)만 높이를 다섯 가지로 돌린다.
-## 음이 있는 것(가락, 종소리, 쇳소리)과 알아들어야 하는 신호는 늘 같다. 무작위가 아니라 차례로 돌려 같은 소리가 잇달아 나올 수 없다
+## 매번 다른 소리(손맛 vary, TODO 308 + 12/30 확장): 음이 없는 소리는 높이를 ±5~6% 다섯 가지로, 음이 있는 효과음은 음정이 깨지지 않는 범위(±0.45%)의 높이와 음량(±5%)을 다섯 가지로 돌려 잇달아 똑같이 들리지 않게 한다
 const VARY := {"note_click": .05, "elem_W": .05, "elem_S": .05, "elem_D": .06, "kill": .05}
+const VARY_PITCHED := ["note_", "elem_A", "parry", "blow_", "finish_", "ultkey_", "weak_"]
 const VARY_K := [0.0, 1.0, -.7, .5, -1.0]
+const VARY_V := [1.0, 1.04, .96, 1.02, .95]
 var vary_i := {}
 
 var slog = null # 시험용: 배열이면 튼 소리의 이름과 크기, 높이를 적는다
 func _fire_at(nm: String, target, vol := 1.0, pit := 1.0) -> void:
 	if closed:
 		return
-	if VARY.has(nm) and Juice.on("vary"):
-		vary_i[nm] = vary_i.get(nm, -1) + 1
-		pit *= 1.0 + VARY[nm] * VARY_K[vary_i[nm] % 5]
+	if Juice.on("vary"):
+		if VARY.has(nm):
+			vary_i[nm] = vary_i.get(nm, -1) + 1
+			pit *= 1.0 + VARY[nm] * VARY_K[vary_i[nm] % 5]
+		else:
+			for pfx in VARY_PITCHED:
+				if nm.begins_with(pfx):
+					vary_i[pfx] = vary_i.get(pfx, -1) + 1
+					var vi: int = vary_i[pfx] % 5
+					pit *= 1.0 + .0045 * VARY_K[vi]
+					vol *= VARY_V[vi]
+					break
 	if slog != null:
 		slog.append("%s %.2f%s" % [nm, vol, "" if is_equal_approx(pit, 1.0) else " x%.3f" % pit])
 	var st := sfx_stream(nm)

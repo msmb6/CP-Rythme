@@ -26,7 +26,7 @@ func _setup() -> void:
 	deepMax = clampi(sget("deep", 0), 0, 9)
 	depth = clampi(sget("depth", 0), 0, deepMax)
 	shakeOn = sget("shake", true)
-	cal = clampf(sget("cal", 0.0), -.2, .2)
+	cal = clampf(sget("cal", 0.0), -.5, .5)
 	if OS.has_feature("web") and not nosave and not sget("calweb", false): # 웹판의 판정 시계를 바로잡은 뒤(TODO 303) 처음 한 번: 예전에 맞춘 값에는 그 어긋남이 들어 있어 비운다
 		sset("calweb", true)
 		if cal != 0:
@@ -51,6 +51,10 @@ func _setup() -> void:
 	for n in F12.T:
 		I[n] = I["foe12_" + n]
 	font = load("res://font/Galmuri.ttf")
+	if font is FontFile: # 12/30 결정: 글자를 도트처럼 또렷하게
+		font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		font.hinting = TextServer.HINTING_NONE
 	# Galmuri는 게임에서 쓰는 글자만 담긴 작은 파일이다. 없는 글자는 시스템 글꼴로 그린다
 	var sysf := SystemFont.new()
 	sysf.font_names = PackedStringArray(["Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "NanumGothic", "Noto Sans KR", "Noto Serif CJK KR", "sans-serif"])
@@ -889,6 +893,9 @@ func key(k: String, ts: int) -> void:
 		elif k == "B":
 			book.open(self)
 			snd.ui(1)
+		elif k == "Q" and OS.get_name() != "Web" and not bot:
+			snd.stop_all()
+			get_tree().quit()
 		return
 	if mode == "book": # 도감(scripts/book.gd)
 		book.key(self, k)
@@ -917,7 +924,7 @@ func key(k: String, ts: int) -> void:
 			sset("shake", shakeOn)
 			snd.ui(1)
 		elif k == "ArrowLeft" or k == "ArrowRight": # 게임 중 박자 보정을 5ms씩(처음 화면 C 박자 맞추기와 같은 저장값, TODO 250)
-			cal = clampf(snappedf(cal + (-.005 if k == "ArrowLeft" else .005), .001), -.2, .2)
+			cal = clampf(snappedf(cal + (-.005 if k == "ArrowLeft" else .005), .001), -.5, .5)
 			sset("cal", cal)
 			snd.ui(0)
 		elif k == "R":
@@ -975,7 +982,7 @@ func end_cal() -> void:
 	var a: Array = calib.slice(3)
 	a.sort()
 	if a.size() >= 6:
-		cal = cl(a[a.size() >> 1], -.2, .2)
+		cal = cl(a[a.size() >> 1], -.5, .5)
 		sset("cal", cal)
 	to_title()
 
@@ -1098,7 +1105,7 @@ func seg_at(segs: Array, x: float, cx: float, sz: float) -> int:
 
 ## 처음 화면 왼쪽 줄에서 누른 글의 키(없으면 빈 글 → 판을 시작)
 func title_click(x: float, y: float) -> String:
-	if x < 26 or x > 200:
+	if x < 26 or x > 260:
 		return ""
 	if y > 121 and y <= 136 and deepMax:
 		return "N"
@@ -1107,8 +1114,13 @@ func title_click(x: float, y: float) -> String:
 		if x < 30 + ow:
 			return "O"
 		return "B" if x < 30 + ow + text_w("  [B] 도감", .9) + 4 else ""
-	if y > 169 and y <= 185 and x > 30 + text_w("[ESC] 쉼표 ", .9) and x < 34 + text_w("[ESC] 쉼표   [F11] 전체 화면", .9):
-		return "F11"
+	if y > 169 and y <= 185:
+		var x1 := 30 + text_w("[ESC] 쉼표 ", .9)
+		var x2 := 34 + text_w("[ESC] 쉼표   [F11] 전체 화면", .9)
+		if x > x1 and x < x2:
+			return "F11"
+		if OS.get_name() != "Web" and x >= x2 and x < 34 + text_w("[ESC] 쉼표   [F11] 전체 화면   [Q] 끝내기", .9):
+			return "Q"
 	if y > 202 and y <= 217 and x < 34 + text_w("[X] 약점 글쇠 늘 보이기 끔", .9):
 		return "X"
 	return ""
@@ -2213,7 +2225,7 @@ func _draw_frame(dt: float, t: float) -> void:
 		else:
 			keyline((("O" if touch else "[O]") + " 오프닝 다시 보기    " if opBuf else "") + ("" if touch else "[B] 도감"), 30, 164, "#b8b0c8", .9)
 			if not touch:
-				keyline("[ESC] 쉼표   [F11] 전체 화면", 30, 180, "#b8b0c8", .9) # 오른쪽은 새 타이틀 그림의 주인공 자리
+				keyline("[ESC] 쉼표   [F11] 전체 화면" + ("" if OS.get_name() == "Web" else "   [Q] 끝내기"), 30, 180, "#b8b0c8", .9) # 오른쪽은 새 타이틀 그림의 주인공 자리
 			vol_ui(30, 196, "left")
 			if not touch: # 약점을 색만으로 가리기 어려우면 켠다(기본은 첫 스테이지에만 글쇠)
 				keyline("[X] 약점 글쇠 늘 보이기 " + ("켬" if keyAll else "끔"), 30, 212, "#9dffb0" if keyAll else "#b8b0c8", .9)
