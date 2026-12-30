@@ -57,6 +57,14 @@ const BOONS := {
 	"vigor": {"name": "질긴 삿갓", "desc": "최대 체력 +25"},
 }
 const BOON_ORDER := ["leech", "metro", "riposte", "encore", "cresc", "offbeat", "downbeat", "variety", "refrain", "reson", "light", "heavy", "finale", "vigor"]
+const TRAIN := [
+	{"id": "hp", "name": "체력", "desc": "최대 체력 +10"},
+	{"id": "atk", "name": "위력", "desc": "모든 공격 피해 +5%"},
+	{"id": "ult", "name": "필살", "desc": "필살 게이지 +10%"},
+	{"id": "win", "name": "판정", "desc": "PERFECT 여유 +4ms"},
+	{"id": "heal", "name": "회복", "desc": "스테이지 회복 +4%"},
+]
+const TRAIN_COST := [20, 40, 70, 110, 160]
 const FOE := {
 	"goblin": {"hp": 105, "weak": "A", "dmg": 12},
 	"eye": {"hp": 80, "weak": "W", "dmg": 11, "air": 1},
@@ -144,6 +152,7 @@ class Game:
 	var rng: Callable
 	var easy := false
 	var depth := 0
+	var train := {}
 	var out: Array = []
 	var maxhp := 100.0
 	var hp := 100.0
@@ -194,6 +203,9 @@ class Game:
 		rng = o.get("rng", func(): return randf())
 		easy = bool(o.get("easy", false))
 		depth = int(o.get("depth", 0))
+		train = o.get("train", {})
+		maxhp = 100.0 + int(train.get("hp", 0)) * 10.0
+		hp = maxhp
 		songs = START.duplicate()
 		st = {"perfect": 0, "great": 0, "good": 0, "off": 0, "parry": 0, "hurt": 0, "songs": 0, "flawless": 0, "best": 0, "kills": 0, "use": {}}
 
@@ -257,7 +269,7 @@ class Game:
 		return .17 if easy else WIN.good
 
 	func mult() -> float:
-		return 1 + level() * .12
+		return (1 + level() * .12) * (1 + int(train.get("atk", 0)) * .05)
 
 	func alive() -> Array:
 		return foes.filter(func(f): return f.hp > 0)
@@ -267,7 +279,7 @@ class Game:
 
 	func charge(x: float) -> void:
 		if u == null:
-			ult = minf(100, ult + x)
+			ult = minf(100, ult + x * (1 + int(train.get("ult", 0)) * .1))
 
 	func gain(g: float) -> void:
 		groove = maxf(0, minf(100, groove + g))
@@ -402,7 +414,7 @@ class Game:
 				return
 			if wave >= def.waves.size() - 1:
 				state = "clear"
-				healed = Core.jround(minf(maxhp - hp, maxhp * .3))
+				healed = Core.jround(minf(maxhp - hp, maxhp * (.3 + int(train.get("heal", 0)) * .04)))
 				hp += healed
 				strikes = []
 				phrase = null
@@ -479,7 +491,7 @@ class Game:
 
 	func grade(dt: float, cap: float) -> String:
 		var a := absf(dt)
-		var p: float = WIN.perfect + (.02 if boons.has("metro") else 0.0) + (.015 if easy else 0.0)
+		var p: float = WIN.perfect + (.02 if boons.has("metro") else 0.0) + (.015 if easy else 0.0) + int(train.get("win", 0)) * .004
 		if a <= minf(p, cap):
 			return "perfect"
 		if a <= minf(WIN.great + (.02 if easy else 0.0), cap):

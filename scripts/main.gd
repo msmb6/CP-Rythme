@@ -34,6 +34,9 @@ func _setup() -> void:
 			sset("cal", 0.0)
 	guide = sget("guide", true)
 	keyAll = sget("keyall", false)
+	moon = maxi(0, int(sget("moon", 0)))
+	var tr_saved = sget("train", {})
+	train = tr_saved.duplicate() if tr_saved is Dictionary else {}
 	Juice.off = {} # 도감 '손맛' 칸에서 꺼 둔 것
 	for id in sget("juice", []):
 		Juice.off[id] = true
@@ -105,9 +108,62 @@ func even_px() -> ShaderMaterial:
 
 # ---------- 흐름
 func new_run() -> void:
-	g = Core.Game.new({"bpmOf": func(m): return Sound.BPM[m], "easy": easy, "depth": depth})
+	moonEarn = 0
+	g = Core.Game.new({"bpmOf": func(m): return Sound.BPM[m], "easy": easy, "depth": depth, "train": {} if nosave else train})
 	reset_run()
 	start_stage(0)
+
+func earn_moon(win: bool) -> void:
+	if nosave or bot:
+		moonEarn = 0
+		return
+	moonEarn = maxi(5, int(g.score / 400) + g.stage * 15 + (60 if win else 0))
+	moon += moonEarn
+	sset("moon", moon)
+
+func open_train() -> void:
+	mode = "train"
+	trainSel = 0
+	trainMsg = ""
+	snd.play("road")
+	snd.level(2)
+	snd.muffle(true)
+
+func train_buy(i: int) -> void:
+	var tr: Dictionary = Core.TRAIN[i]
+	var lv: int = clampi(int(train.get(tr.id, 0)), 0, 5)
+	if lv >= 5:
+		snd.ui(0)
+		return
+	var cost: int = Core.TRAIN_COST[lv]
+	if moon < cost:
+		trainMsg = "달빛이 모자라요"
+		trainMsgT = vt
+		snd.ui(0)
+		return
+	moon -= cost
+	train[tr.id] = lv + 1
+	sset("moon", moon)
+	sset("train", train)
+	trainMsg = ""
+	snd.ui(2)
+
+func train_reset() -> void:
+	var back := 0
+	for tr in Core.TRAIN:
+		var lv: int = clampi(int(train.get(tr.id, 0)), 0, 5)
+		for k in range(lv):
+			back += Core.TRAIN_COST[k]
+	if back <= 0:
+		snd.ui(0)
+		return
+	moon += back
+	train = {}
+	sset("moon", moon)
+	sset("train", train)
+	trainMsg = "수련을 되돌렸어요"
+	trainMsgT = vt
+	snd.ui(1)
 
 ## 화면에 떠 있는 연출을 모두 지운다(도감에서 다른 것을 고를 때도 쓴다)
 func wipe_fx() -> void:
@@ -553,6 +609,7 @@ func handle() -> void:
 					newRec = far[0] > 0
 					sset("far", [g.stage + 1, g.score])
 				pick_tip()
+				earn_moon(false)
 				if Juice.on("tape"):
 					snd.tape()
 				else:
@@ -893,9 +950,26 @@ func key(k: String, ts: int) -> void:
 		elif k == "B":
 			book.open(self)
 			snd.ui(1)
+		elif k == "T":
+			open_train()
+			snd.ui(1)
 		elif k == "Q" and OS.get_name() != "Web" and not bot:
-			snd.stop_all()
-			get_tree().quit()
+			quit_clean()
+		return
+	if mode == "train":
+		if k == "Escape" or k == "Q" or k == "T":
+			to_title()
+			snd.ui(0)
+		elif k == "W" or k == "ArrowUp":
+			trainSel = posmod(trainSel - 1, Core.TRAIN.size())
+			snd.ui(0)
+		elif k == "S" or k == "ArrowDown":
+			trainSel = posmod(trainSel + 1, Core.TRAIN.size())
+			snd.ui(0)
+		elif k == "J" or k == "K" or k == "Enter" or k == " ":
+			train_buy(trainSel)
+		elif k == "R":
+			train_reset()
 		return
 	if mode == "book": # 도감(scripts/book.gd)
 		book.key(self, k)
@@ -975,6 +1049,9 @@ func key(k: String, ts: int) -> void:
 	if (mode == "dead" or mode == "win") and vt > endAt + 1.1:
 		if k == "Q" or k == "Escape":
 			to_title()
+		elif k == "T":
+			open_train()
+			snd.ui(1)
 		elif k == "R" or k == "Enter" or k == "J" or k == " ":
 			new_run()
 
@@ -1105,15 +1182,18 @@ func seg_at(segs: Array, x: float, cx: float, sz: float) -> int:
 
 ## 처음 화면 왼쪽 줄에서 누른 글의 키(없으면 빈 글 → 판을 시작)
 func title_click(x: float, y: float) -> String:
-	if x < 26 or x > 260:
+	if x < 26 or x > 280:
 		return ""
 	if y > 121 and y <= 136 and deepMax:
 		return "N"
 	if y > 153 and y <= 169:
-		var ow := text_w("[O] 오프닝 다시 보기  ", .9) if opBuf else 0.0
+		var ow := text_w("[O] 오프닝 다시 보기   ", .9) if opBuf else 0.0
 		if x < 30 + ow:
 			return "O"
-		return "B" if x < 30 + ow + text_w("  [B] 도감", .9) + 4 else ""
+		var bw := ow + text_w("[B] 도감   ", .9)
+		if x < 30 + bw:
+			return "B"
+		return "T" if x < 30 + bw + text_w("[T] 수련", .9) + 4 else ""
 	if y > 169 and y <= 185:
 		var x1 := 30 + text_w("[ESC] 쉼표 ", .9)
 		var x2 := 34 + text_w("[ESC] 쉼표   [F11] 전체 화면", .9)
@@ -1214,6 +1294,21 @@ func pointer(p: Vector2, ts: int) -> void:
 	if mode == "calib":
 		key("J", ts)
 		return
+	if mode == "train":
+		for i in range(Core.TRAIN.size()):
+			var ry := 68.0 + i * 29.0
+			if x >= 54 and x <= 426 and y >= ry and y <= ry + 24:
+				trainSel = i
+				train_buy(i)
+				return
+		if y > 238:
+			var seg := seg_at(["[W] [S] 고르기   ", "[J] 올리기   ", "[R] 되돌리기   ", "[ESC] 처음 화면"], x, 240, .88)
+			if seg == 2:
+				train_reset()
+			elif seg == 3:
+				to_title()
+				snd.ui(0)
+		return
 	if mode == "book":
 		book.click(self, x, y)
 		return
@@ -1241,14 +1336,15 @@ func pointer(p: Vector2, ts: int) -> void:
 				return
 		return
 	if mode == "dead" or mode == "win":
-		key("Q" if not touch and result_click(x, y) == "Q" else "R", ts)
+		var rc := "" if touch else result_click(x, y)
+		key(rc if rc == "Q" or rc == "T" else "R", ts)
 
-## 결과 화면에서 누른 글의 키. 'Q 처음 화면'만 다르고 나머지는 다시 달리기(TODO 276)
+## 결과 화면에서 누른 글의 키. 'Q 처음 화면'과 'T 수련'만 다르고 나머지는 다시 달리기(TODO 276)
 func result_click(x: float, y: float) -> String:
 	var ty := 242.0 if mode == "win" else 248.0
 	if y < ty - 11 or y > ty + 5 or vt < endAt + 1.1:
 		return ""
-	return ["J", "Q", ""][seg_at(["[J] 다시 달리기    ", "[Q] 처음 화면"], x, 240, .95)]
+	return ["J", "T", "Q", ""][seg_at(["[J] 다시 달리기    ", "[T] 수련    ", "[Q] 처음 화면"], x, 240, .95)]
 
 # ---------- 마우스 화살표(TODO 277): 누를 수 있는 글 위에서는 손 모양, 연주 중 2초 동안 가만두면 숨긴다
 var mpos := Vector2(-9, -9)   # 마지막 마우스 자리(480×270)
@@ -1265,6 +1361,8 @@ func hot(x: float, y: float) -> bool:
 			return title_click(x, y) != "" or (y > 218 and y < 234) or (y > 186 and y < 202 and x > 26 and x < 190)
 		"book":
 			return book.hot(x, y)
+		"train":
+			return (x >= 54 and x <= 426 and y >= 68 and y <= 68 + Core.TRAIN.size() * 29) or y > 238
 		"up":
 			return (x > 380 and y > 242) or (y > 62 and y < 214 and range(3).any(func(i): return x > 24 + i * 146 and x < 164 + i * 146))
 		"dead", "win":
@@ -2044,6 +2142,7 @@ func _frame(delta: float) -> void:
 			newRec = b0 > 0 and g.score > b0
 			if g.score > b0:
 				sset("best", g.score)
+			earn_moon(true)
 			start_ed()
 		else:
 			mode = "up"
@@ -2187,10 +2286,13 @@ func _draw_frame(dt: float, t: float) -> void:
 		elif ot < 3:
 			text("아무 키나 누르면 넘어갑니다", 470, 262, Gfx.rgba(200, 190, 210, cl(3 - ot) * .7), .8, "right", null)
 		return
-	if mode == "load" or mode == "title" or mode == "calib":
+	if mode == "load" or mode == "title" or mode == "calib" or mode == "train":
 		var b := pow(1 - fposmod(t / bt(), 1.0), 3) if snd.cur != null else 0.0
 		var ti: Texture2D = I.title
 		X.image(ti, 0, 0, ti.get_width(), ti.get_height(), 0, 0, W * S, H * S)
+		if mode == "train":
+			draw_train()
+			return
 		if mode == "calib":
 			box(0, 0, W, H, "rgba(6,4,14,.75)")
 			if not ink_name("박자 맞추기", 240, 90, "#f4ecd8"):
@@ -2223,7 +2325,7 @@ func _draw_frame(dt: float, t: float) -> void:
 			else:
 				text("아무 키나 누르거나 화면을 누르세요", 240, 226, Gfx.rgba(255, 243, 207, .65 + .35 * sin(now_ms / 300)), 1.1, "center")
 		else:
-			keyline((("O" if touch else "[O]") + " 오프닝 다시 보기    " if opBuf else "") + ("" if touch else "[B] 도감"), 30, 164, "#b8b0c8", .9)
+			keyline((("O" if touch else "[O]") + " 오프닝 다시 보기   " if opBuf else "") + ("" if touch else "[B] 도감   [T] 수련"), 30, 164, "#b8b0c8", .9)
 			if not touch:
 				keyline("[ESC] 쉼표   [F11] 전체 화면" + ("" if OS.get_name() == "Web" else "   [Q] 끝내기"), 30, 180, "#b8b0c8", .9) # 오른쪽은 새 타이틀 그림의 주인공 자리
 			vol_ui(30, 196, "left")

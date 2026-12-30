@@ -41,6 +41,7 @@
 ##   layers       곡의 네 층이 늘 같은 때에 시작하는지 400번 틀어 봄 (LAYEROK, TODO 274)
 ##   clock        곡 전환 20회 시계 (bad=0)        pause     쉼표 전후 판정 (pausefull: 쉼표 중 F11·창 크기, liveresize: 연주 중 창 크기 LIVEOK)
 ##   focus        포커스 잃으면 쉼표              calib     박자 맞추기 +40ms 입력
+##   traincheck   수련 화면(T) 강화·되돌리기·반영 (TRAINOK)
 ##   touch        터치 연주·강화 (TOUCHOK, touchpause: 쉼표에서 눌러 계속 TPAUSEOK)         tbuttons  터치 단추 8개 (TBOK)
 ##   keys         한글 입력기·Shift·Ctrl·같은 프레임 두 키 (KEYSOK)
 ##   monkey=씨앗  봇이 연주하는 사이사이 아무 키나 마구 누름(쉼표·도감·강화·발도·되돌아가기…). 오류가 없고 화면과 소리의 상태가 늘 맞는지(MONKEYOK, TODO 294)
@@ -945,6 +946,36 @@ func _calib() -> void:
 		m.sset("cal", 0.0) # 다른 시험에 영향이 없게 되돌린다
 		_finish()
 
+var tr_step := 0
+func _train_test() -> void:
+	if m.mode == "title" and sim > 6.2 and tr_step == 0:
+		m.moon = 100
+		m.train = {}
+		m.key("T", now())
+		_expect(m.mode == "train", "T → 수련 화면")
+		m.key("J", now()) # 체력 1단 (달빛 -20 → 80)
+		m.key("S", now())
+		m.key("J", now()) # 위력 1단 (달빛 -20 → 60)
+		_expect(m.moon == 60 and m.train.get("hp", 0) == 1 and m.train.get("atk", 0) == 1, "수련 강화 및 달빛 차감")
+		var gg := Core.Game.new({"train": m.train})
+		_expect(is_equal_approx(gg.maxhp, 110.0) and is_equal_approx(gg.mult(), 1.05), "수련이 규칙에 반영됨")
+		tr_step = 1
+		return
+	if m.mode == "train" and tr_step == 1 and sim > 6.4:
+		if dir != "":
+			_shot_go("train_ui")
+		tr_step = 2
+		return
+	if m.mode == "train" and tr_step == 2 and sim > 6.6:
+		m.key("R", now()) # 모두 되돌리기 (달빛 100 복구)
+		_expect(m.moon == 100 and m.train.is_empty(), "R → 수련 되돌리기 및 달빛 환불")
+		m.key("Escape", now())
+		_expect(m.mode == "title", "ESC → 처음 화면")
+		m.moon = 0
+		report.append("수련 %s" % ("TRAINOK" if fl_ok == 0 else "TRAINBAD"))
+		tr_step = 3
+		_finish()
+
 ## 저장 시험: save1 은 설정을 바꾸고 끝내고, save2 는 다시 읽은 값을 보고한다
 func _save_test() -> bool:
 	if m.mode != "title":
@@ -1770,6 +1801,9 @@ func _step() -> void:
 		return
 	if A.has("calib") and (m.mode == "title" or m.mode == "calib"):
 		_calib()
+		return
+	if A.has("traincheck") and (m.mode == "title" or m.mode == "train"):
+		_train_test()
 		return
 	if A.has("layers") and m.mode == "title":
 		_layers()

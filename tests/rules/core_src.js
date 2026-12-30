@@ -100,8 +100,8 @@ const EPS=1e-6;
 
 class Game{
  constructor(o={}){
-  this.rng=o.rng||Math.random; this.bpmOf=o.bpmOf||(()=>120); this.easy=!!o.easy; this.depth=o.depth||0;
-  this.out=[]; this.maxhp=100; this.hp=100; this.groove=0; this.shield=0;
+  this.rng=o.rng||Math.random; this.bpmOf=o.bpmOf||(()=>120); this.easy=!!o.easy; this.depth=o.depth||0; this.train=o.train||{};
+  this.out=[]; this.maxhp=100+(this.train.hp||0)*10; this.hp=this.maxhp; this.groove=0; this.shield=0;
   this.songs=START.slice(); this.up={}; this.boons={}; this.stage=-1; this.chain=0; this.last=null; this.same=0;
   this.st={perfect:0,great:0,good:0,off:0,parry:0,hurt:0,songs:0,flawless:0,best:0,kills:0,use:{}};
   this.ult=45; this.u=null; this.score=0; this.combo=0; this.offs=0; this.bias=0; this.state='idle';
@@ -122,10 +122,10 @@ class Game{
  slotOf(t){return ((Math.round((t-this.origin)/this.e8)%8)+8)%8;}
  get level(){return this.groove>=90?4:this.groove>=65?3:this.groove>=40?2:this.groove>=18?1:0;}
  get wg(){return this.easy?.17:WIN.good;}
- get mult(){return 1+this.level*.12;}
+ get mult(){return (1+this.level*.12)*(1+(this.train.atk||0)*.05);}
  alive(){return this.foes.filter(f=>f.hp>0);}
  here(t){return this.foes.filter(f=>f.hp>0&&t>=f.arrive-.05);}
- charge(x){if(!this.u)this.ult=Math.min(100,this.ult+x);}
+ charge(x){if(!this.u)this.ult=Math.min(100,this.ult+x*(1+(this.train.ult||0)*.1));}
  gain(g){this.groove=Math.max(0,Math.min(100,this.groove+g));}
  spawn(t){
   this.wave++; this.bossBar=0; const w=this.def.waves[this.wave]; const arr=this.gridUp(t+this.beat*1.5,4);
@@ -164,7 +164,7 @@ class Game{
   if(this.u)this.tickUlt(t);
   if(!this.alive().length&&!this.queue.some(q=>!q.enc)){
    if(this.u)return;
-   if(this.wave>=this.def.waves.length-1){this.state='clear';this.healed=Math.round(Math.min(this.maxhp-this.hp,this.maxhp*.3));this.hp+=this.healed;this.strikes=[];this.phrase=null;this.emit('clear',{t});return;}
+   if(this.wave>=this.def.waves.length-1){this.state='clear';this.healed=Math.round(Math.min(this.maxhp-this.hp,this.maxhp*(.3+(this.train.heal||0)*.04)));this.hp+=this.healed;this.strikes=[];this.phrase=null;this.emit('clear',{t});return;}
    if(this.nextWaveAt==null)this.nextWaveAt=t+this.e8; if(t>=this.nextWaveAt){this.nextWaveAt=null;this.spawn(t);}
   }
   while(t>=this.origin+(this.nextBar-1)*this.bar-.02){this.direct(this.nextBar);this.nextBar++;}
@@ -188,7 +188,7 @@ class Game{
   this.foes=this.foes.filter(f=>f.hp>0||t<f.deadT+1.5);
  }
  brk(t,why){this.phrase=null;this.chain=0;this.sug=null;this.emit('break',{t,why});}
- grade(dt,cap){const a=Math.abs(dt),p=WIN.perfect+(this.boons.metro?.02:0)+(this.easy?.015:0);return a<=Math.min(p,cap)?'perfect':a<=Math.min(WIN.great+(this.easy?.02:0),cap)?'great':a<=Math.min(this.wg,cap)?'good':'off';}
+ grade(dt,cap){const a=Math.abs(dt),p=WIN.perfect+(this.boons.metro?.02:0)+(this.easy?.015:0)+(this.train.win||0)*.004;return a<=Math.min(p,cap)?'perfect':a<=Math.min(WIN.great+(this.easy?.02:0),cap)?'great':a<=Math.min(this.wg,cap)?'good':'off';}
  // 필살기: 다음 마디 절반 이상까지 자유 입력, 그 뒤 마무리 연출
  goUlt(t){
   if(this.state!=='play'||this.ult<100||this.u||!this.alive().length)return false;

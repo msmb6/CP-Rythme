@@ -128,6 +128,12 @@ var snap_ms := -1e9
 var heal_from := 1.0       # 되찾기 전의 체력 비율(손맛 heal)
 var heal_ms := -1e9
 var pickT := -1.0          # 강화 카드를 고른 때(손맛 pick)
+var moon := 0              # 수련용 재화 '달빛'(저장값 moon)
+var train := {}            # 영구 강화 단계(저장값 train)
+var trainSel := 0
+var moonEarn := 0          # 이번 판에 얻은 달빛
+var trainMsg := ""
+var trainMsgT := -9.0
 var ult_ms := -1e9         # 필살기가 막 찬 진짜 시각(손맛 ready)
 var ult_was := 0.0
 var last_n := 0            # 시험용: 마지막 음의 테를 그린 횟수
@@ -1346,9 +1352,41 @@ func result(win: bool) -> void:
 	var wl := wrapw(" ".join(bn) if bn.size() else "없음", 14)
 	for i in range(mini(4, wl.size())):
 		text(wl[i], 300, 156 + i * 14, "#fff", .92)
-	text("점수 " + num(tally_val(1.5, .5, g.score)) + ("   새 기록" if newRec and tally_q() >= 2 else ""), 240, 214, "#ffe27a", 1.3, "center")
+	var sline := "점수 " + num(tally_val(1.5, .5, g.score))
+	if moonEarn > 0 and tally_q() >= 2:
+		sline += "   +%d 달빛" % moonEarn
+	if newRec and tally_q() >= 2:
+		sline += "   새 기록"
+	text(sline, 240, 214, "#ffe27a", 1.3, "center")
 	if not win:
 		keyline(deadTip.replace("SPACE를", "[SPACE]를").replace("C 박자", "[C] 박자").replace("L을", "[L]을").replace("E로", "[E]로").replace("B 도감", "[B] 도감"), 248, 230, "#9fe8ff", .85, "center")
 	if vt - endAt > 1.1:
-		keyline("눌러서 다시 달리기" if touch else "[J] 다시 달리기    [Q] 처음 화면", 240, 242 if win else 248, "#d9d2e6", .95, "center")
+		keyline("눌러서 다시 달리기" if touch else "[J] 다시 달리기    [T] 수련    [Q] 처음 화면", 240, 242 if win else 248, "#d9d2e6", .95, "center")
 	X.alpha = 1
+
+## 수련 화면(12/30): 쓰러진 뒤에도 남는 영구 강화
+func draw_train() -> void:
+	box(0, 0, W, H, "rgba(6,4,14,.84)")
+	text("수련", 240, 34, "#f4ecd8", 1.8, "center")
+	text("쓰러진 뒤에도 남는 강화", 240, 52, "#b8b0c8", .88, "center")
+	text("달빛 %d" % moon, 424, 42, "#c9b6ff", 1.1, "right")
+	for i in range(Core.TRAIN.size()):
+		var tr: Dictionary = Core.TRAIN[i]
+		var lv: int = clampi(int(train.get(tr.id, 0)), 0, 5)
+		var y := 68.0 + i * 29.0
+		var on := i == trainSel
+		box(54, y, 372, 24, "rgba(32,26,56,.92)" if on else "rgba(16,13,30,.78)")
+		if on:
+			frame(54, y, 372, 24, "#ffe27a", 1.2)
+		text(tr.name, 66, y + 16, "#ffe27a" if on else "#f4ecd8", 1.0)
+		text(tr.desc, 114, y + 16, "#d9d2e6" if on else "#9b93ad", .88)
+		for p in range(5):
+			box(282 + p * 12, y + 8, 8, 8, "#ffe27a" if p < lv else "#332a48")
+		if lv >= 5:
+			text("최대", 416, y + 16, "#9dffb0", .9, "right")
+		else:
+			var cost: int = Core.TRAIN_COST[lv]
+			text("달빛 %d" % cost, 416, y + 16, "#c9b6ff" if moon >= cost else "#7a728c", .9, "right")
+	if vt - trainMsgT < 1.8 and trainMsg != "":
+		text(trainMsg, 240, 228, "#ffcf8a", .9, "center")
+	keyline("[W] [S] 고르기   [J] 올리기   [R] 되돌리기   [ESC] 처음 화면", 240, 250, "#d9d2e6", .88, "center")

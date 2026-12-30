@@ -48,6 +48,7 @@ T = [
     ('쓰러진 화면 도움말', 'fixed deadtip textbox quit=400', [('DEADTIPOK', 1), ('TEXTOK', 1)]),
     ('처음 하는 사람 흉내 두 판', 'fixed novice=2 easy textbox nseed=5 stage=2', [('NOVICE 2', 1), ('TEXTOK', 1)]),
     ('달의 시험', 'fixed dare quit=400', [('DAREOK', 1)]),
+    ('수련 영구 강화', 'fixed traincheck textbox quit=60', [('TRAINOK', 1), ('TEXTOK', 1)]),
     ('적 체력 공식', 'fixed deep quit=400', [('DEEPOK', 1)]),
     ('아무 키나 마구 누르기 (2스테이지)', 'fixed monkey=1 stage=1 quit=150', [('MONKEYOK', 1)]),
     ('넘어가는 때마다 마구 누르기 (3스테이지 보스부터)', 'fixed glass monkey=4 mkturn stage=2 quit=200', [('MONKEYOK', 1)]),
