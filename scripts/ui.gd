@@ -996,17 +996,19 @@ func hint_pick(t: float) -> String:
 		return "color"
 	return ""
 
-## 발도 QTE: 화면을 어둡게 하고 키 넷을 늘어놓는다. 지금 칠 키에는 박자에 맞춰 줄어드는 고리
+## 거합 QTE: 화면을 어둡게 하고 키 넷을 늘어놓는다. 지금 칠 키에는 박자에 맞춰 줄어드는 고리
 func qte_ui(t: float) -> void:
 	if qte.is_empty() or not qte.get("go", false):
 		return
 	var a := cl((vt - qte.t0) / .25)
 	box(0, 0, W, H, "rgba(6,4,14,%.2f)" % (.45 * a))
 	qte_ring(t, 240, 86) # 지금 칠 키의 줄어드는 고리는 글자·키보다 먼저(밑에) 그린다 — 큰 고리가 제목 글자를 가리지 않게
-	if not ink_name("발도", 240, 49, "#f4ecd8"):
-		text("발도", 240, 44, "#f4ecd8", 2.0, "center")
+	if not ink_name("거합", 240, 49, "#f4ecd8"):
+		text("거합", 240, 44, "#f4ecd8", 2.0, "center")
 	text("박자에 맞춰 차례로", 240, 60, "#d9d2e6", .9, "center")
 	qte_keys(240, 86)
+	if mode != "book" and not sget("iaied", false):
+		text("고리가 글쇠에 닿을 때 차례로 눌러 마무리!", 240, 244, "#ffe27a", .9, "center")
 
 func qte_ring(t: float, cx: float, y: float) -> void:
 	if qte.i < QTE_N:

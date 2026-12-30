@@ -751,6 +751,8 @@ func qte_press(k: String, t: float) -> void:
 		snd.hush(.75 - .1 * qte.i)
 	puff(hero.x + 10, GY - 30, 6, ["#fff3cf", KC[k]], 60, -30, .4)
 	if qte.i >= QTE_N:
+		if mode != "book":
+			sset("iaied", true)
 		var bonus := 0
 		for r in qte.res:
 			bonus += {"perfect": 1500, "great": 1000, "good": 600}[r]
