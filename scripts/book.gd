@@ -720,8 +720,11 @@ func draw(m, _t: float) -> void:
 		3:
 			var S: Dictionary = Core.SONGS[Core.SONG_ORDER[sel[3]]]
 			m.text(S.desc, x0, 234, "#d9d2e6", .9)
+			for i in range(1, S.keys.length()):
+				if int(S.slots[i]) - int(S.slots[i - 1]) == 1:
+					m.box(x0 + 7 + S.slots[i - 1] * 15, 244.25, 15, 1.5, "rgba(255,226,122,.65)")
 			for i in range(S.keys.length()): # 여덟 칸(한 마디) 안에서 치는 자리
-				m.keycap(S.keys[i], x0 + 7 + S.slots[i] * 15, 245, .85)
+				m.keycap(S.keys[i], x0 + 7 + S.slots[i] * 15, 245, .75 if int(S.slots[i]) % 2 == 1 else .86)
 			m.text("%d단" % S.tier, x0 + 124, 249, "#b8b0c8", .85)
 		4:
 			m.text("어디에: " + READ[sel[4]][1], x0, 234, "#d9d2e6", .9)

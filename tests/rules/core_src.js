@@ -25,16 +25,16 @@ const SONGS={
 // 3단
  twin: {name:'쌍월', keys:'WJWK', slots:[0, 3, 4, 6], hits:[[0, 40, 'all'], [1, 40, 'all']], fx:'moon', tier:3, desc:'엇박의 두 달. 강한 전체 베기'},
  glacier: {name:'빙주', keys:'AKJA', slots:[0, 3, 4, 6], hits:[[0, 70, 'front'], [2, 70, 'front']], fx:'ice', tier:3, chill:1, desc:'엇박 얼음 기둥. 예고된 공격을 끊는다'},
- phoenix: {name:'불새', keys:'SKSJK', slots:[0, 1, 2, 3, 4], hits:[[0, 34, 'all'], [1, 34, 'all']], fx:'fire', tier:3, heal:4, burn:4, desc:'몰아치는 불길. 체력 4 회복'},
+ phoenix: {name:'불새', keys:'SKSJK', slots:[0, 1, 2, 4, 5], hits:[[0, 34, 'all'], [1, 34, 'all']], fx:'fire', tier:3, heal:4, burn:4, desc:'몰아치는 불길. 체력 4 회복'},
  thunder: {name:'낙뢰', keys:'DKK', slots:[0, 3, 4], hits:[[0, 44, 'front'], [2, 22, 'all']], fx:'bolt', tier:3, stun:1, desc:'엇박 벼락. 예고된 공격을 모두 끊는다'},
- storm: {name:'뇌우', keys:'DJDJK', slots:[0, 1, 2, 3, 4], hits:[[0, 26, 'all'], [1, 26, 'all'], [2, 30, 'all']], fx:'bolt', tier:3, desc:'번개와 약공을 번갈아 몰아친다'},
- petals: {name:'난무', keys:'JJJJK', slots:[0, 1, 2, 3, 4], hits:[[0, 36, 'front'], [1, 36, 'front'], [2, 36, 'front'], [3, 60, 'front']], fx:'petal', tier:3, desc:'무속성. 사라진 채 쏟아내는 연속 베기'},
+ storm: {name:'뇌우', keys:'DJDJK', slots:[0, 1, 2, 4, 5], hits:[[0, 26, 'all'], [1, 26, 'all'], [2, 30, 'all']], fx:'bolt', tier:3, desc:'번개와 약공을 번갈아 몰아친다'},
+ petals: {name:'난무', keys:'JKJJK', slots:[0, 1, 2, 4, 5], hits:[[0, 36, 'front'], [1, 36, 'front'], [2, 36, 'front'], [3, 60, 'front']], fx:'petal', tier:3, desc:'무속성. 사라진 채 쏟아내는 연속 베기'},
 // 4단
- typhoon: {name:'천풍', keys:'WJJWJK', slots:[0, 2, 3, 4, 5, 6], hits:[[0, 40, 'all'], [1, 34, 'all'], [2, 34, 'all'], [3, 50, 'all']], fx:'wind', tier:4, desc:'하늘을 가르는 네 겹 바람'},
- snow: {name:'설경', keys:'AKJJAK', slots:[0, 2, 3, 4, 5, 6], hits:[[0, 70, 'all'], [2, 90, 'all']], fx:'ice', tier:4, stun:1, desc:'온 세상을 얼려 모든 공격을 끊는다'},
+ typhoon: {name:'천풍', keys:'WJJWJK', slots:[0, 1, 2, 4, 5, 6], hits:[[0, 40, 'all'], [1, 34, 'all'], [2, 34, 'all'], [3, 50, 'all']], fx:'wind', tier:4, desc:'하늘을 가르는 네 겹 바람'},
+ snow: {name:'설경', keys:'AKJJAK', slots:[0, 1, 2, 4, 5, 6], hits:[[0, 70, 'all'], [2, 90, 'all']], fx:'ice', tier:4, stun:1, desc:'온 세상을 얼려 모든 공격을 끊는다'},
  dragon: {name:'화룡', keys:'SKSJJK', slots:[0, 1, 2, 4, 5, 6], hits:[[0, 44, 'all'], [1, 44, 'all'], [2, 60, 'all']], fx:'fire', tier:4, burn:6, desc:'불의 용이 쓸고 간다. 6박 동안 불탄다'},
- raiju: {name:'뇌룡', keys:'DJDKJK', slots:[0, 2, 3, 4, 5, 6], hits:[[0, 100, 'front'], [1, 40, 'all'], [2, 40, 'all'], [3, 50, 'all']], fx:'bolt', tier:4, desc:'벼락의 용을 부른다'},
- requiem: {name:'진혼곡', keys:'SWADJK', slots:[0, 1, 2, 3, 4, 6], hits:[[0, 44, 'all'], [1, 24, 'all'], [2, 24, 'all'], [3, 24, 'all'], [4, 64, 'all']], fx:'moon', tier:4, rare:1, desc:'모든 속성을 담은 궁극. 언제나 약점'},
+ raiju: {name:'뇌룡', keys:'DJDKJK', slots:[0, 1, 2, 4, 5, 6], hits:[[0, 100, 'front'], [1, 40, 'all'], [2, 40, 'all'], [3, 50, 'all']], fx:'bolt', tier:4, desc:'벼락의 용을 부른다'},
+ requiem: {name:'진혼곡', keys:'ASDWJK', slots:[0, 1, 2, 4, 5, 6], hits:[[0, 44, 'all'], [1, 24, 'all'], [2, 24, 'all'], [3, 24, 'all'], [4, 64, 'all']], fx:'moon', tier:4, rare:1, desc:'모든 속성을 담은 궁극. 언제나 약점'},
 };
 const START=['ilseom','crescent','frost','ember','spark'];
 const BOONS={
@@ -231,9 +231,9 @@ class Game{
    keep=this.songs.filter(id=>SONGS[id].keys[0]===key);
    P=this.phrase={t0:e,c:keep,n:0,g:[]};
   }
-  const dt=t-e,g=this.grade(dt,this.e8*.48); this.lastPress=t; this.st[g]++; this.gain(GG[g]);
+  const dt=t-e,g=this.grade(dt,this.e8*.54); this.lastPress=t; this.st[g]++; this.gain(GG[g]);
   if(g!=='off'){this.offs=0;this.combo++;this.st.best=Math.max(this.st.best,this.combo);this.bias+=(Math.max(-.08,Math.min(.08,raw-e))-this.bias)*.03;}
-  else{this.combo=0;this.offs++;this.stunUntil=t+Math.min(.16+.04*this.offs,.3);}
+  else{this.combo=0;this.offs++;this.stunUntil=t+(P.n>0?Math.min(.07+.02*this.offs,.14):Math.min(.16+.04*this.offs,.3));}
   P.c=keep;P.n++;P.g.push(g);
   this.charge({perfect:1.3,great:.9,good:.5,off:0}[g]);
   if(g==='perfect'&&this.boons.leech&&this.st.perfect%3===0)this.hp=Math.min(this.maxhp,this.hp+1);

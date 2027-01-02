@@ -540,21 +540,29 @@ func sheet(_t: float) -> void: # 수렵피리식 악보: 첫 음을 치면 이�
 		if rh > 14:
 			for i in range(4):
 				box(x0 + 46, yy + 3 + i * (rh - 8) / 3, ww - 50, .5, "rgba(244,236,216,.2)")
+		for i in range(1, s.keys.length()): # 연속 반박 묶음선(3+2·3+3 덩어리가 한눈에 보이게)
+			if int(s.slots[i]) - int(s.slots[i - 1]) == 1:
+				var bx1: float = x0 + 54 + s.slots[i - 1] * 15
+				var bdone: bool = P != null and on and i <= P.n
+				box(bx1, yy + rh / 2 - 1.5, 15, 1.5, "rgba(255,246,216,.75)" if bdone else "rgba(255,226,122,.55)")
 		for i in range(s.keys.length()):
 			var k: String = s.keys[i]
 			var kx: float = x0 + 54 + s.slots[i] * 15
 			var ky: float = yy + rh / 2 - .8 + ((2.5 - KI.find(k)) * .9 if rh > 14 else 0.0)
 			var done: bool = P != null and on and i < P.n
 			var nxt: bool = P != null and on and i == P.n
+			var kbi: float = kb * (.86 if int(s.slots[i]) % 2 == 1 else 1.0) # 엇박(반박)은 정박보다 살짝 작게
 			var a := X.alpha
 			if done:
-				box(kx - kb, ky - kb, kb * 2, kb * 2, "#fff6d8")
-				text(k, kx, ky + kb * .66, "#3a2440", kb * .146, "center", null)
+				box(kx - kbi, ky - kbi, kbi * 2, kbi * 2, "#fff6d8")
+				text(k, kx, ky + kbi * .66, "#3a2440", kbi * .146, "center", null)
 			else:
-				box(kx - kb, ky - kb, kb * 2, kb * 2, KC[k] if nxt else "rgba(8,6,16,.9)")
+				if nxt:
+					frame(kx - kbi - 1.2, ky - kbi - 1.2, kbi * 2 + 2.4, kbi * 2 + 2.4, "#fff6d8", .9)
+				box(kx - kbi, ky - kbi, kbi * 2, kbi * 2, KC[k] if nxt else "rgba(8,6,16,.9)")
 				if not nxt and rh > 12:
-					frame(kx - kb, ky - kb, kb * 2, kb * 2, KC[k], .8)
-				text(k, kx, ky + kb * .66, "#14101f" if nxt else KC[k], kb * .146, "center", null)
+					frame(kx - kbi, ky - kbi, kbi * 2, kbi * 2, KC[k], .8)
+				text(k, kx, ky + kbi * .66, "#14101f" if nxt else KC[k], kbi * .146, "center", null)
 			X.alpha = a
 		X.alpha = 1
 
@@ -606,26 +614,44 @@ func lane(t: float, dy := 0.0, only := false) -> void: # dy·only: 도감에서 
 		var B := posmod(i, 4) == 0
 		if x > LX - 10: # 판정 고리에서 사라진다. 왼쪽 판정 글자 위로 지나가지 않게(sprites_auto/반쪽)
 			box(x - .5, Ly - (13 if B else 5), 1.4 if B else 1.0, 26 if B else 10, "rgba(255,235,190,.55)" if B else "rgba(255,235,190,.28)")
+		var xh: float = xs.call((i + .5) * b)
+		if xh > LX - 10 and xh < W: # 반박(8분음표) 눈금
+			box(xh - .35, Ly - 2.5, .7, 5, "rgba(255,235,190,.16)")
 		i += 1
 	if not only:
 		lane_parry(t, xs)
 	var P = g.phrase
 	var put := {}
+	var tie_map := {}
 	var add := func(id: String, t0: float, n: int, a: float) -> void:
 		var s: Dictionary = Core.SONGS[id]
 		for j in range(n, s.keys.length()):
 			var q: float = t0 + s.slots[j] * e8
 			var kk := "%.3f%s" % [q, s.keys[j]]
+			var off_b: bool = int(s.slots[j]) % 2 == 1
 			if not put.has(kk):
-				put[kk] = {"q": q, "k": s.keys[j], "a": a * (1.0 if j == n else .62), "nx": j == n, "end": j == s.keys.length() - 1}
+				put[kk] = {"q": q, "k": s.keys[j], "a": a * (1.0 if j == n else .62), "nx": j == n, "end": j == s.keys.length() - 1, "off": off_b}
 			else:
 				put[kk].end = put[kk].end or j == s.keys.length() - 1
 				put[kk].a = maxf(put[kk].a, a * (1.0 if j == n else .62))
+			if j > n and int(s.slots[j]) - int(s.slots[j - 1]) == 1:
+				var q0: float = t0 + s.slots[j - 1] * e8
+				var tk := "%.3f_%.3f" % [q0, q]
+				var ta := a * (.72 if j - 1 == n else .45)
+				if not tie_map.has(tk) or ta > tie_map[tk].a:
+					tie_map[tk] = {"q0": q0, "q1": q, "a": ta}
 	if P != null:
 		for id in P.c:
 			add.call(id, P.t0, P.n, 1.0)
 	elif (guide or g.st.songs < 3) and g.sug != null and g.alive().size():
 		add.call(g.sug.id, g.sug.t0, 0, .8)
+	for ti in tie_map.values(): # 연속 반박 묶음선
+		var tx0: float = maxf(LX - 10.0, xs.call(ti.q0))
+		var tx1: float = minf(W, xs.call(ti.q1))
+		if tx1 > tx0:
+			X.alpha = ti.a
+			box(tx0, Ly - 1.0, tx1 - tx0, 2.0, "#ffe27a")
+	X.alpha = 1
 	var by := {}
 	for o in put.values():
 		var kq := "%.3f" % o.q
@@ -643,7 +669,7 @@ func lane(t: float, dy := 0.0, only := false) -> void: # dy·only: 도감에서 
 				last_n += 1
 				var er := (4.5 if a.size() > 2 else 7.0) + 2.0 + roundf(pl * 2) * .75
 				frame(x - er, Ly + (j - (a.size() - 1) / 2.0) * (9 if a.size() > 2 else 13) - er, er * 2, er * 2, "#ffe27a", 1.0)
-			keycap(o.k, x, Ly + (j - (a.size() - 1) / 2.0) * (9 if a.size() > 2 else 13), (.68 if a.size() > 2 else .95 if a.size() > 1 else 1.0) * (1.04 if o.nx else .92), o.a * (.4 if x < LX - 6 else 1.0), 1 if (P != null or o.nx) else 0)
+			keycap(o.k, x, Ly + (j - (a.size() - 1) / 2.0) * (9 if a.size() > 2 else 13), (.68 if a.size() > 2 else .95 if a.size() > 1 else 1.0) * (1.04 if o.nx else .92) * (.88 if o.off else 1.0), o.a * (.4 if x < LX - 6 else 1.0), 1 if (P != null or o.nx) else 0)
 	var rr := 9.5 + pl * 3
 	X.begin_path()
 	X.arc(LX * S, Ly * S, rr * S, 0, 7)
@@ -1138,8 +1164,11 @@ func upgrade() -> void:
 			box(252, y - 8, 216, 15, "rgba(20,28,44,.9)")
 			box(252, y - 8, 2.5, 15, KC[e] if e != null else "#8b8398")
 			text(s.name, 260, y + 3.5, KC[e] if e != null else "#f4ecd8", .95)
+			for j in range(1, s.keys.length()):
+				if int(s.slots[j]) - int(s.slots[j - 1]) == 1:
+					box(330 + s.slots[j - 1] * 15, y - 1.25, 15, 1.5, "rgba(255,226,122,.6)")
 			for j in range(s.keys.length()):
-				keycap(s.keys[j], 330 + s.slots[j] * 15, y - .5, .85)
+				keycap(s.keys[j], 330 + s.slots[j] * 15, y - .5, .74 if int(s.slots[j]) % 2 == 1 else .85)
 			text("★".repeat(s.tier), 464, y + 3, "#ffd75e", .7, "right")
 	text(("클리어 회복 +%d   체력 %d / %d" % [g.healed, ceil(g.hp), g.maxhp]) if g.healed > 0 else ("체력 %d / %d" % [ceil(g.hp), g.maxhp]), 120, 46, "#9dffb0", .9, "center")
 	cards(66.0, offers.size())
@@ -1189,8 +1218,11 @@ func cards(y0: float, n: int) -> void:
 		if o.k != "boon":
 			for q in range(4):
 				box(x + 10, y + 56 + q * 6, 120, .6, "rgba(244,236,216,.25)")
+			for j in range(1, s.keys.length()):
+				if int(s.slots[j]) - int(s.slots[j - 1]) == 1:
+					box(x + 20 + s.slots[j - 1] * 16, y + 64.25, 16, 1.5, "rgba(255,226,122,.55)")
 			for j in range(s.keys.length()):
-				keycap(s.keys[j], x + 20 + s.slots[j] * 16, y + 65 + (2.5 - KI.find(s.keys[j])) * 1.6, .95)
+				keycap(s.keys[j], x + 20 + s.slots[j] * 16, y + 65 + (2.5 - KI.find(s.keys[j])) * 1.6, .84 if int(s.slots[j]) % 2 == 1 else .95)
 		var lines := wrapw("마무리 위력 +60%. 회복과 불씨도 늘어난다" if o.k == "up" else s.desc, 13)
 		for j in range(lines.size()):
 			text(lines[j], x + 10, y + (68 if o.k == "boon" else 98) + j * 15, "#d9d2e6", .92)
